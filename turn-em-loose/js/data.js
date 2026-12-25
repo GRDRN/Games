@@ -1,10 +1,18 @@
 // The club: people, dogs, guns, prices, and the herd that lives on Black Creek.
-import {rnd} from './block.js?v=1';
-import {growAntlers} from './deer.js?v=1';
+import {rnd} from './block.js?v=3';
+import {growAntlers} from './deer.js?v=3';
 export const GUNS=[
  {id:'pump',name:'Marshline pump',ga:'12 gauge',action:'Pump',mag:4,cycle:.95,k:1,spread:1,price:0,look:{stock:'wood',barrel:.58,fat:1},note:'Your granddaddy’s. Four in the tube, and you work every one.'},
  {id:'auto',name:'Redfork auto',ga:'12 gauge',action:'Pump',auto:1,mag:5,cycle:.36,k:1,spread:1.04,price:650,look:{stock:'synthetic',barrel:.60,fat:1},note:'Follow-up shots as fast as you can swing.'},
- {id:'ten',name:'Goliath ten',ga:'10 gauge',action:'Pump',mag:3,cycle:1.15,k:1.55,spread:.94,price:1100,look:{stock:'wood',barrel:.70,fat:1},note:'Half again as many pellets. Kicks like the truck.'}];
+ {id:'ten',name:'Goliath ten',ga:'10 gauge',action:'Pump',mag:3,cycle:1.15,k:1.55,spread:.94,price:1100,look:{stock:'wood',barrel:.70,fat:1},note:'Half again as many pellets. Kicks like the truck.'},
+ // rifles throw one bullet: v in metres a second, moa is the group they shoot
+ {id:'r3030',name:'Saddler 30-30',ga:'.30-30',action:'Lever',rifle:{v:728,moa:2.4},mag:6,cycle:.8,k:.8,price:120,look:{stock:'wood',barrel:.52,lever:1},note:'Lever gun. Light, quick to the shoulder, six in the tube.'},
+ {id:'r270',name:'Ridgeline 270',ga:'.270',action:'Bolt',rifle:{v:933,moa:1.1},mag:4,cycle:1.25,k:1,price:480,look:{stock:'wood',barrel:.60},note:'Bolt action. Flat and fast, so you need the least lead.'},
+ {id:'r306',name:'Redfork 30-06',ga:'.30-06',action:'Pump',auto:1,rifle:{v:850,moa:1.8},mag:5,cycle:.45,k:1.15,price:950,look:{stock:'synthetic',barrel:.56},note:'Semi-auto. The next shot is ready as fast as you can settle.'}];
+export const SCOPES=[
+ {id:'s14',name:'Thicket 1-4x24',min:1,max:4,start:1.5,price:0,light:1,note:'Comes on every rifle. Wide enough to find a running deer.'},
+ {id:'s27',name:'Timberline 2-7x32',min:2,max:7,start:2.5,price:160,light:1.1,note:'Closer look down the long lanes. Narrower up close.'},
+ {id:'s39',name:'Overlook 3-9x40',min:3,max:9,start:3,price:320,light:1.25,note:'Bright glass for the bean field and the gas line. Hard to use at forty yards.'}];
 export const CHOKES=[
  {id:'ic',name:'Improved cylinder',s:.0092,price:0,note:'Wide open. Best inside 30 yards.'},
  {id:'mod',name:'Modified',s:.0074,price:90,note:'A little tighter. Good to 40.'},
