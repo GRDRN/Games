@@ -96,6 +96,7 @@ const GR = { h: 0, wall: false, deck: false };
 function ground(x, z, y) {
   let h = terra(x, z); GR.wall = GR.deck = false;
   for (const [e, k] of rGrid.at(x, z)) { const q = segProj(e, k, x, z); if (q.d > e.w + .7) continue; const d = dH(e, q.s); if (d <= y + 1.3 && d > h - .6) { h = Math.max(h, d); GR.deck = true; } }
+  if (!GR.deck) h += walkLift(x, z);
   return GR.h = h;
 }
 function onRoad(x, z) { for (const [e, k] of eGrid.at(x, z)) if (segProj(e, k, x, z).d < e.w + 1) return true; for (const p of pkGrid.at(x, z)) if (inPoly(p, x, z)) return true; return false; }
