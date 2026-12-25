@@ -1,0 +1,28 @@
+// Woods sound. Hounds carry a mile, so every bark is placed: direction, distance, delay, and the echo off the timber.
+const N=['fall','run','steps','thump','wind','morning','bawl1','bawl2','bawl3','chop1','chop2','chop3','beag1','beag2','beag3','pack','whine','pump','boom','far','shells','truck','door','horn','squelch','splash','brush'];
+export const V=['loose1','loose2','strike1','strike2','jump1','jump2','jump3','gas','beans','bridge','bend','break','deck','north','rail','you1','you2','lose1','lose2','losewater','found1','found2','hit_junior','hit_earline','hit_wade','miss_junior','miss_earline','miss_wade','pass_junior','pass_wade','over1','gone1','foul','shirt1','shirt2','good1','good2','legend','doe','load','bay'];
+const LOOPS=['wind','morning','run','steps','pack','truck','whine'];
+export class Sound{
+ constructor(){this.b={};this.on=true;this.yaw=0;this.x=this.z=0;this.loops={};this.busy=0;this.voices=0}
+ async start(){if(this.c){if(this.c.state==='suspended')this.c.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.c=new C();this.m=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-12;k.ratio.value=5;this.m.connect(k).connect(c.destination);this.m.gain.value=this.on?.9:0;
+  // the echo: three seconds of timber, dull at the end
+  const n=c.sampleRate*2.6|0,ir=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const a=ir.getChannelData(ch);let l=0;for(let i=0;i<n;i++){const t=i/n,q=.55-.45*t;l+=(Math.random()*2-1-l)*q;a[i]=l*Math.pow(1-t,3.2)*(t<.02?t*50:1)}}const v=this.rev=c.createConvolver();v.buffer=ir;const rg=c.createGain();rg.gain.value=.55;v.connect(rg).connect(this.m);
+  const get=async(n,k)=>{try{this.b[k]=await c.decodeAudioData(await(await fetch(`sfx/${n}.mp3`)).arrayBuffer())}catch{}if(LOOPS.includes(k))this.loop(k)};
+  await Promise.all(N.map(n=>get(n,n)));await Promise.all(V.map(n=>get('v_'+n,'v_'+n)))}
+ loop(n){if(!this.b[n])return;const c=this.c,s=c.createBufferSource(),g=c.createGain(),p=c.createStereoPanner(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=12000;s.buffer=this.b[n];s.loop=true;g.gain.value=0;s.connect(f).connect(p).connect(g).connect(this.m);if(n==='pack')g.connect(this.rev);s.start(0,Math.random()*s.buffer.duration);this.loops[n]={g,p,f,s}}
+ set(n,v,pan=0,lp){const l=this.loops[n];if(!l)return;const t=this.c.currentTime;l.g.gain.setTargetAtTime(v,t,.25);l.p.pan.setTargetAtTime(pan,t,.2);if(lp)l.f.frequency.setTargetAtTime(lp,t,.3)}
+ mute(v){this.on=!v;if(this.m)this.m.gain.setTargetAtTime(v?0:.9,this.c.currentTime,.05)}
+ play(n,{gain=1,pan=0,delay=0,rate=1,lp=18000,wet=0}={}){if(!this.b[n]||this.voices>26)return;const c=this.c,s=c.createBufferSource(),g=c.createGain(),p=c.createStereoPanner(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.buffer=this.b[n];s.playbackRate.value=rate;g.gain.value=gain;p.pan.value=Math.max(-1,Math.min(1,pan));s.connect(f).connect(p).connect(g).connect(this.m);if(wet){const w=c.createGain();w.gain.value=wet;g.connect(w).connect(this.rev)}this.voices++;s.onended=()=>this.voices--;s.start(c.currentTime+delay)}
+ rel(d){const dx=d.x-this.x,dz=d.z-this.z,r=Math.hypot(dx,dz);return{r,pan:Math.sin(Math.atan2(dx,-dz)-this.yaw)*.85,delay:r/334}}
+ at(n,d,ref,o={}){const q=this.rel(d);this.play(n,{pan:q.pan*Math.min(1,q.r/8),delay:Math.min(2,q.delay)+(o.delay||0),gain:Math.min(o.max||1.1,ref/Math.max(6,q.r)),lp:Math.max(900,15000*Math.exp(-q.r/230)),rate:o.rate||1,wet:(o.wet??1)*Math.min(1.6,.12+q.r/260)})}
+ // each hound keeps its own voice: which take, how low, bawl on a cold line and chop on a hot one
+ bark(o,hot){if(!this.c)return;const d=o.d,s=d.seed||1,b=d.breed==='Beagle',n=b?'beag'+(1+(s+(Math.random()*1.4|0))%3):hot&&Math.random()<.62?'chop'+(1+(s+(Math.random()*1.3|0))%3):'bawl'+(1+(s+(Math.random()*1.25|0))%3);this.at(n,o,b?38:46,{rate:(b?1:.94)+((s*37)%11-5)*.018+Math.random()*.03,max:.85})}
+ // one voice on the radio at a time
+ say(k){if(!this.b['v_'+k])return 0;const t=this.c.currentTime;if(t<this.busy)return 0;this.play('squelch',{gain:.35});this.play('v_'+k,{gain:.85,delay:.12});this.busy=t+this.b['v_'+k].duration+.5;this.play('squelch',{gain:.22,delay:this.b['v_'+k].duration+.15,rate:1.2});return this.busy-t}
+ tone(){if(!this.c)return;const c=this.c;for(let i=0;i<3;i++){const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.17;o.frequency.value=2350;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.01);g.gain.setValueAtTime(.12,t+.09);g.gain.linearRampToValueAtTime(0,t+.11);o.connect(g).connect(this.m);o.start(t);o.stop(t+.12)}}
+ ambient(mph,race,deer,drive){if(!this.c)return;this.set('morning',drive?.05:.34);this.set('wind',(.04+mph*.02)*(drive?.4:1));if(!drive)this.set('truck',0);let b=null,br=1e9;for(const d of deer){const q=this.rel(d);if(d.v>3&&q.r<br){b=q;br=q.r}}this.set('run',b&&!drive?Math.min(.9,16/br)*(br<70?1:0):0,b?b.pan:0);
+  let n=0,x=0,z=0;if(race&&race.st==='run'&&!(race.check>0))for(const d of race.dogs)if(d.st==='run'){n++;x+=d.x;z+=d.z}if(n){const q=this.rel({x:x/n,z:z/n});this.set('pack',Math.min(.34,.05*Math.sqrt(n)*Math.min(1,q.r/220)*Math.min(1.6,520/(q.r+80)))*(drive?.5:1),q.pan,Math.max(700,3800*Math.exp(-q.r/500)))}else this.set('pack',0)}
+ // the engine: pitch by revs through three gears, louder on the gas
+ engine(v,gas){const l=this.loops.truck;if(!l)return;const q=Math.abs(v),g=q<5?q/5:q<11?.35+(q-5)/6*.65:.45+(q-11)/8*.55,t=this.c.currentTime;l.s.playbackRate.setTargetAtTime(.72+g*.62+gas*.08,t,.12);l.g.gain.setTargetAtTime(.26+.16*g+.16*gas,t,.1)}
+ quiet(){for(const k in this.loops)this.set(k,0)}
+}
