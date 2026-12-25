@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" data-home="../">
+<head>
+<meta charset="utf-8">
+<title>Blood Laurel</title>
+<meta name="description" content="Blood Laurel is a free, extremely gory side-scrolling beat-'em-up. Three Native hunters fight the monsters of the old stories, each legend named by its nation. Plays on phones and computers.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Blood Laurel">
+<meta property="og:description" content="Three hunters walk into the red mountains after the monsters of the old stories. Extremely gory, free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/blood-laurel.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0506">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="me"><canvas id="por" width="112" height="112"></canvas><div><b id="hn"></b><div class="bar hp"><i id="hd"></i><u id="hh"></u></div><div class="bar rg"><u id="hr"></u></div></div></div>
+  <div id="foe" hidden><b id="fn"></b><div class="bar hp"><i id="fd"></i><u id="fh"></u></div><span id="fs"></span></div>
+  <div id="sc"></div><button id="pz" aria-label="Pause"><span></span></button>
+  <div id="cb"><b></b><span>hits</span></div><div id="go">Go <span>&#10148;</span></div><div id="msg"></div>
+  <div id="fin" hidden><h2>End it</h2><div id="fl"></div></div>
+</div>
+<div id="tc" hidden><div id="sz"><div id="sb"><div id="sk"></div></div></div>
+  <button class="tb" id="bP" data-k="P">Punch</button><button class="tb" id="bK" data-k="K">Kick</button><button class="tb" id="bJ" data-k="J">Jump</button><button class="tb" id="bB" data-k="B">Block</button><button class="tb" id="bS" data-k="S">Special</button></div>
+<div id="ov"></div>
+<div id="rot"><p>Turn your phone sideways to fight.</p></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
