@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-home="../"><head><meta charset="utf-8"><title>Barber Company: A Little Off the Top</title>
+<meta name="description" content="Barber Company is a free, very gory side-scrolling beat-'em-up. Four Allied misfits hunt Nazis, collect scalps and spend them on weapons. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Barber Company: A Little Off the Top">
+<meta property="og:description" content="Four chairs, no appointments, payment in hair. A very gory Nazi-hunting beat-'em-up, free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/barber-company.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#140c10">
+<link rel="icon" href="../favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="view"><canvas id="c"></canvas>
+ <div id="hud"><div id="face"></div><div id="bars"><div id="hp"><i></i><b></b></div><div id="fury"><b></b></div><p id="purse"><canvas id="pic" width="60" height="44"></canvas><strong>0</strong></p></div></div>
+ <div id="kit"><span id="rounds"></span><span id="sticks"></span><button id="bpause" type="button" aria-label="Pause"></button></div>
+ <div id="boss"><p></p><div><b></b></div></div>
+ <div id="combo"></div><div id="msg" role="status"></div><div id="card"></div><div id="say"></div><div id="go">Go</div></main>
+<div id="ctl"><div id="left"><div id="stick"><div id="knob"></div></div></div>
+ <button id="bscalp" type="button"><canvas width="120" height="84"></canvas><span>Scalp</span></button>
+ <button id="bfury" type="button"><svg viewBox="0 0 40 40"><path d="M22 3L9 23h9l-3 14 16-21h-10z"/></svg><span>Fury</span></button>
+ <button id="bbomb" type="button" aria-label="Dynamite"><canvas width="80" height="80"></canvas></button>
+ <button id="bgun" type="button" aria-label="Gun"><canvas width="100" height="80"></canvas></button>
+ <button id="bdodge" type="button" aria-label="Dodge"><svg viewBox="0 0 40 40"><path d="M6 13l10 7-10 7zM17 13l10 7-10 7zM30 12h4v16h-4z"/></svg></button>
+ <button id="bjump" type="button" aria-label="Jump"><svg viewBox="0 0 40 40"><path d="M20 6l13 15h-8v12h-10V21H7z"/></svg></button>
+ <button id="batk" type="button" aria-label="Attack"><canvas width="140" height="140"></canvas></button></div>
+<div id="screen" class="on"></div><div id="load" class="on"><i></i><p>Stropping the razors</p></div>
+<div id="turn"><p>Turn your phone sideways</p></div>
+<script type="module" src="js/main.js"></script></body></html>
