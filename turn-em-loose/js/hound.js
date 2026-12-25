@@ -1,6 +1,6 @@
 // The hounds: one sculpted body, painted per dog, with walk, trot and gallop worked out from where each foot has to land.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp,height} from './block.js?v=3';
+import {rnd,ss,lerp,clamp,height} from './block.js?v=4';
 let geo,rig,W;
 export async function loadHound(world){W=world;rig=await fetch('assets/hound.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  geo=new THREE.BufferGeometry();const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m);geo.setAttribute('position',B(take(Float32Array,n*3),3));geo.setAttribute('normal',B(take(Int8Array,n*4),4,true));geo.setAttribute('skinIndex',B(take(Uint8Array,n*4),4));geo.setAttribute('skinWeight',B(take(Uint8Array,n*4),4,true));geo.setAttribute('aP',B(take(Uint8Array,n*4),4));geo.setIndex(B(take(Uint32Array,rig.t*3),1));geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),1);rig.b64=null}
