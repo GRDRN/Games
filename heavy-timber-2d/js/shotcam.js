@@ -1,6 +1,6 @@
 // The shot camera rides behind a bullet that is going to hit. This file holds its flight path and what is drawn over the scene:
 // the bullet, its wake and the range readout. The binoculars' mask and labels are here too.
-import {U,T,plate,fade,GOLD,ICE,GREY,INK} from './ui.js?v=7';
+import {U,T,plate,fade,GOLD,ICE,GREY,INK} from './ui.js?v=8';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ease=x=>x*x*(3-2*x);
 export const GZ=3.6; // power of the binoculars
 export const flight=yd=>1.15+yd/400*.95; // seconds the ride lasts

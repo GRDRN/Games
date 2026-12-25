@@ -1,9 +1,9 @@
 // Heavy Timber 2D. A side-on hunt in detailed pixel art with moving light, water reflections and weighty hits.
-import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=7';
-import {Sound} from './sound.js?v=7';
-import {solve} from './ballistics.js?v=7';
-import * as C from './camp.js?v=7';
-import * as F from './shotcam.js?v=7';
+import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=8';
+import {Sound} from './sound.js?v=8';
+import {solve} from './ballistics.js?v=8';
+import * as C from './camp.js?v=8';
+import * as F from './shotcam.js?v=8';
 const $=i=>document.getElementById(i),cv=$('c'),hv=$('h'),X=cv.getContext('2d',{alpha:false}),S=new Sound(),R=Math.random,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ease=x=>x*x*(3-2*x),KEY='heavy-timber-16';
 const H=224,ZOOM=9,ZERO=250,SPAN=1100; // every layer is painted twice: for the open view, and with finer detail for the scope
 // A stand is its painted layers [how fast each slides, where it hangs], which of them go behind each lane, and where deer walk:
@@ -20,8 +20,11 @@ const STANDS={
   lanes:spots([280,180,100])},
  field:open('Hayfield','h',3.1,[400,260,130]),line:open('Powerline','p',4.7,[380,240,120],[129,137])};
 let ST=STANDS.river,LAYERS=ST.layers,LANES=ST.lanes,site='river';
-const KIND={doe:{name:'Doe',lb:138,pts:0,net:0},young:{name:'Young buck',lb:168,pts:6,net:78.25},mature:{name:'Mature buck',lb:256,pts:12,net:181.75},king:{name:'The Governor',lb:546,pts:12,net:241.875}};
-const A={walk:[0,24],run:[24,16],graze:[40,8],nib:[48,4],look:[52,7],flick:[59,4],fall:[63,14]};
+const KIND={doe:{name:'Doe',lb:138,pts:0,net:0},young:{name:'Young buck',lb:168,pts:6,net:78.25},mature:{name:'Mature buck',lb:256,pts:12,net:181.75},king:{name:'The Governor',lb:546,pts:12,net:241.875},
+ // elk: about half again a deer's size. pay is points per inch of antler, or a flat sum for a cow; tall is metres to the top of the head or rack
+ cow:{name:'Cow elk',elk:1,lb:500,pts:0,net:0,pay:110,tall:2.1},bull:{name:'Bull elk',elk:1,lb:640,pts:10,net:250.6,pay:1.15,tall:2.5},royal:{name:'Royal bull',elk:1,lb:790,pts:12,net:378.1,pay:1.8,tall:2.8}};
+const ELK=['cow','bull','royal'],DEER=['doe','young','mature','king'],elk=d=>KIND[d.kind].elk,bulk=d=>elk(d)?1.45:1,tall=d=>KIND[d.kind].tall||2.1; // how much more room an elk takes up
+const A={walk:[0,24],run:[24,16],graze:[40,8],nib:[48,4],look:[52,7],flick:[59,4],fall:[63,14],bugle:[77,8]};
 const DAY=220,has=C.has,gunNow=()=>C.GUNS[C.S.gun],swayBy=()=>has('rest')?.5:1;
 let W=398,k=4,img={},info={},mode='load',t=0,cam=0,aim={x:199,y:120},scope=0,scoped=false,hold=false,air=1,deer=[],parts=[],bullet=null,mag=4,cyc=0,kick=0,shake=0,clock=0,tags=3,score=0,bag=[],shots=0,spawnT=0,seen=0,wind={mph:4,a:0},msg=null,card=null,touch=matchMedia('(pointer:coarse)').matches,callT=0,best=0,view={z:1,ax:0,ay:0,cx:0,cy:0},
  // impact: the freeze, slow motion, camera punch, flash and big words that sell a hit. real is a clock that never stops
@@ -35,14 +38,16 @@ const BIG=!matchMedia('(pointer:coarse)').matches; // computers also get the fin
 const sheets=q=>[...Object.keys(q.layers),...q.more].flatMap(n=>n===q.fore?[n]:[n,n+'z']);
 // change stands on the title screen, fetching its paintings the first time
 async function go(id){if(id===site||mode!=='title')return;const q=STANDS[id],need=sheets(q).filter(n=>!img[n]);if(need.length){mode='load';let d=0;loading(0);try{await Promise.all(need.map(n=>load(n).then(()=>loading(++d/need.length))))}catch{mode='title';say('Could not load '+q.name,'red');return}}for(const n of sheets(ST))if(!sheets(q).includes(n))delete img[n];site=id;ST=q;LAYERS=q.layers;LANES=q.lanes;readBest();lens();title()}
-async function boot(){const L=['logo','bullet','g243s','g270s','g300s'];L.push('mist','mistz',...sheets(ST));for(const n in KIND)L.push(n+16,n+26,n+38,n+48,n+76,n+120);L.push('king190');let d=0;await document.fonts.load('italic 800 20px BC').catch(()=>0);document.fonts.load('700 20px BC').catch(()=>0);loading(0);
- await Promise.all([...L.map(n=>load(n).then(()=>{d++;if(mode==='load')loading(d/L.length)})),...Object.keys(KIND).map(meta),rifle()]);lens();title()}
+async function boot(){const L=['logo','bullet','g243s','g270s','g300s'];L.push('mist','mistz',...sheets(ST));for(const n of DEER)L.push(n+16,n+26,n+38,n+48,n+76,n+120);L.push('king190');let d=0;await document.fonts.load('italic 800 20px BC').catch(()=>0);document.fonts.load('700 20px BC').catch(()=>0);loading(0);
+ await Promise.all([...L.map(n=>load(n).then(()=>{d++;if(mode==='load')loading(d/L.length)})),...DEER.map(meta),rifle()]);lens();title();herds()}
+// elk arrive after the title is up, so the first screen is no slower for them. None walk out until their pictures are in
+let elkIn=false;async function herds(){try{await Promise.all(ELK.flatMap(n=>[meta(n),...[16,26,38,48,76].map(z=>load(n+z))]));elkIn=true}catch{}}
 const meta=async n=>info[n]=await(await fetch(`assets/${n}.json?v=6`)).json();
 // the rifle in hand; its sheet arrives when it is first carried
 let held='g270';async function rifle(){const id=C.S.gun;if(!img[id])await Promise.all([meta(id),load(id)]);held=id}
 // close-up sheets are large, so they load as an animal arrives and only two kinds stay in memory
-const near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of BIG?[190,300]:[190]){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=6`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
- while(near.length>2){const o=near.findIndex(q=>!deer.some(d=>d.kind===q));if(o<0||o===near.length-1)break;const[q]=near.splice(o,1);delete img[q+300];delete img[q+190]}}
+const fine=k=>KIND[k].elk?[110,160]:BIG?[190,300]:[190],near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of fine(kind)){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=6`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
+ while(near.length>2){const o=near.findIndex(q=>!deer.some(d=>d.kind===q));if(o<0||o===near.length-1)break;const[q]=near.splice(o,1);for(const z of fine(q))delete img[q+z]}}
 // on a slow device the picture first drops to one screen pixel per art pixel, then loses the glow and sun shafts
 let easy=0,pace=16,calm=0;
 function watch(ms){if(ms<200&&(mode==='hunt'||mode==='title'))pace+=(ms-pace)*.03;if(++calm>90&&pace>25&&easy<2){easy++;calm=0;pace=16;size()}}
@@ -71,12 +76,12 @@ function river(){const zz=zoomed(),D=zz?5:2,suf=zz?'z':'',e=k/dots(),ax=VY(150),
   X.globalAlpha=1}}
 const frame=d=>{const[a,n]=A[d.an];return a+clamp(Math.floor(d.fr),0,n-1)};
 // the sheet closest to the size wanted (m pixels per metre) among those loaded: [image, cell, size ratio]
-const PPM=[16,26,38,48,76,120,190,300];
-function sheet(d,m,f=frame(d)){const F=info[d.kind].ppm;let b=0,bs=9;for(const z of PPM){const s=z>=m?Math.log(z/m):Math.log(m/z)*1.5;if(s<bs&&img[d.kind+z]&&F[z][f]){b=z;bs=s}}return[img[d.kind+b],F[b][f],m/b]}
+const PPM=[16,26,38,48,76,110,120,160,190,300];
+function sheet(d,m,f=frame(d)){const F=info[d.kind].ppm;let b=0,bs=9;for(const z of PPM){const s=z>=m?Math.log(z/m):Math.log(m/z)*1.5;if(s<bs&&img[d.kind+z]&&F[z]?.[f]){b=z;bs=s}}return[img[d.kind+b],F[b][f],m/b]}
 const tint=canvas(4,4);
 function blot(x,y,w,h,a){X.globalAlpha=a;X.imageSmoothingEnabled=true;X.drawImage(soft.canvas,P(x-w),P(y-h),P(w*2),P(h*2));X.imageSmoothingEnabled=false;X.globalAlpha=1}
 function sprite(d){const L=LANES[d.lane],z=view.z,dpu=zoomed()?2:k,[i,c,r]=sheet(d,L.ppm*z*dpu),[ax,ay,w,h,ox,oy]=c,e=r/dpu,jit=stop>0&&d.flash>0?Math.sin(real*150)*1.6:0,x=VX(d.x-cam*L.f)+jit,lie=d.an==='fall'&&!L.wade?Math.max(0,-(oy+h)*e-.02*L.ppm*z)*clamp(d.fr/9):0,base=VY(d.y),y=base+lie+(d.sink||0)*L.ppm*z,X0=d.dir>0?x+ox*e:x-(ox+w)*e;if(X0>W+20||X0+w*e<-20)return;
- let vis=h;if(L.wade)vis=clamp(Math.floor((base-(y+oy*e))/e),0,h);else{const f=d.an==='fall'?1.15:.8,up=d.an==='fall'?.13*L.ppm*z*clamp(d.fr/9):0;blot(x+L.ppm*z*.10,base+z*.6-up,L.ppm*z*f,L.ppm*z*.13,.55);blot(x,base-up,L.ppm*z*f*.6,L.ppm*z*.07,.5)}
+ let vis=h;if(L.wade)vis=clamp(Math.floor((base-(y+oy*e))/e),0,h);else{const f=(d.an==='fall'?1.15:.8)*bulk(d),up=d.an==='fall'?.13*L.ppm*z*clamp(d.fr/9):0;blot(x+L.ppm*z*.10,base+z*.6-up,L.ppm*z*f,L.ppm*z*.13,.55);blot(x,base-up,L.ppm*z*f*.6,L.ppm*z*.07,.5)}
  let s=i,sx=ax,sy=ay;if(d.flash>0){const T=tint.canvas;T.width=w;T.height=h;tint.drawImage(i,ax,ay,w,h,0,0,w,h);tint.globalCompositeOperation='source-atop';tint.fillStyle=`rgba(255,250,232,${clamp(d.flash*14)})`;tint.fillRect(0,0,w,h);tint.globalCompositeOperation='source-over';s=T;sx=sy=0}
  X.save();X.imageSmoothingEnabled=Math.abs(r-1)>.02;if(d.dir<0){X.translate(P(X0)*2+P(w*e),0);X.scale(-1,1)}
  if(vis>0)X.drawImage(s,sx,sy,w,vis,P(X0),P(y+oy*e),w*e*k,vis*e*k);
@@ -137,8 +142,8 @@ function render(){X.setTransform(1,0,0,1,0,0);X.imageSmoothingEnabled=false;
 const cross=()=>{const{x,y}=aim,g=1+loose()*1.9+kick*10;U.lineCap='round';for(const[c,w]of[[INK,2.6],['#fff4c0',1.1]]){U.strokeStyle=c;U.lineWidth=w;U.beginPath();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){U.moveTo(x+a*g,y+b*g);U.lineTo(x+a*(g+4),y+b*(g+4))}U.stroke()}U.fillStyle='#ff5a3c';U.beginPath();U.arc(x,y,.9,0,7);U.fill()};
 // a small mark over a deer that has just walked into view, since the far ones are easy to overlook
 // one picked out with the binoculars keeps its mark and its range
-function spot(){for(const d of deer){const L=LANES[d.lane],x=mx(d);if(d.st==='dead'||d.st==='flee'||x<4||x>W-4)continue;if(d.mark){const y=d.y-2.1*L.ppm-4;arrow(x,y,3,3.1416,'#7fdcff');T(L.yd,x,y-10.5,7.2,ICE,1);continue}d.seen??=t;const a=clamp((3.2-(t-d.seen))*2);if(a<=0)continue;U.globalAlpha=a;arrow(x,d.y-2.1*L.ppm-5+Math.sin(t*6)*1.2,3.6,3.1416,'#ffd27a');U.globalAlpha=1}}
-function glasses(v){F.mask(W,H,1);const X=x=>(x-v.ax)*v.z+v.cx,Y=y=>(y-v.ay)*v.z+v.cy;for(const d of deer){if(d.st==='dead')continue;const L=LANES[d.lane],K=KIND[d.kind],x=X(mx(d)),y=Y(d.y-2*L.ppm*(info[d.kind].s??1));if(x<20||x>W-20)continue;if(d.mark)F.name(K.name.toUpperCase()+(K.pts?` ${K.pts} PT`:''),L.yd+' YD',x,Math.max(30,y-3),W);else if(d.gl>0){U.strokeStyle='#7fdcff';U.lineWidth=1.6;U.beginPath();U.arc(x,Y(d.y-L.ppm),13,-1.57,-1.57+6.283*d.gl/LOOK);U.stroke()}}U.fillStyle='#ff5a3c';U.beginPath();U.arc(X(aim.x),Y(aim.y),1.1,0,7);U.fill()}
+function spot(){for(const d of deer){const L=LANES[d.lane],x=mx(d);if(d.st==='dead'||d.st==='flee'||x<4||x>W-4)continue;if(d.mark){const y=d.y-tall(d)*L.ppm-4;arrow(x,y,3,3.1416,'#7fdcff');T(L.yd,x,y-10.5,7.2,ICE,1);continue}d.seen??=t;const a=clamp((3.2-(t-d.seen))*2);if(a<=0)continue;U.globalAlpha=a;arrow(x,d.y-tall(d)*L.ppm-5+Math.sin(t*6)*1.2,3.6,3.1416,'#ffd27a');U.globalAlpha=1}}
+function glasses(v){F.mask(W,H,1);const X=x=>(x-v.ax)*v.z+v.cx,Y=y=>(y-v.ay)*v.z+v.cy;for(const d of deer){if(d.st==='dead')continue;const L=LANES[d.lane],K=KIND[d.kind],x=X(mx(d)),y=Y(d.y-(K.tall||2*(info[d.kind].s??1))*L.ppm);if(x<20||x>W-20)continue;if(d.mark)F.name(K.name.toUpperCase()+(K.pts?` ${K.pts} PT`:''),L.yd+' YD',x,Math.max(30,y-3),W);else if(d.gl>0){U.strokeStyle='#7fdcff';U.lineWidth=1.6;U.beginPath();U.arc(x,Y(d.y-L.ppm),13,-1.57,-1.57+6.283*d.gl/LOOK);U.stroke()}}U.fillStyle='#ff5a3c';U.beginPath();U.arc(X(aim.x),Y(aim.y),1.1,0,7);U.fill()}
 const LOOK=.45; // seconds of looking before the binoculars name an animal
 function reticle(){const r=98,cx=W/2,cy=H/2;U.fillStyle='#05060c';U.beginPath();U.rect(-2,-2,W+4,H+4);U.moveTo(cx+r,cy);U.arc(cx,cy,r,0,6.2832,true);U.fill();let g=U.createRadialGradient(cx,cy,r*.72,cx,cy,r);g.addColorStop(0,'#05060c00');g.addColorStop(.75,'#05060c55');g.addColorStop(1,'#05060cf0');U.fillStyle=g;U.beginPath();U.arc(cx,cy,r+.5,0,7);U.fill();
  U.strokeStyle='#2c3348';U.lineWidth=1.6;U.beginPath();U.arc(cx,cy,r+2,0,7);U.stroke();U.strokeStyle='#8fb4e8';U.lineWidth=.7;U.beginPath();U.arc(cx,cy,r+1,3.5,4.6);U.stroke();
@@ -155,7 +160,7 @@ function hud(){const m=6*60+38+clock/DAY*142,h=Math.floor(m/60);
 // the big slanted words that slam in on a hit
 function callout(){const p=pop,a=clamp(p.t/.13),out=clamp((p.t-p.d)/.18),s=1+(1-ease(a))*1.5,y=p.y||54,z=Math.min(p.z||30,W*.088);U.save();U.globalAlpha=(1-out)*a;U.translate(W/2+out*90,y+z*.36);const w=wide(p.s,z)+44;U.save();U.scale(clamp(a*1.6),1);plate(-w/2,-z*.62,w,z*1.24,fade(-w/2,0,w/2,0,'#0b0f1c00','#0b0f1ce0','#0b0f1ce0','#0b0f1c00'));plate(-w*.42,z*.62,w*.84,1.6,p.c[1]);U.restore();U.scale(s,s);T(p.s,0,-z*.36,z,p.c,1,{line:.16});U.restore();if(p.sub){U.globalAlpha=(1-out)*clamp(p.t*7-1);T(p.sub,W/2+out*90,y+z*1.12,10.5,ICE,1);U.globalAlpha=1}}
 // a deer on the overlay: m units per metre, feet at x,y
-function pose(d,x,y,m,f){const[i,c,r]=sheet(d,m*U.canvas.height/H,f),e=m/(m*U.canvas.height/H/r);U.save();U.translate(x,y);U.scale((d.dir||1)*e,e);U.drawImage(i,c[0],c[1],c[2],c[3],c[4],c[5],c[2],c[3]);U.restore()}
+function pose(d,x,y,m,f){if(elk(d)&&!elkIn)return;const[i,c,r]=sheet(d,m*U.canvas.height/H,f),e=m/(m*U.canvas.height/H/r);U.save();U.translate(x,y);U.scale((d.dir||1)*e,e);U.drawImage(i,c[0],c[1],c[2],c[3],c[4],c[5],c[2],c[3]);U.restore()}
 const idle=()=>A.look[0]+Math.floor(clamp(Math.sin(real*.5)*5+3,0,6));
 // The Governor's entrance
 function entrance(){const u=intro.t,q=ease(clamp(u*4)),o=ease(clamp((u-2.5)*4)),y=H*.50,h=62;U.save();U.globalAlpha=q*(1-o);plate(-30+(1-q)*-W+o*W,y,W+60,h,fade(0,y,0,y+h,'#3a1408','#8a2f10','#1a0a10'),0);U.beginPath();U.rect(0,y-26,W,h+26);U.clip();for(let i=0;i<26;i++){const x=((i*71+real*420*(1+i%3*.4))%(W+160))-80;U.globalAlpha=.20*q*(1-o);plate(x,y+(i*23)%h,60+i%4*30,.8,'#ffd890',0)}U.globalAlpha=q*(1-o);const m=66,p=info.king.pts[A.look[0]+4].head;pose({kind:'king',dir:1},W*.25-p[0]*m+(1-q)*-160+u*5,y+34+p[1]*m,m,A.look[0]+Math.floor(clamp(u*6,0,6)));U.restore();U.save();U.globalAlpha=q*(1-o);plate(-30,y-1.5,W+60,1.5,'#ffc860',0);plate(-30,y+h,W+60,1.5,'#ffc860',0);const x=W*.44+(1-q)*160-u*4;T('LEGENDARY WHITETAIL',x+3,y+13,10,GOLD);T('THE GOVERNOR',x,y+25,Math.min(30,W*.083),ICE);U.restore()}
@@ -163,17 +168,17 @@ const veil=(a,...c)=>{U.globalAlpha=a;U.fillStyle=c.length>1?fade(0,0,W,0,...c):
 const prompt=(s,x,y,al)=>{U.globalAlpha=.65+.35*Math.sin(real*4);T(s,x,y,11,GOLD,al);U.globalAlpha=1};
 const RANK={S:['#fff6c8','#ffb02c'],A:['#ffd0b8','#f0452e'],B:['#d8f0ff','#3f8ee0'],C:['#e8eef4','#8a98ac']};
 // the winner's screen
-function trophy(){const u=card.t,q=ease(clamp(u*4)),d=card.d,K=KIND[d.kind],king=d.kind==='king',s=Math.min(1,W/398),lerpIn=a=>ease(clamp((u-a)*4)),dx=W*.27,dy=H*.875,m=(king?74:84)*s;veil(.80*q,'#090c1a');
+function trophy(){const u=card.t,q=ease(clamp(u*4)),d=card.d,K=KIND[d.kind],king=d.kind==='king',s=Math.min(1,W/398),lerpIn=a=>ease(clamp((u-a)*4)),dx=W*.27,dy=H*.875,m=(king?74:K.elk?58:84)*s;veil(.80*q,'#090c1a');
  U.save();U.translate((1-q)*-W,0);plate(-60,0,W*.53,H,fade(0,0,0,H,...(king?['#ffc850','#c04a14','#3a0f14']:['#f0a040','#9a4a20','#231a30'])),50);U.save();U.beginPath();U.moveTo(-10,0);U.lineTo(W*.53-10,0);U.lineTo(W*.53-60,H);U.lineTo(-60,H);U.clip();U.translate(dx,H*.42);U.globalAlpha=.16;U.fillStyle='#fff3c0';for(let i=0;i<14;i++){const a=i/14*6.283+real*.10;U.beginPath();U.moveTo(0,0);U.lineTo(Math.cos(a)*400,Math.sin(a)*400);U.lineTo(Math.cos(a+.2)*400,Math.sin(a+.2)*400);U.fill()}U.restore();plate(W*.53-60+1,0,3,H,'#fff3c0',50);U.restore();
  U.save();U.translate((1-lerpIn(.12))*-W*.7,0);U.globalAlpha=.6;U.drawImage(soft.canvas,dx-90*s,dy-9,180*s,18);U.globalAlpha=1;pose({kind:d.kind,dir:1},dx,dy,m,A.look[0]+Math.floor(clamp((u-.9)*6,0,6)));U.restore();
  const x=W*.545,w=W*.40;let o=lerpIn(.2);U.globalAlpha=o;T(king?'LEGENDARY!':card.best?'NEW BEST!':'TAGGED!',x+9+(1-o)*60,H*.075,12*Math.max(.85,s),GOLD);T(K.name.toUpperCase(),x+5+(1-o)*90,H*.145,Math.min(30,W*.078),ICE);U.globalAlpha=1;
- const rows=[[d.hit||'Hit',card.q,['#ffe9a0','#f2a92c'],card.g],K.pts?['Rack',d.net/242,['#ffd0b8','#e8502c'],`${K.pts} pts, ${d.net.toFixed(1)}`]:0,['Weight',d.lb/546,['#d0f0b0','#5aa838'],`${d.lb} lb`],['Range',LANES[d.lane].yd/400,['#c8ecff','#2c8ed8'],`${LANES[d.lane].yd} yd`]].filter(Boolean);
+ const rows=[[d.hit||'Hit',card.q,['#ffe9a0','#f2a92c'],card.g],K.pts?['Rack',d.net/(K.elk?442:242),['#ffd0b8','#e8502c'],`${K.pts} pts, ${d.net.toFixed(1)}`]:0,['Weight',d.lb/(K.elk?1000:546),['#d0f0b0','#5aa838'],`${d.lb} lb`],['Range',LANES[d.lane].yd/400,['#c8ecff','#2c8ed8'],`${LANES[d.lane].yd} yd`]].filter(Boolean);
  rows.forEach((r,i)=>{const a=lerpIn(.45+i*.14),y=H*.335+i*H*.098;U.globalAlpha=a;T(r[0],x-i*4+(1-a)*50,y,10,GREY);T(i?r[3]:`Grade ${r[3]}`,x+w-i*4,y,10,ICE,2);bar(x-i*4,y+11,w,4.5,Math.min(1,r[1])*ease(clamp((u-.6-i*.14)*1.6)),r[2])});U.globalAlpha=1;
  const n=ease(clamp((u-1.2)*1.3));if(u>1.2){T('SCORE',x-14,H*.775,10,GREY);T('+'+Math.round(card.pts*n).toLocaleString('en-US'),x-20,H*.83,26*Math.max(.8,s),GOLD)}
  const r=clamp((u-1.65)/.14);if(r>0){U.save();U.translate(W*.885,H*.82);const z=1+(1-ease(r))*3;U.rotate(-.12);U.scale(z,z);U.globalAlpha=r;T(card.g,0,-20,54*Math.max(.8,s),RANK[card.g],1,{line:.13});U.restore()}
  if(u>2.2)prompt(touch?'TAP':'CLICK',W-8,H-13,2)}
 function over(){const u=real-endR,q=ease(clamp(u*3)),s=Math.min(1,W/398);veil(.82*q,'#090c1a');U.globalAlpha=q;plate(-40+(1-q)*-W,H*.10,W*.80,H*.17,fade(0,0,W*.8,0,'#e8762c','#8a2f10'));T(`HUNT ${C.S.n} OF ${C.HUNTS} OVER`,W*.05+(1-q)*-W,H*.128,Math.min(26,W*.07),ICE);U.globalAlpha=1;
- for(let i=0;i<3;i++){const g=bag[i],a=ease(clamp((u-.2-i*.13)*4)),w=W*.29,x=W*.045+i*W*.31,y=H*.33+(1-a)*60,h=H*.36;U.globalAlpha=a;plate(x,y,w,h,g?fade(0,y,0,y+h,'#33406a','#141a30'):'#12172a99',10);if(g){plate(x,y+h-1.6,w,1.6,RANK[g.g][1],0);const p=info[g.kind].pts[A.look[0]].head,m=(g.kind==='king'?25:30)*s;pose({kind:g.kind,dir:1},x+w*.46,y+h*.70,m,A.look[0]+2);T(g.name,x+6,y+h*.76,9.5*Math.max(.8,s),ICE);T('+'+g.pts,x+w-3,y+h*.76,10*Math.max(.8,s),GOLD,2);T(g.g,x+14,y+5,17,RANK[g.g])}else T('OPEN TAG',x+w/2+4,y+h*.42,10,GREY,1)}U.globalAlpha=1;
+ for(let i=0;i<3;i++){const g=bag[i],a=ease(clamp((u-.2-i*.13)*4)),w=W*.29,x=W*.045+i*W*.31,y=H*.33+(1-a)*60,h=H*.36;U.globalAlpha=a;plate(x,y,w,h,g?fade(0,y,0,y+h,'#33406a','#141a30'):'#12172a99',10);if(g){plate(x,y+h-1.6,w,1.6,RANK[g.g][1],0);const p=info[g.kind].pts[A.look[0]].head,m=(g.kind==='king'?25:KIND[g.kind].elk?21:30)*s;pose({kind:g.kind,dir:1},x+w*.46,y+h*.70,m,A.look[0]+2);T(g.name,x+6,y+h*.76,9.5*Math.max(.8,s),ICE);T('+'+g.pts,x+w-3,y+h*.76,10*Math.max(.8,s),GOLD,2);T(g.g,x+14,y+5,17,RANK[g.g])}else T('OPEN TAG',x+w/2+4,y+h*.42,10,GREY,1)}U.globalAlpha=1;
  const n=ease(clamp((u-.6)*1.2));T('SCORE',W*.05,H*.755,10,GREY);T(Math.round(score*n).toLocaleString('en-US'),W*.04,H*.81,30,GOLD);T('SEASON',W*.34,H*.755,10,GREY);T(C.S.total.toLocaleString('en-US'),W*.33,H*.81,22);T('MONEY',W*.60,H*.755,10,GREY);T('$'+C.S.cash.toLocaleString('en-US'),W*.59,H*.81,22,LEAF);if(u>1)prompt(touch?'TAP TO GO ON':'CLICK TO GO ON',W-8,H-13,2)}
 // places on the overlay that answer a tap, laid out afresh with every picture
 let zones=[];const zone=(x,y,w,h,f)=>zones.push([x,y,w,h,f]);
@@ -194,24 +199,36 @@ function title(){if(C.S.n>=C.HUNTS){mode='season';endR=real;pad();return}mode='t
 function start(){mode='hunt';$('tip').textContent='Drag anywhere to aim';hits=[];intro=null;stop=slow=punch=white=0;pop={s:'HUNT '+(C.S.n+1)+' OF '+C.HUNTS,sub:ST.name+', '+C.DATES[C.S.n],c:GOLD,t:0,d:1.5,y:70};clock=0;tags=3;score=0;bag=[];shots=0;deer=[];parts=[];card=null;mag=gunNow().mag;cyc=0;spawnT=2;seen=0;scoped=false;scope=0;ride=null;setGlass(false);gl=0;air=1;cam=(SPAN-W)/2;aim={x:W/2,y:125};wind=C.windAt(ST.face);S.music(false);S.fanfare(false);say(toRiver()>.15?'Your scent blows '+ST.to:toRiver()<-.5?'Wind is in your face':'Wind blows across',toRiver()>.15?'red':'green',3.4);pad()}
 const pad=()=>{$('app').classList.toggle('pad',mode==='hunt'&&touch&&!card&&!ride);$('app').classList.toggle('home',mode==='title')};
 // bucks move most in the rut, answer the rattle, and The Governor gets bolder as the season runs out
-let lured=false;function spawn(){seen++;const r=R(),n0=C.S.n,big=has('cams')?1.5:1,king=(.06+n0*.007)*big,doe=lured?0:C.rut()?.28:.40,kind=mode==='title'?(r<.5?'young':'doe'):seen>3&&r<king&&!bag.some(b=>b.kind==='king')?'king':r<king+doe?'doe':r<1-(C.rut()?.38:.30)*big?'young':'mature',lane=mode==='title'?1:seen===1?1:R()<.34?0:R()<.62?1:2,L=LANES[lane],dir=R()<.5?1:-1,n=kind==='doe'&&R()<.5?2:1;lured=false;
- for(let i=0;i<n;i++){const v=1+(R()-.5)*.1,x=cam*L.f+(dir>0?-L.ppm*1.4-i*L.ppm*2.3:W+L.ppm*1.4+i*L.ppm*2.3);if(!i){closeup(kind);if(kind==='king'&&mode==='hunt'){intro={t:0};S.fanfare(true)}}deer.push({kind,lane,dir,x,y:L.y+(i-n/2)*2+(R()-.5)*4,an:'walk',fr:R()*24,st:'walk',tm:0,stops:[.25+R()*.2,.5+R()*.25].map(q=>q+i*.02),x0:x,nerv:0,want:1+R()*.25,v:1,sink:L.wade||0,lb:Math.round(KIND[kind].lb*v),net:KIND[kind].net*v,id:R()})}}
+let lured=false;function spawn(){seen++;if(mode==='hunt'&&elkIn&&R()<(lured&&C.elkRut()?.6:C.elkOdds())){herd();return}const r=R(),n0=C.S.n,big=has('cams')?1.5:1,king=(.06+n0*.007)*big,doe=lured?0:C.rut()?.28:.40,kind=mode==='title'?(r<.5?'young':'doe'):seen>3&&r<king&&!bag.some(b=>b.kind==='king')?'king':r<king+doe?'doe':r<1-(C.rut()?.38:.30)*big?'young':'mature',lane=mode==='title'?1:seen===1?1:R()<.34?0:R()<.62?1:2,n=kind==='doe'&&R()<.5?2:1;lured=false;
+ if(kind==='king'&&mode==='hunt'){intro={t:0};S.fanfare(true)}enter(Array(n).fill(kind),lane,1.4,2.3)}
+// animals walk in from one side in a line: first metres past the edge, then gap metres between them
+function enter(kinds,lane,first,gap){const L=LANES[lane],dir=R()<.5?1:-1,n=kinds.length,band=n>1?R():0;for(const k of new Set(kinds))closeup(k);
+ kinds.forEach((kind,i)=>{const K=KIND[kind],v=1+(R()-.5)*.1,o=L.ppm*(first+i*gap*(.9+R()*.2)),x=cam*L.f+(dir>0?-o:W+o);deer.push({kind,lane,dir,x,y:L.y+(i-n/2)*2+(R()-.5)*4,an:'walk',fr:R()*24,st:'walk',tm:0,stops:[.25+R()*.2,.5+R()*.25].map(q=>q+i*.02),x0:x,nerv:0,want:(K.elk?1.1:1)+R()*.25,v:1,sink:L.wade||0,lb:Math.round(K.lb*v),net:K.net*v,id:R(),band})});return dir}
+// elk keep to the far lanes. In their rut a bull drives his cows ahead of him and bugles; later on it is cows in bunches and quiet bulls
+function herd(){const rut=C.elkRut(),big=has('cams')?1.5:1,sire=()=>seen>1&&R()<.42*big?'royal':'bull',cows=n=>Array(n).fill('cow'),r=R(),q=lured||r<.28?[sire()]:rut&&r<.80?[...cows(1+R()*3|0),sire()]:cows(2+R()*(C.S.n>7?3:2)|0),lane=seen===1?1:R()<.45?0:R()<.82?1:2;lured=false;
+ const dir=enter(q,lane,2,3),b=q.at(-1)!=='cow';if(b&&(rut||R()<.3))bugle(dir>0?-.8:.8,lane,dir>0?'left':'right')}
+function bugle(pan,lane,side){S.play(lane<1||side?'bugle-far':'bugle',[.6,.55,.85][lane],pan);if(side)say('A bull bugles off to the '+side,'',3)}
 const mx=(d,L=LANES[d.lane])=>d.x-cam*L.f;
-function flee(d,why){if(d.st==='flee'||d.st==='dead')return;d.st='flee';d.tm=0;d.an='run';d.fr=0;if(R()<.6)d.dir=mx(d)<W/2?-1:1;S.play('blow',.55*(1-d.yd0||1),(mx(d)/W-.5)*1.6);if(why&&mode==='hunt')say(why,'red')}
-function think(d,dt){const L=LANES[d.lane],s=info[d.kind].s??1,go=(v,cyc,n)=>{d.x+=d.dir*v*L.ppm*dt;d.fr=(d.fr+v*dt/(cyc*s)*n)%n};d.tm+=dt;
- if(d.st==='walk'){d.an='walk';d.v+=(d.want-d.v)*dt*3;go(d.v,.8,24);const q=Math.abs(d.x-d.x0)/(W+L.ppm*2.8);if(d.stops.length&&q>d.stops[0]){d.stops.shift();d.tm=0;d.st=R()<.62?'graze':'look';d.dur=3+R()*4;d.an=d.st;d.fr=0}}
+function flee(d,why,dir){if(d.st==='flee'||d.st==='dead')return;d.st='flee';d.tm=0;d.an='run';d.fr=0;if(dir)d.dir=dir;else if(R()<.6)d.dir=mx(d)<W/2?-1:1;S.play(elk(d)?'bark':'blow',elk(d)?.35:.55,(mx(d)/W-.5)*1.6);if(elk(d)&&!dir)for(const e of deer)if(e!==d&&e.band&&e.band===d.band)e.bolt=[.15+R()*.6,d.dir]; // one elk breaks and the band goes with it
+ if(why&&mode==='hunt')say(why,'red')}
+function think(d,dt){const L=LANES[d.lane],s=info[d.kind].s??1,go=(v,cyc,n)=>{d.x+=d.dir*v*L.ppm*dt;d.fr=(d.fr+v*dt/(cyc*s)*n)%n};d.tm+=dt;if(d.bolt&&(d.bolt[0]-=dt)<=0){const q=d.bolt[1];d.bolt=0;flee(d,'',q)}
+ if(d.st==='walk'){d.an='walk';d.v+=(d.want-d.v)*dt*3;go(d.v,.8,24);const q=Math.abs(d.x-d.x0)/(W+L.ppm*2.8);if(d.stops.length&&q>d.stops[0]){d.stops.shift();d.tm=0;d.st=R()<.62?'graze':'look';d.dur=3+R()*4;d.an=d.st;d.fr=0;if(d.st==='look'&&C.elkRut()&&R()<.7)sing(d)}}
  else if(d.st==='graze'){if(d.tm<.9){d.an='graze';d.fr=d.tm/.9*7.99}else if(d.tm<d.dur){d.an='nib';d.fr=(d.tm*2)%4}else{d.an='graze';d.fr=clamp(1-(d.tm-d.dur)/.8)*7.99;if(d.tm>d.dur+.8)d.st='walk'}}
- else if(d.st==='look'){const q=d.tm<.45?d.tm/.45:d.tm>d.dur?1-(d.tm-d.dur)/.5:1;d.an='look';d.fr=clamp(q)*6.99;if(d.tm>d.dur+.5){d.st='walk'}}
+ else if(d.st==='look'){if(d.an==='bugle'){d.fr=clamp(Math.min(d.tm/.7,(4.6-d.tm)/.6))*7.99;if(d.tm>4.6)d.st='walk';return edge(d)}const q=d.tm<.45?d.tm/.45:d.tm>d.dur?1-(d.tm-d.dur)/.5:1;d.an='look';d.fr=clamp(q)*6.99;if(d.tm>d.dur+.5){d.st='walk'}}
  else if(d.st==='flee'){d.an='run';go(d.hurt?5.6:8.2,3.4,16);if(d.bleed&&(d.bleed-=dt)<=0)drop(d);const n=d.fr/16;if(L.wade){splash(d,2)}else if(R()<dt*20)parts.push({l:d.lane,x:d.x-d.dir*L.ppm*.5,y:d.y,vx:-d.dir*7,vy:-7-R()*8,s:.5+R()*.5,life:.35,c:d.lane?'#b8a888':'#8a9a48'})}
  else if(d.st==='dead'){d.an='fall';d.fr=Math.min(13.99,d.tm/.75*14);d.v*=1-dt*4;d.x+=d.dir*d.v*L.ppm*dt;if(L.wade)d.sink=lerp(L.wade,.10,clamp(d.tm/1.2));if(d.tm>1.7&&!d.done){d.done=1;tag(d)}}
+
  // the dead deer's splash, and legs pushing through water
  if(L.wade&&d.st==='walk'&&R()<dt*9)splash(d,1,.5);
- if(mode==='hunt'&&d.st!=='flee'&&d.st!=='dead'){const y=toRiver();if(y>.15&&Math.abs(d.x-scentX(L.y,L))<L.ppm*(1+L.yd*.02)){const was=d.nerv;d.nerv+=dt*(has('scent')?.2:.42)*(1.25-L.yd/600)*y*(wind.mph/6);if(was<.35&&d.nerv>=.35){d.st='look';d.tm=0;d.dur=2.6}if(d.nerv>1)flee(d,'It smelled you')}}
- const x=mx(d);if(x<-L.ppm*2.6-W*.6||x>W*1.6+L.ppm*2.6||(d.st!=='dead'&&(d.dir>0?x>W+L.ppm*2:x<-L.ppm*2)))d.gone=1}
+ if(mode==='hunt'&&d.st!=='flee'&&d.st!=='dead'){const y=toRiver();if(y>.15&&Math.abs(d.x-scentX(L.y,L))<L.ppm*(1+L.yd*.02)){const was=d.nerv;d.nerv+=dt*(has('scent')?.2:.42)*(1.25-L.yd/600)*y*(wind.mph/6);if(was<.35&&d.nerv>=.35){for(const e of deer)if(e===d||e.band&&e.band===d.band&&e.st==='walk')Object.assign(e,{st:'look',an:'look',fr:0,tm:0,dur:2.6})}if(d.nerv>1)flee(d,'It smelled you')}}
+ edge(d)}
+function edge(d){const L=LANES[d.lane],x=mx(d);if(x<-L.ppm*2.6-W*.6||x>W*1.6+L.ppm*2.6||(d.st!=='dead'&&(d.dir>0?x>W+L.ppm*2:x<-L.ppm*2)))d.gone=1}
+// a bull lifts his nose, lays the rack back and bugles
+function sing(d){if(!elk(d)||!KIND[d.kind].pts)return;d.st='look';d.an='bugle';d.tm=0;d.fr=0;bugle((mx(d)/W-.5)*1.6,d.lane)}
 function splash(d,n,p=1){const L=LANES[d.lane];for(let i=0;i<n;i++)parts.push({l:d.lane,x:d.x+(R()-.5)*L.ppm*1.1,y:d.y,vx:(R()-.5)*20*p,vy:-(12+R()*24)*p*(L.ppm/13)**.5,s:(R()<.4?1.2:.7)*(L.ppm/13)**.5,life:.6,c:R()<.5?'#ffffff':'#a8e4e4'})}
 function drop(d){d.st='dead';d.tm=0;d.bleed=0;d.v=d.v>2?2.4:.4;if(LANES[d.lane].wade)splash(d,26,1.4);S.play('fall',.8,(mx(d)/W-.5)*1.6,.35)}
 const GRADE=h=>({'Heart shot':'S','Double lung':'A','Shoulder':'B','Neck shot':'B','Head shot':'B'})[h]||'C';
-function tag(d){tags--;const K=KIND[d.kind],q={'Heart shot':1.5,'Double lung':1.35,'Shoulder':1.1,'Neck shot':1.2,'Head shot':1}[d.hit]||.8,g=GRADE(d.hit),pts=Math.round((d.kind==='doe'?60:d.net*(d.kind==='king'?5:d.kind==='mature'?2:1.4))*q*(d.poor?.5:1)*(1+LANES[d.lane].yd/400));score+=pts;bag.push({name:K.name,kind:d.kind,pts,g});scoped=false;const nb=score>best;if(nb)best=score;try{localStorage.setItem(slot(),best)}catch{}card={d,pts,g,q:{S:1,A:.88,B:.68,C:.42}[g],t:0,best:nb&&bag.length>1};pad();S.fanfare(d.kind!=='doe')}
+function tag(d){tags--;const K=KIND[d.kind],q={'Heart shot':1.5,'Double lung':1.35,'Shoulder':1.1,'Neck shot':1.2,'Head shot':1}[d.hit]||.8,g=GRADE(d.hit),pts=Math.round((!K.pts?K.pay||60:d.net*(K.pay||(d.kind==='king'?5:d.kind==='mature'?2:1.4)))*q*(d.poor?.5:1)*(1+LANES[d.lane].yd/400));score+=pts;bag.push({name:K.name,kind:d.kind,pts,g});scoped=false;const nb=score>best;if(nb)best=score;try{localStorage.setItem(slot(),best)}catch{}card={d,pts,g,q:{S:1,A:.88,B:.68,C:.42}[g],t:0,best:nb&&bag.length>1};pad();S.fanfare(K.pts>0)}
 const sway=()=>{const a=(hold&&air>0?.18:1)*(scoped?swayBy()*.3:.3)*1.5;return[Math.sin(t*1.07)*a*1.2+Math.sin(t*2.3+1)*a*.4,Math.sin(t*1.63+.6)*a+Math.sin(t*2.9)*a*.3-kick*(scoped?5:16)]};
 // which animal is under a screen point, tested against its own pixels, nearest first
 function under(x,y){let best=null;for(const d of deer){if(d.lane<2&&behindTree(x,y))continue;const L=LANES[d.lane],[i,c,r]=sheet(d,L.ppm*12),f=12/r,u=(x-mx(d))*f*d.dir-c[4],v=(y-d.y-(d.sink||0)*L.ppm)*f-c[5];if(u<0||v<0||u>=c[2]||v>=c[3]||(L.wade&&y>d.y))continue;if(solid(i,c[0]+(u|0),c[1]+(v|0))&&(!best||d.lane>best.lane))best=d}return best}
@@ -222,10 +239,10 @@ const solid=(i,x,y)=>{pk.clearRect(0,0,1,1);pk.drawImage(i,x,y,1,1,0,0,1,1);retu
 // where a bullet comes down: real drop and wind drift, in the deer's own scale
 function fall(b){let[x,y]=b.p;x-=cam-b.cam;const d=nearest(x,y,3),L=LANES[d?d.lane:1],s=solve(gunNow(),ZERO,L.yd,Math.sin(wind.a)*wind.mph);return[x+s.drift*.0254*L.ppm,y-s.drop*.0254*L.ppm,s]}
 // a scoped shot that is going to connect gets the camera. Walking deer are moved on by the time of flight, then put back
-function follow(b){const w=deer.filter(d=>d.st==='walk').map(d=>[d,d.x]);for(const[d]of w)d.x+=d.dir*d.v*LANES[d.lane].ppm*b.t;const[x,y,s]=fall(b),d=under(x,y),end=d&&{x:d.x,y:d.y,an:d.an,fr:d.fr};for(const[d,x]of w)d.x=x;if(!d||d.st==='dead')return;const L=LANES[d.lane];ride={d,lane:d.lane,D:L.yd,x,y,end,hits:[x,y,s],zf:Math.max(3.4,62/L.ppm),fps:s.fps,dur:F.flight(L.yd),u:0,s:0,out:1,age:0,hit:0};hold=false;pad();S.whoosh(ride.dur)}
+function follow(b){const w=deer.filter(d=>d.st==='walk').map(d=>[d,d.x]);for(const[d]of w)d.x+=d.dir*d.v*LANES[d.lane].ppm*b.t;const[x,y,s]=fall(b),d=under(x,y),end=d&&{x:d.x,y:d.y,an:d.an,fr:d.fr};for(const[d,x]of w)d.x=x;if(!d||d.st==='dead')return;const L=LANES[d.lane];ride={d,lane:d.lane,D:L.yd,x,y,end,hits:[x,y,s],zf:Math.max(3.4,62/L.ppm/bulk(d)),fps:s.fps,dur:F.flight(L.yd),u:0,s:0,out:1,age:0,hit:0};hold=false;pad();S.whoosh(ride.dur)}
 const point=()=>{const q=scope>.5?sway():sway().map(v=>v*.6);return[aim.x+q[0],aim.y+q[1]]},target=()=>nearest(...point(),1.6);
 // the live deer the sight is on, or just above when holding over: within m metres
-function nearest(x,y,m){let b=null,q=1;for(const d of deer){if(d.st==='dead')continue;const L=LANES[d.lane],v=Math.hypot(x-mx(d),y-d.y+.8*L.ppm)/L.ppm/m;if(v<q){q=v;b=d}}return b}
+function nearest(x,y,m){let b=null,q=1;for(const d of deer){if(d.st==='dead')continue;const L=LANES[d.lane],v=Math.hypot(x-mx(d),y-d.y+.8*bulk(d)*L.ppm)/L.ppm/m/bulk(d);if(v<q){q=v;b=d}}return b}
 // without the scope a shot lands somewhere inside the open crosshair, and that circle covers more of a deer the farther it is
 const loose=()=>scoped?0:4.6*(hold&&air>0?.65:1)*(has('rest')?.75:1);
 // a shot also quiets the woods, so it is a while before another deer walks out
@@ -236,17 +253,18 @@ function slam(d,x,y,h){const kill=h&&h!=='Double lung',king=d.kind==='king',v=ri
 function land(b){if(ride&&ride.d.st!=='dead')Object.assign(ride.d,ride.end); // what the camera promised is what happens
  const[x,y,s]=ride?ride.hits:fall(b),d=under(x,y);if(d&&d.st!=='dead'){const M=LANES[d.lane],pt=info[d.kind].pts[frame(d)],z=info[d.kind].s||1,u=(x-mx(d))*d.dir/M.ppm,v=(y-d.y)/M.ppm-(d.sink||0),near=n=>Math.hypot(u-pt[n][0],v+pt[n][1])/z;for(let i=0;i<7;i++)parts.push({l:d.lane,x:x+cam*M.f,y,vx:(R()-.5)*14,vy:-R()*14,s:.5,life:.35,c:R()<.6?'#c23a30':'#e8d8c0'});S.play('thump',1,(x/W-.5)*1.4);
   const h=near('v')<.075?'Heart shot':near('head')<.12?'Head shot':near('neck')<.15?'Neck shot':near('v')<.17?'Double lung':near('sh')<.14?'Shoulder':'';
-  slam(d,x,y,h||(d.hurt&&'Follow-up hit'));if(h){d.hit=h;if(h==='Double lung'&&!gunNow().power){flee(d);d.an='run';d.bleed=.9;d.hurt=1}else drop(d)}else if(d.hurt){d.hit='Follow-up';drop(d)}else{d.hurt=d.poor=1;flee(d);say('Hit far back. Shoot again!','red')}}
+  slam(d,x,y,h||(d.hurt&&'Follow-up hit'));const light=h==='Shoulder'&&elk(d)&&gunNow().light;if(light&&!d.hurt){d.hurt=d.poor=1;flee(d);say('Too light for an elk shoulder. Shoot again!','red')}else if(h){d.hit=h;if(h==='Double lung'&&!gunNow().power){flee(d);d.an='run';d.bleed=elk(d)?1.5:.9;d.hurt=1}else drop(d)}else if(d.hurt){d.hit='Follow-up';drop(d)}else{d.hurt=d.poor=1;flee(d);say('Hit far back. Shoot again!','red')}}
  else{const water=ST.water&&y>146&&y<190,l=y<LANES[0].y+4?0:y<150?1:y<185?2:3;for(let i=0;i<14;i++)parts.push({l,x:x+cam*(LANES[l]?.f??1),y,vx:(R()-.5)*30,vy:-(water?60:34)*R(),s:R()<.3?2:1,life:.6,c:water?'#eafcff':'#9a8c70'});if(deer.some(e=>e.st!=='dead'&&mx(e)>0&&mx(e)<W))say(b.open?'Missed. Use the scope at this range':s.drop<-7?'Shot fell low. Aim higher this far out':Math.abs(s.drift)>7?'The wind pushed it. Aim into the wind':'Missed',b.open||s.drop<-7||Math.abs(s.drift)>7?'':'red',2.8)}
  for(const e of deer)if(e.st!=='dead'&&!e.hurt){const near=mx(e)>-40&&mx(e)<W+40;if(near&&!(has('can')&&R()<.6))setTimeout(()=>mode==='hunt'&&flee(e),120+R()*380);else if(near&&e.st!=='flee'){e.st='look';e.an='look';e.fr=0;e.tm=0;e.dur=2.5}}}
-function call(){if(mode!=='hunt'||card||callT>0)return;S.play('grunt',.9);callT=1.2;let hit=0;for(const d of deer){if(d.st!=='walk'&&d.st!=='graze')continue;const x=mx(d);if(x<-20||x>W+20)continue;d.called=(d.called||0)+1;if(d.called>(has('calls')?4:2)){flee(d,'Called too much');continue}if(d.kind==='doe'&&R()<.5)continue;d.st='look';d.an='look';d.fr=0;d.tm=0;d.dur=3.2;hit=1}if(!hit&&deer.length<3){spawnT=Math.min(spawnT,has('calls')?1:2.5);lured=has('calls')}}
+// the call speaks to whichever animal is nearest the sight: a grunt for deer, a cow's mew for elk
+function call(){if(mode!=='hunt'||card||callT>0)return;const near=deer.filter(d=>(d.st==='walk'||d.st==='graze')&&mx(d)>=-20&&mx(d)<=W+20).sort((a,b)=>Math.abs(mx(a)-aim.x)-Math.abs(mx(b)-aim.x)),to=!!(near[0]?elk(near[0]):elkIn&&C.elkRut()&&seen%2);S.play(to?'mew':'grunt',to?.6:.9);callT=1.2;let hit=0;for(const d of near){if(!!elk(d)!==to||d.st==='flee')continue;d.called=(d.called||0)+1;if(d.called>(has('calls')?4:2)){flee(d,'Called too much');continue}if(!KIND[d.kind].pts&&R()<.5)continue;d.st='look';d.an='look';d.fr=0;d.tm=0;d.dur=3.2;hit=1;if(to&&C.elkRut())sing(d)}if(!hit&&deer.length<3){spawnT=Math.min(spawnT,has('calls')?1:2.5);lured=has('calls')}}
 function setGlass(v){if(v===glass||v&&(mode!=='hunt'||card||ride||bullet))return;if(v){setScope(false);scope=0}glass=v;S.blip(v);$('glass').classList.toggle('on',v)}
 function setScope(v){if(mode!=='hunt'||card||ride||v===scoped)return;if(v&&glass){setGlass(false);gl=0;scope=.5}scoped=v;S.blip(v);$('scope').classList.toggle('on',v)}
 
 // moves the shot camera on by dt real seconds; returns how slowly the world runs meanwhile, so the bullet lands as the camera arrives
 function drive(dt){const r=ride,d=r.d;r.age+=dt;if(!r.hit){r.u=bullet?1-bullet.t/bullet.T:1;r.s=F.travel(r.u,r.zf);return bullet?bullet.T/r.dur:1}
  // after the hit, ease back and keep the animal in the picture until it is down
- const L=LANES[r.lane];r.hit+=dt;r.s=F.travel(1,r.zf);r.out=lerp(1,.7,ease(clamp(r.hit/1.3)));if(!d.gone){const q=1-Math.exp(-dt*5);r.x+=(mx(d)-r.x)*q;r.y+=(d.y+(d.sink||0)*L.ppm*.5-.75*L.ppm-r.y)*q*.6}
+ const L=LANES[r.lane];r.hit+=dt;r.s=F.travel(1,r.zf);r.out=lerp(1,.7,ease(clamp(r.hit/1.3)));if(!d.gone){const q=1-Math.exp(-dt*5);r.x+=(mx(d)-r.x)*q;r.y+=(d.y+(d.sink||0)*L.ppm*.5-.75*bulk(d)*L.ppm-r.y)*q*.6}
  if(!card&&r.hit>(d.st==='dead'?4:d.bleed>0?3:1.1)){ride=null;pad()}return 1}
 function step(dt){real+=dt;muzzle-=dt;punch*=Math.exp(-dt*6);white=Math.max(0,white-dt*3.2);for(const h of hits)h.t+=dt;hits=hits.filter(h=>h.t<.62);for(const d of deer)if(d.flash>0)d.flash-=dt;if(pop&&(pop.t+=dt)>pop.d+.18)pop=null;if(intro&&(intro.t+=dt)>2.75)intro=null;
  if(stop>0){stop-=dt;shake=Math.max(0,shake-dt*2);return}if(slow>0){slow-=dt;if(!card)dt*=lerp(1,.28,clamp(slow*4))}
@@ -278,4 +296,4 @@ addEventListener('keydown',e=>{if(e.repeat)return;const c=e.code;const by={Arrow
 addEventListener('keyup',e=>{if(e.code.startsWith('Shift'))hold=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='hunt')mode='pause';S.c?.suspend()}else{if(mode==='pause')mode='hunt';if(S.c)S.c.resume();last=performance.now()}});
 size();boot().then(()=>{if(!window.__manual)requestAnimationFrame(loop)});
-window.__g={setGlass,follow,go,solve,ZERO,nearest,line:()=>sprite.line,C,camp,act,zones:()=>zones,closeup,slam,step,render,start,fire,setScope,call,under,point,size,title,get s(){return{ride,glass,gl,bullet,touch,mode,site,LANES,cam,aim,deer,scoped,scope,mag,tags,score,card,clock,wind,W,k,bag,shots,msg,parts:parts.length,stop,slow,hits,pop,easy,pace,img,near}},set(o){if('cam'in o)cam=o.cam;if('clock'in o)clock=o.clock;if('wind'in o)wind=o.wind;if('hold'in o)hold=o.hold;if('aim'in o)aim=o.aim;if('scope'in o){scope=o.scope;scoped=o.scope>0}if('t'in o)t=o.t;if('easy'in o){easy=o.easy;size()}if('spawnT'in o)spawnT=o.spawnT;if(o.intro)intro={t:0};if(o.card){card=o.card}},add:o=>{deer.push({kind:'mature',lane:1,dir:1,x:300,y:LANES[o.lane??1].y,an:'walk',fr:0,st:'walk',tm:0,stops:[],x0:0,nerv:0,want:.85,v:.85,sink:LANES[o.lane??1].wade||0,lb:250,net:180,...o});return deer.at(-1)},press};
+window.__g={setGlass,follow,go,solve,ZERO,nearest,line:()=>sprite.line,C,camp,act,zones:()=>zones,closeup,slam,step,render,start,fire,setScope,call,under,point,size,title,herd,sing,get s(){return{elkIn,info,seen,ride,glass,gl,bullet,touch,mode,site,LANES,cam,aim,deer,scoped,scope,mag,tags,score,card,clock,wind,W,k,bag,shots,msg,parts:parts.length,stop,slow,hits,pop,easy,pace,img,near}},set(o){if('cam'in o)cam=o.cam;if('clock'in o)clock=o.clock;if('wind'in o)wind=o.wind;if('hold'in o)hold=o.hold;if('aim'in o)aim=o.aim;if('scope'in o){scope=o.scope;scoped=o.scope>0}if('t'in o)t=o.t;if('easy'in o){easy=o.easy;size()}if('spawnT'in o)spawnT=o.spawnT;if(o.intro)intro={t:0};if(o.card){card=o.card}},add:o=>{deer.push({kind:'mature',lane:1,dir:1,x:300,y:LANES[o.lane??1].y,an:'walk',fr:0,st:'walk',tm:0,stops:[],x0:0,nerv:0,want:.85,v:.85,sink:LANES[o.lane??1].wade||0,lb:250,net:180,...o});return deer.at(-1)},press};

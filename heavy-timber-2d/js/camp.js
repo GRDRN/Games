@@ -1,26 +1,28 @@
 // Between hunts: the ten-hunt season, money, rifles and gear, and the two screens that show them.
-import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=7';
+import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=8';
 const KEY='heavy-timber-2d-season',R=Math.random;
 export const HUNTS=10,DATES=['Oct 3','Oct 11','Oct 19','Oct 27','Nov 2','Nov 8','Nov 12','Nov 17','Nov 30','Dec 12'];
-export const phase=n=>n<3?'Early season':n<4?'Pre-rut':n<8?'Peak rut':'Late season';
+export const phase=n=>n<3?'Elk rut':n<4?'Pre-rut':n<8?'Peak rut':'Late season';
 // muzzle speed (fps), G1 ballistic coefficient and bullet weight are typical factory figures; cyc is seconds between shots, tip the metres from grip to muzzle
 export const GUNS={
- g270:{name:'Ridgeline 270',v:3060,bc:.433,gr:130,mag:4,cyc:1.25,kick:1,tip:0.8,price:0,note:'Walnut stock, fast and flat. A good all-round deer rifle.'},
- g243:{name:'Kestrel 243',v:2960,bc:.405,gr:100,mag:5,cyc:.8,kick:.55,tip:0.78,price:900,note:'Five quick shots and little kick. The light bullet drifts more in wind.'},
- g300:{name:'Highmark 300',v:2960,bc:.507,gr:180,mag:3,cyc:1.5,kick:1.5,power:1,tip:0.86,price:2600,note:'Holds true in wind, and a lung shot drops a deer where it stands. It kicks.'}};
+ g270:{name:'Ridgeline 270',v:3060,bc:.433,gr:130,mag:4,cyc:1.25,kick:1,tip:0.8,price:0,note:'Walnut stock, fast and flat. A good rifle for deer or elk.'},
+ g243:{name:'Kestrel 243',v:2960,bc:.405,gr:100,mag:5,light:1,cyc:.8,kick:.55,tip:0.78,price:900,note:'Five quick shots and little kick. Drifts in wind, and too light to break an elk shoulder.'},
+ g300:{name:'Highmark 300',v:2960,bc:.507,gr:180,mag:3,cyc:1.5,kick:1.5,power:1,tip:0.86,price:2600,note:'Holds true in wind, and a lung shot drops deer or elk where they stand. It kicks.'}};
 export const GEAR={
  rest:{name:'Shooting rail',price:500,note:'Rest the rifle on it and the scope sways half as much.'},
- calls:{name:'Rattling antlers',price:600,note:'Calling brings bucks in sooner, and deer put up with twice as many calls.'},
- scent:{name:'Carbon suit',price:700,note:'Deer downwind take about twice as long to smell you.'},
+ calls:{name:'Antlers and calls',price:600,note:'Calls bring bucks and bull elk in sooner, and game puts up with twice as many.'},
+ scent:{name:'Carbon suit',price:700,note:'Game downwind takes about twice as long to smell you.'},
  dial:{name:'Holdover reticle',price:900,note:'A blue ring in the scope marks where the bullet will land, wind and drop included.'},
- cams:{name:'Trail cameras',price:1200,note:'Know where the big ones walk: more mature bucks, and better odds of The Governor.'},
- can:{name:'Suppressor',price:1500,note:'Other deer often stay put after your shot.'}};
+ cams:{name:'Trail cameras',price:1200,note:'Know where the big ones walk: more mature bucks and royal bulls, and better odds of The Governor.'},
+ can:{name:'Suppressor',price:1500,note:'Other animals often stay put after your shot.'}};
 const breeze=()=>({mph:3+R()*8,a:R()*6.283});
 const fresh=()=>({n:0,total:0,log:[],top:null,wind:breeze()});
 export const S={...fresh(),cash:0,best:0,gun:'g270',own:['g270'],...(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}})()};
 export const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 export const has=id=>S.own.includes(id);
 export const rut=()=>S.n>=4&&S.n<8;
+// elk rut first, in early fall, and bunch up again once the snow comes. odds that the next animals out are elk
+export const elkRut=()=>S.n<3,elkOdds=()=>[.42,.42,.42,.28,.16,.16,.16,.16,.32,.32][S.n]??.2;
 // each stand faces its own way, so one morning's wind helps some and hurts others. 0 blows straight at the deer
 export const windAt=face=>{const a=S.wind.a-face;return{mph:S.wind.mph,a:Math.atan2(Math.sin(a),Math.cos(a))}};
 export function record(site,score,bag){S.n++;S.total+=score;S.cash+=score;S.log.push({site,score});for(const b of bag)if(!S.top||b.pts>S.top.pts)S.top={name:b.name,kind:b.kind,pts:b.pts,g:b.g};S.wind=breeze();if(S.n>=HUNTS)S.best=Math.max(S.best,S.total);save()}
@@ -48,5 +50,5 @@ export function finale(W,H,u,names,pose,ask){const s=Math.min(1,W/398),e=x=>{x=M
  const top=Math.max(1,...S.log.map(l=>l.score)),x0=W*.05,w=W*.56/HUNTS,by=H*.66;S.log.forEach((l,i)=>{const a=e((u-.3-i*.1)*3),h=Math.max(2,l.score/top*H*.30*a),x=x0+i*w;plate(x,by-h,w*.72,h,l.score===top?fade(0,by-h,0,by,'#ffe9a0','#f2a92c'):fade(0,by-h,0,by,'#7ea2e0','#2c4684'),1);T(String(i+1),x+w*.36,by+3,8,GREY,1)});
  T('BEST DAY '+top.toLocaleString('en-US')+'  '+(names[(S.log.find(l=>l.score===top)||{}).site]||'').toUpperCase(),x0,by+14,8.8,GREY);
  const n=e((u-1.4)*1.1);T('SEASON',x0,H*.79,9,GREY);T(Math.round(S.total*n).toLocaleString('en-US'),x0-3,H*.835,26*Math.max(.85,s),GOLD);T('BEST SEASON',W*.36,H*.79,9,GREY);T(S.best.toLocaleString('en-US'),W*.355,H*.845,18*Math.max(.85,s),ICE);
- if(S.top){const a=e((u-.8)*3);U.globalAlpha=a;pose({kind:S.top.kind,dir:-1},W*.81,H*.70,(S.top.kind==='king'?46:54)*s);T('BEST DEER',W*.81,H*.725,8,GREY,1);T(S.top.name,W*.81,H*.765,11,ICE,1);U.globalAlpha=1}
+ if(S.top){const a=e((u-.8)*3);U.globalAlpha=a;pose({kind:S.top.kind,dir:-1},W*.81,H*.70,({king:46,cow:38,bull:37,royal:37}[S.top.kind]||54)*s);T('BEST TROPHY',W*.81,H*.725,8,GREY,1);T(S.top.name,W*.81,H*.765,11,ICE,1);U.globalAlpha=1}
  if(u>2.2){const r=e((u-2.2)*7);U.globalAlpha=r;U.save();U.translate(W*.90,H*.15);U.scale(4-3*r,4-3*r);U.rotate(-.1);T(g,0,-17,44*Math.max(.85,s),c,1,{line:.13});U.restore();T(title,W-8,H*.835,Math.min(13,W*.034),c,2);U.globalAlpha=1;ask()}}
