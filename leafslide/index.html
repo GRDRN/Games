@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Leafslide</title>
+<meta name="description" content="Leafslide is a free overhead drift racer. Slide small rally cars around a rainy fall forest, a snowy pass and a lantern-lit bay, against five rivals or for a drift score. Plays on phones and computers.">
+<meta property="og:title" content="Leafslide">
+<meta property="og:description" content="Hold the gas, tap drift and stay sideways. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/leafslide.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.png" type="image/png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head><body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div class="tl"><div id="place"><b>6</b><span>/6</span></div><div id="score" hidden><b>0</b><span>points</span></div></div>
+  <div class="tc"><span id="lap">Lap 1/3</span><span id="time">0:00.0</span><span id="gapt"></span></div>
+  <div class="tr"><canvas id="map" width="220" height="190"></canvas><div class="btns"><button id="bcam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="bpause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div></div>
+  <div id="combo"><b></b><i></i></div>
+  <div id="note"></div>
+  <div id="count"></div>
+  <div class="dash"><div id="speed"><b>0</b><span>mph</span></div><div id="nitro"><i></i><span>Boost</span></div></div>
+  <div id="touch" hidden>
+    <div id="stick"><svg viewBox="0 0 132 132"><path d="M22 54 10 66l12 12M110 54l12 12-12 12"/></svg><i></i></div>
+    <div id="pads"><div class="pad" id="pbrake">Brake</div><div class="pad" id="pboost">Boost</div><div class="pad" id="pdrift">Drift</div><div class="pad" id="pgas">Gas</div></div>
+  </div>
+</div>
+
+<main id="menu">
+  <a id="home" href="../">‹ All games</a>
+  <h1>Leafslide</h1>
+  <p class="lead">Hold the gas, tap drift in the corners, and stay sideways.</p>
+  <div class="row cars" id="cars" role="radiogroup" aria-label="Car"></div>
+  <div class="opts">
+    <div class="seg" id="track" aria-label="Track"></div>
+    <div class="seg" id="mode" aria-label="Mode"><button data-v="race">Race</button><button data-v="drift">Drift score</button></div>
+    <div class="seg" id="level" aria-label="Rivals"><button data-v="easy">Easy</button><button data-v="medium">Medium</button><button data-v="hard">Hard</button></div>
+    <div class="seg" id="laps" aria-label="Laps"><button data-v="3">3 laps</button><button data-v="5">5 laps</button></div>
+  </div>
+  <div class="go"><button id="start" disabled>Loading</button><span id="best"></span></div>
+  <p class="keys" id="keys"></p>
+</main>
+
+<div id="panel" hidden><div class="card"><h2 id="ptitle"></h2><p id="psub"></p><ol id="ptable"></ol><div class="acts"><button id="pgo"></button><button id="pmenu" class="alt">Menu</button><button id="psound" class="alt">Sound on</button></div></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>

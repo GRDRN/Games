@@ -1,0 +1,20 @@
+// All sound is synthesised here: engine, tires, dirt, bumps, boost and beeps.
+export class Sound{
+  constructor(){this.on=true;this.x=null;}
+  start(){ if(this.x){this.x.resume?.();return;} const A=window.AudioContext||window.webkitAudioContext;if(!A)return;const x=this.x=new A(),out=this.out=x.createGain(),c=x.createDynamicsCompressor();out.gain.value=this.on?.55:0;out.connect(c);c.connect(x.destination);
+    const n=x.createBuffer(1,x.sampleRate*2,x.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=n;
+    this.me=this.engine(1);this.them=this.engine(.5);
+    this.skid=this.noise('bandpass',1150,3.2);this.skid2=this.noise('bandpass',2100,5);this.dirt=this.noise('lowpass',420,.7);this.wind=this.noise('bandpass',520,.5);this.jet=this.noise('bandpass',900,.8);this.wet=this.noise('highpass',4200,.4);}
+  engine(k){const x=this.x,g=x.createGain(),f=x.createBiquadFilter(),w=x.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const v=i/128-1;cv[i]=Math.tanh(v*2.6);}w.curve=cv;f.type='lowpass';f.Q.value=1.4;g.gain.value=0;const o=[[1,'sawtooth',.34],[.5,'square',.26],[1.503,'sawtooth',.16],[2.01,'triangle',.14]].map(([r,t,v])=>{const s=x.createOscillator(),a=x.createGain();s.type=t;a.gain.value=v;s.connect(a);a.connect(w);s.start();return[s,r];});w.connect(f);f.connect(g);g.connect(this.out);return{o,f,g,k};}
+  noise(t,fr,q){const x=this.x,s=x.createBufferSource(),f=x.createBiquadFilter(),g=x.createGain();s.buffer=this.nb;s.loop=true;s.playbackRate.value=.9+Math.random()*.2;f.type=t;f.frequency.value=fr;f.Q.value=q;g.gain.value=0;s.connect(f);f.connect(g);g.connect(this.out);s.start(0,Math.random());return{f,g};}
+  mute(m){this.on=!m;if(this.out)this.out.gain.setTargetAtTime(m?0:.55,this.x.currentTime,.05);}
+  eng(e,c,vol){const gears=[0,9,16,23,30,60],v=Math.min(48,c.speed);let g=0;while(v>=gears[g+1]&&g<4)g++;const u=(v-gears[g])/(gears[g+1]-gears[g]),slip=c.drift>.3?.14:0,rpm=(c.air?1.05:.36+.2*(g>0?1:0)+u*(g>0?.42:.6)+slip)*(c.boosting?1.08:1),F=52+118*rpm,T=this.x.currentTime;
+    for(const[s,r]of e.o)s.frequency.setTargetAtTime(F*r,T,.035);e.f.frequency.setTargetAtTime(380+1500*rpm*(.35+.65*c.in.gas),T,.05);e.g.gain.setTargetAtTime(vol*(.10+.10*c.in.gas+.03*rpm),T,.05);}
+  frame(c,near,active){if(!this.x)return;const T=this.x.currentTime,S=(n,v,t=.05)=>n.g.gain.setTargetAtTime(active?v:0,T,t);
+    this.eng(this.me,c,active?1:0);if(near){const d=Math.hypot(near.x-c.x,near.z-c.z);this.eng(this.them,near,active?.55*Math.max(0,1-d/38):0);}else this.them.g.gain.setTargetAtTime(0,T,.1);
+    const g=c.air===0,dirt=c.p.dirt>.5,sl=g?Math.min(1,Math.max(0,Math.abs(c.beta)-.12)*2)*Math.min(1,c.speed/14):0,lk=g&&c.in.brake>.5&&c.speed>6?.5:0,k=Math.max(sl,lk);
+    S(this.skid,dirt?0:k*.17);S(this.skid2,dirt?0:k*.07);this.skid.f.frequency.setTargetAtTime(880+c.speed*13+Math.sin(T*23)*40,T,.04);S(this.dirt,dirt&&g?Math.min(1,c.speed/22)*.5+k*.3:0);S(this.wind,Math.min(1,c.speed/40)**2*.10);S(this.jet,c.boosting?.24:0,.06);S(this.wet,g&&!dirt?Math.min(1,c.speed/34)*.035:0);}
+  hit(v){if(!this.x)return;const x=this.x,T=x.currentTime,s=x.createBufferSource(),f=x.createBiquadFilter(),g=x.createGain();s.buffer=this.nb;f.type='lowpass';f.frequency.setValueAtTime(1800,T);f.frequency.exponentialRampToValueAtTime(140,T+.22);g.gain.setValueAtTime(Math.min(.8,.1+v*.06),T);g.gain.exponentialRampToValueAtTime(.001,T+.28);s.connect(f);f.connect(g);g.connect(this.out);s.start(T,Math.random(),.3);this.tone(72,.16,Math.min(.5,v*.05),'sine',40);}
+  tone(f,d,v=.2,t='triangle',to){if(!this.x)return;const x=this.x,T=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type=t;o.frequency.setValueAtTime(f,T);if(to)o.frequency.exponentialRampToValueAtTime(to,T+d);g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(v,T+.008);g.gain.exponentialRampToValueAtTime(.001,T+d);o.connect(g);g.connect(this.out);o.start(T);o.stop(T+d+.02);}
+  chime(up){[0,4,7,12].slice(0,up).forEach((n,i)=>setTimeout(()=>this.tone(523*2**(n/12),.22,.13),i*70));}
+}

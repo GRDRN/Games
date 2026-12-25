@@ -7,3 +7,4 @@ Free browser games at https://grdrn.github.io/Games/ (the address is case-sensit
 - **Saves:** they are kept in the visitor's browser for `grdrn.github.io`. Changing a game's storage keys, the repository's owner or the domain would lose everyone's progress.
 - **Old addresses:** `grdrn.github.io/lbrl/games/<game>/` sends visitors here, so keep the folder names the same.
 - **Updating a game:** where its scripts carry a `?v=` number, raise it so browsers don't mix old and new files. After changing `style.css`, or `site.js`, raise its number in `index.html`.
+- **Little NASKART's shared drivers:** `little-naskart/drivers.json` lists the created drivers that everyone gets. Drivers that visitors create stay in their own browser, and they can pass them on as a driver code.
