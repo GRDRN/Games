@@ -1,0 +1,80 @@
+// The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
+// so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
+import * as THREE from '../lib/three.min.js?v=1';
+import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=1';
+import {TRUNK} from './world.js?v=1';
+import {boxes} from './props.js?v=1';
+const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
+const HALF=640,G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
+// the one bridge, where the club road crosses Black Creek
+export const BRIDGE=(()=>{let x=265;for(let i=0;i<30;i++)x=creekX(roadZ(x));const z=roadZ(x),s=(roadZ(x+1)-roadZ(x-1))/2,l=Math.hypot(1,s);return{x,z,fx:1/l,fz:s/l,len:9,half:2.7}})();
+export const onBridge=(x,z,m=0)=>{const dx=x-BRIDGE.x,dz=z-BRIDGE.z,a=dx*BRIDGE.fx+dz*BRIDGE.fz,b=-dx*BRIDGE.fz+dz*BRIDGE.fx;return Math.abs(a)<BRIDGE.len+m&&Math.abs(b)<BRIDGE.half?{a,b}:null};
+const instanced=F=>{const g=new THREE.InstancedBufferGeometry(),pq=new THREE.PlaneGeometry(1,1);g.index=pq.index;g.setAttribute('position',pq.attributes.position);g.setAttribute('uv',pq.attributes.uv);g.instanceCount=F.length;for(const[n,k]of[['iPos','p'],['iB','b'],['iR','r'],['iC','c']]){const a=new Float32Array(F.length*4);F.forEach((f,i)=>a.set(f[k],i*4));g.setAttribute(n,new THREE.InstancedBufferAttribute(a,4))}return g};
+const lit=(x,z,c)=>1-.66*c.timber*ss(.34,.58,fbm(x*.06+3,z*.06+8));
+export class Country{
+ constructor(W,q){this.W=W;this.far=q.brushFar;this.dens=q.brush;this.g=new THREE.Group();this.g.visible=false;W.scene.add(this.g);this.brush=new Map();this.cells=new Map();this.ready=false;this.job=this.build()}
+ // spend up to ms on building; true when the block is finished
+ work(ms){if(this.ready)return true;const t=performance.now();while(performance.now()-t<ms)if(this.job.next().done){this.ready=true;break}return this.ready}
+ *build(){
+  const W=this.W,H=this.H=new Float32Array(N*N),M=new Uint8Array(N*N*4);
+  for(let j=0;j<N;j++){for(let i=0;i<N;i++){const x=i*G-HALF,z=j*G-HALF,k=j*N+i,c=cover(x,z);H[k]=height(x,z);const leaf=(c.timber>.5?.55+.45*ss(.5,1,c.timber):0)*(1-c.field)*(1-c.lane),sand=Math.max((1-ss(2.6,5.6,Math.abs(x-creekX(z))))*.9,c.lane*.45*ss(.56,.7,fbm(x*.09,z*.09)));
+    M[k*4]=Math.max(leaf,c.cut*.35)*255;M[k*4+1]=sand*255;M[k*4+2]=c.lane*.3*ss(.45,.65,fbm(x*.06+4,z*.06))*255;M[k*4+3]=(c.field>.4?1+c.field:Math.max(c.lane*.9,c.cut,c.pond*.7))*127}if(j%4===0)yield}
+  this.materials();yield;
+  const n=TILE/G,I=[1,2].map(s=>{const a=[];for(let j=0;j<n;j+=s)for(let i=0;i<n;i+=s){const p=j*(n+1)+i,q=p+s,r=p+s*(n+1),t=r+s;a.push(p,r,q,q,r,t)}return new THREE.BufferAttribute(new Uint16Array(a),1)});this.gt=[];
+  const at=(i,j)=>H[Math.min(N-1,Math.max(0,j))*N+Math.min(N-1,Math.max(0,i))];
+  for(let tz=0;tz<TN;tz++)for(let tx=0;tx<TN;tx++){const P=new Float32Array((n+1)**2*3),Q=new Int8Array((n+1)**2*4),A=new Uint8Array((n+1)**2*4),cx=(tx+.5)*TILE-HALF,cz=(tz+.5)*TILE-HALF;let k=0;
+   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++,k++){const a=tx*n+i,b=tz*n+j,dx=at(a-1,b)-at(a+1,b),dz=at(a,b-1)-at(a,b+1),l=Math.hypot(dx,2*G,dz);P.set([a*G-HALF-cx,at(a,b),b*G-HALF-cz],k*3);Q.set([dx/l*127,2*G/l*127,dz/l*127,0],k*4);A.set(M.subarray((b*N+a)*4,(b*N+a)*4+4),k*4)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Q,4,true));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array((n+1)**2*2),2));g.setAttribute('aMix',new THREE.BufferAttribute(A,4,true));g.setIndex(I[0]);g.boundingSphere=new THREE.Sphere(new V3(),TILE*.75);const m=new THREE.Mesh(g,this.mG);m.position.set(cx,0,cz);m.renderOrder=.5;m.receiveShadow=true;m.near=I[0];m.farI=I[1];this.gt.push(m);this.g.add(m);yield}
+  // every tree on the block, and the dark each one leaves on the ground
+  const SN=2048,S=new Float32Array(SN*SN).fill(1),dark=(x,z,r,a)=>{const X=(x+HALF)/(2*HALF)*SN,Z=(z+HALF)/(2*HALF)*SN,q=r/(2*HALF)*SN;for(let j=Math.max(0,Math.ceil(Z-q));j<=Math.min(SN-1,Z+q);j++)for(let i=Math.max(0,Math.ceil(X-q));i<=Math.min(SN-1,X+q);i++){const d=Math.hypot(i-X,j-Z)/q;if(d<1)S[j*SN+i]*=1-a*(1-d)*(1-d*.2)}};
+  const L=Array.from({length:TN*TN},()=>[]);let c=0;for(const t of W.trees){const A=W.atlas.trees[KIND[t.k]],h=TALL[t.k]*t.s*(.94+t.t*.12),fl=(t.a*7%1)>.5,[u,v,w,hh]=A.r,small=t.k===5&&t.s<.35,sink=t.k===5?(small?.30:t.s<.7?.17:.05)*h:0,tx=Math.floor((t.x+HALF)/TILE),tz=Math.floor((t.z+HALF)/TILE);if(tx<0||tz<0||tx>=TN||tz>=TN||onBridge(t.x,t.z,6))continue;
+   dark(t.x,t.z,t.k===6?2.4:3.2,.30);dark(t.x,t.z,1.5*Math.max(.6,t.s),.5);const l=L[tz*TN+tx],o={x:t.x,z:t.z,r:t.k===6?.35:small?.12:TRUNK[t.k]*t.s,small,tile:tz*TN+tx,i:l.length};
+   l.push({p:[t.x,this.y(t.x,t.z)-.1-sink,t.z,h*A.asp*(small?1.3:1)],b:[h,fl?1-A.foot:A.foot,0,0],r:fl?[u+w,v,-w,hh]:A.r,c:[(t.k>3&&t.k<6?.98:.80)+.32*(t.t*5%1),lit(t.x,t.z,cover(t.x,t.z)),t.k===6||small?0:1,0]});
+   const k=Math.floor(t.x/8)+','+Math.floor(t.z/8);(this.cells.get(k)||this.cells.set(k,[]).get(k)).push(o);if(++c%300===0)yield}
+  const S8=new Uint8Array(SN*SN);for(let i=0;i<S8.length;i++)S8[i]=S[i]*255;const st=this.uS.value=new THREE.DataTexture(S8,SN,SN,THREE.RedFormat);st.minFilter=st.magFilter=THREE.LinearFilter;st.unpackAlignment=1;st.needsUpdate=true;yield;
+  this.tt=L.map((F,i)=>{if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,8,0),TILE*.72+9);const m=new THREE.Mesh(g,this.mT);m.position.set((i%TN+.5)*TILE-HALF,0,((i/TN|0)+.5)*TILE-HALF);m.customDepthMaterial=W.mForestD;m.castShadow=true;this.g.add(m);return m});yield;
+  {const P=[],A=[],I=[],n=8;let j=0;for(let z=-HALF;z<=HALF;z+=4,j++){const cx=creekX(z),h=waterY(z);for(let i=0;i<=n;i++){const x=cx+(i/n*2-1)*7;P.push(x,h,z);A.push(h-height(x,z),0);if(j&&i){const a=j*(n+1)+i,b=a-n-1;I.push(b-1,a-1,b,b,a-1,a)}}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(A,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(I);const m=new THREE.Mesh(g,W.mWater);m.renderOrder=1;m.receiveShadow=true;this.g.add(m)}
+  this.g.add(bridge(),gate(1),gate(-1))}
+ materials(){const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;m.depthWrite=true;
+   // edges come from the pixel's own coverage, so nothing has to be drawn in order and the camera is free to move
+   m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;void main(){').replace('if(c.a<.03)discard;','{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);}if(c.a<.08)discard;');return m};
+  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.uS={value:null};this.uTr={value:new THREE.Vector4(0,0,0,1)};
+  const base=W.mGround,m=this.mG=new THREE.MeshStandardMaterial({map:W.T.leaves,roughness:.97}),spur=SPURS.map(s=>s.gl).join('');
+  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uTr=this.uTr;s.vertexShader=s.vertexShader.replace('vMix=aMix;','vMix=aMix*vec4(1.,1.,1.,2.008);');let f=s.fragmentShader;const a=f.indexOf('vec2 q,dq,ex,ey;'),z=f.indexOf('return mix(a,b,smoothstep(.40,.60'),e=f.indexOf('}',z)+1;
+   f=f.slice(0,a)+`uniform vec4 uTr;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
+    vec3 lay(sampler2D t,float k,float seed){vec3 a=texture2D(t,gP*k*.8+seed).rgb,b=texture2D(t,mat2(.8,.6,-.6,.8)*gP*k*.43+seed*3.).rgb;return mix(a,b,smoothstep(.35,.65,vn(gP*.23+seed)+dot(b-a,vec3(.33))));}
+    float rut(float d,float h,float g){return 1.-smoothstep(h*.6,h*1.3,abs(abs(d)-g));}
+    float bare(vec2 p,float w){float rz=abs(p.y-(345.+22.*sin(p.x*.0085+.4))),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));r=max(r,rut(p.x+35.,.4,.85)*step(p.y,340.)*.78);r=max(r,rut(p.y+483.,.4,.85)*.62);r=max(r,rut(p.y+115.,.4,.85)*step(p.x,-36.)*.58);${spur}return r;}
+    `+f.slice(e);
+   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/1280.+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');s.fragmentShader=f;this.src=f};
+  m.customProgramCacheKey=()=>'country';m.fog=false}
+ // ground under a wheel: the same triangles that are drawn, or the bridge deck
+ y(x,z){const u=Math.min(N-1.001,Math.max(0,(x+HALF)/G)),v=Math.min(N-1.001,Math.max(0,(z+HALF)/G)),i=u|0,j=v|0,a=u-i,b=v-j,H=this.H,k=j*N+i,h=a+b<1?H[k]+(H[k+1]-H[k])*a+(H[k+N]-H[k])*b:H[k+N+1]+(H[k+N]-H[k+N+1])*(1-a)+(H[k+1]-H[k+N+1])*(1-b);const o=onBridge(x,z,2.5);return o?Math.max(h,lerp(BRIDGE.y,h,ss(BRIDGE.len,BRIDGE.len+2.5,Math.abs(o.a)))):h}
+ *close(x,z,r){for(let i=Math.floor((x-r)/8);i<=Math.floor((x+r)/8);i++)for(let j=Math.floor((z-r)/8);j<=Math.floor((z+r)/8);j++)for(const t of this.cells.get(i+','+j)||[])if(!t.down&&Math.hypot(t.x-x,t.z-z)<r+t.r)yield t}
+ // run over a sapling and it lies down
+ flatten(t){t.down=1;const a=this.tt[t.tile].geometry.attributes.iB;a.setX(t.i,a.getX(t.i)*.12);a.needsUpdate=true}
+ plantTile(i,j){const R=rnd(i*7919+j*104729+5),F=[],AT=this.W.atlas.strips,x0=i*BT,z0=j*BT;
+  const strip=(kind,x,z,k,win,max,tint)=>{const[n,full]=STRIP[kind],A=AT[n],[u,v,w,hh]=A.r,W=full*k*win,h=Math.min(full*k/A.asp,max),o=(1-win)*R(),r=[u+w*o,v,w*win,hh];if(R()<.5){r[0]+=r[2];r[2]*=-1}F.push({p:[x,this.y(x,z)-.07,z,W],b:[h,.5,0,1],r,c:[(tint||(kind==='hay'?.88:kind==='woods'?.84:.9))+R()*.25,lit(x,z,cover(x,z)),kind==='hay'?-1:kind==='grass'?-2:0,1]})};
+  for(let n=BT*BT*this.dens;n>0;n--){const x=x0+R()*BT,z=z0+R()*BT,c=cover(x,z),r=R(),e=1-Math.abs(c.timber*2-1);if(Math.abs(x-creekX(z))<3.6||c.road>.25||onBridge(x,z,3)||c.lane>.4&&Math.min(...[c.spur>.3?0:99])<1)continue;
+   if(c.field>.6){if(r<.8)strip('hay',x,z,.5+R()*.5,.4+R()*.3,.26,.8)}
+   else if(c.cut>.6)strip(r<.5?'grass':r<.94?'woods':'log',x,z,.45+R()*.6,.3+R()*.3,r>.94?.6:1.15)
+   else if(c.lane>.5||c.pond>.5){if(fbm(x*.09+9,z*.09)<.36&&r<.5||r>.8)continue;strip(r<.5?'hay':'grass',x,z,.35+R()*.5,.3+R()*.3,.5)}
+   else if(e>.4)strip(r<.55?'woods':'grass',x,z,.55+R()*.55,.3+R()*.3,1.5);
+   else{if(R()<(c.swamp>.5?.2:c.pines>.5?.6:.45))continue;strip(c.swamp>.5&&R()<.6||R()<.35?'fern':'woods',x,z,.5+R()*.5,.3+R()*.3,c.swamp>.5?1.8:1.1)}}
+  if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,0,0),BT*.72+4);const m=new THREE.Mesh(g,this.mB);m.position.set(x0+BT/2,this.y(x0+BT/2,z0+BT/2),z0+BT/2);m.renderOrder=.2;this.g.add(m);return m}
+ // keep brush laid down around the truck. all=true fills it in at once
+ around(x,z,all){const r=this.far+BT*.7,ci=Math.floor(x/BT),cj=Math.floor(z/BT),n=Math.ceil(r/BT),want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){const d=Math.hypot((i+.5)*BT-x,(j+.5)*BT-z),k=i+','+j;if(d<r&&!this.brush.has(k))want.push([d,i,j,k])}want.sort((a,b)=>a[0]-b[0]);for(const[,i,j,k]of all?want:want.slice(0,1))this.brush.set(k,this.plantTile(i,j));
+  for(const[k,m]of this.brush){const[i,j]=k.split(',');if(Math.hypot((+i+.5)*BT-x,(+j+.5)*BT-z)>r+BT){m?.removeFromParent();m?.geometry.dispose();this.brush.delete(k)}}
+  for(const m of this.gt){const i=Math.hypot(m.position.x-x,m.position.z-z)<190?m.near:m.farI;if(m.geometry.index!==i)m.geometry.setIndex(i)}}
+ show(v){this.g.visible=v;this.W.group.visible=!v;if(!v){for(const m of this.brush.values()){m?.removeFromParent();m?.geometry.dispose()}this.brush.clear()}}
+}
+// planks on creosote beams with a rail each side. x runs along the road
+export function bridge(){const B=BRIDGE,L=[],R=rnd(8),ys=[-B.len-1,B.len+1].map(a=>height(B.x+B.fx*a,B.z+B.fz*a));B.y=Math.max(...ys)+.10;const wood=k=>{const v=k*(.8+R()*.4);return[.23*v,.185*v,.135*v,.9,0,0]};
+ for(let x=-B.len+.15;x<B.len;x+=.3)L.push([[x,-.07,0],[.28,.1,B.half*2],wood(1)]);for(const s of[-1,1]){for(let i=0;i<6;i++)L.push([[-B.len+1.5+i*3,.0,s*.86],[2.96,.06,.62],wood(1.35)]);
+  for(let x=-B.len;x<=B.len+.01;x+=2.25)L.push([[x,.42,s*(B.half-.1)],[.16,1.1,.16],wood(.6)]);L.push([[0,.92,s*(B.half-.1)],[B.len*2+.3,.12,.18],wood(1)],[[0,.50,s*(B.half-.2)],[B.len*2+.3,.16,.06],wood(1)],[[0,.12,s*(B.half-.2)],[B.len*2,.18,.18],wood(.7)]);
+  for(const e of[-1,1])L.push([[e*(B.len+.35),.55,s*(B.half+.02)],[.05,.9,.28],[.75,.55,.02,.6,0,0]],[[e*(B.len+.38),.55,s*(B.half+.02)],[.03,.16,.30],[.02,.02,.02,.7,0,0]])}
+ for(const z of[-2,-.7,.7,2])L.push([[0,-.32,z],[B.len*2,.4,.28],wood(.4)]);for(const x of[-4.4,4.4])for(const z of[-2,0,2])L.push([[x,-1.6,z],[.32,2.6,.32],wood(.4)]);
+ const m=boxes(L);m.position.set(B.x,B.y,B.z);m.rotation.y=-Math.atan2(B.fz,B.fx);return m}
+// a pipe gate where the club road leaves the block
+function gate(s){const x=s*(LINE-4),z=roadZ(x),y=height(x,z),c=[.62,.42,.02,.5,.3,0],w=[.16,.13,.1,.9,0,0],L=[[[0,.75,-4.1],[.2,1.9,.2],w],[[0,.75,4.1],[.2,1.9,.2],w],[[0,1.12,0],[.07,.07,8],c],[[0,.45,0],[.07,.07,8],c],[[-s*.04,.8,0],[.03,.5,.75],[.8,.76,.1,.6,0,0]],[[-s*.06,.86,0],[.02,.08,.55],[.03,.03,.03,.8,0,0]],[[-s*.06,.72,0],[.02,.05,.55],[.03,.03,.03,.8,0,0]]];for(const q of[-4,-2,0,2,4])L.push([[0,.78,q],[.06,.7,.06],c]);const m=boxes(L);m.position.set(x,y,z);return m}
