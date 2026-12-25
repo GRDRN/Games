@@ -1,7 +1,7 @@
 // The woods on screen: ground, photographed timber and brush, creek, sky, light, weather and the final film-look pass.
 // Atmosphere, forest pictures and the film pass are carried over from Heavy Timber; the ground, planting and roads are this game's own.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,inPines,inBeans,GAS,RAIL,BREAK} from './block.js?v=4';
+import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,inPines,inBeans,GAS,RAIL,BREAK} from './block.js?v=5';
 export {rnd,height,cover};
 const V3=THREE.Vector3;
 export const WX={
