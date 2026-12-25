@@ -1,7 +1,6 @@
 // The club: people, dogs, guns, prices, and the herd that lives on Black Creek.
-import {rnd} from './block.js?v=4';
-import {growAntlers} from './deer.js?v=4';
-import {growElk} from './elk.js?v=4';
+import {rnd} from './block.js?v=5';
+import {growAntlers} from './deer.js?v=5';
 export const GUNS=[
  {id:'pump',name:'Marshline pump',ga:'12 gauge',action:'Pump',mag:4,cycle:.95,k:1,spread:1,price:0,look:{stock:'wood',barrel:.58,fat:1},note:'Your granddaddy’s. Four in the tube, and you work every one.'},
  {id:'auto',name:'Redfork auto',ga:'12 gauge',action:'Pump',auto:1,mag:5,cycle:.36,k:1,spread:1.04,price:650,look:{stock:'synthetic',barrel:.60,fat:1},note:'Follow-up shots as fast as you can swing.'},
@@ -60,14 +59,14 @@ const young=(id,seed,R,age)=>({id,seed:(seed*31+id*977)|0,age,gene:.15+R()*R()*1
 export function newHerd(seed){const R=rnd(seed),a=[1,1,1,1,2,2,2,2,3,3,3,4,4,5,6,7];return{next:a.length,legend:1,bucks:a.map((g,i)=>young(i,seed,R,g))}}
 export function ageHerd(h,seed){const R=rnd(seed);h.bucks=h.bucks.map(b=>({...b,age:b.age+1})).filter(b=>b.age<10&&R()>(b.age>7?.35:.12));while(h.bucks.length<16)h.bucks.push(young(h.next++,seed,R,R()<.7?1:2+(R()*2|0)))}
 // elk pass through: never the same bulls twice, and only ever in one cover on a given morning
-export function elkHerd(seed,either){const R=rnd(seed+77),L=[],bull=R()<(either?.6:.8);
- if(bull){const age=2+(R()*R()*8|0),gene=.3+R()*.9;L.push({sp:'elk',sex:'buck',seed:R()*1e6|0,age,gene,name:'Bull elk',weight:Math.round((430+Math.min(age,8)*42)*(.92+R()*.16))});L[0].ant=growElk(L[0])}
+export function elkHerd(seed,either,first){const R=rnd(seed+77),L=[],bull=R()<(first?1:either?.6:.8);
+ if(bull){const age=2+(R()*R()*8|0),gene=.3+R()*.9;L.push({sp:'elk',sex:'buck',seed:R()*1e6|0,age,gene,name:'Bull elk',weight:Math.round((430+Math.min(age,8)*42)*(.92+R()*.16))});L[0].ant=growAntlers(L[0])}
  const n=bull?1+(R()*2|0):2+(R()*2|0);for(let i=0;i<n;i++){const age=i&&R()<.35?0:1+(R()*8|0);L.push({sp:'elk',sex:'doe',age,name:age?'Cow elk':'Elk calf',weight:age?Math.round(430+Math.min(age,5)*18+R()*40):230,seed:R()*1e6|0})}return L}
 // which deer are laid up in this cover this morning; the first one is the one the dogs will run
-export function bedded(sv,cv,seed,either,elk){if(elk)return elkHerd(seed,either);const R=rnd(seed),L=[],n=1+(R()<.55?1:0)+(R()<.22?1:0),pb=(either?.52:.74)*Math.min(1.25,cv.buck);
+export function bedded(sv,cv,seed,either,elk){if(elk)return elkHerd(seed,either,!sv.total);const R=rnd(seed),L=[],n=1+(R()<.55?1:0)+(R()<.22?1:0),pb=(either?.52:.74)*Math.min(1.25,cv.buck);
  const leg=cv.id==='bay'&&sv.herd.legend&&(sv.season>1||sv.sat>=2)&&R()<.10+.05*(sv.legMiss||0);if(leg)return[buck(LEGEND)];
  if(R()<pb){const P=[...sv.herd.bucks].sort((a,b)=>a.id-b.id),w=P.map(b=>cv.id==='bay'?.5+b.age*.45:cv.id==='pines'?Math.max(.2,3-b.age*.5):1);let t=R()*w.reduce((a,b)=>a+b,0),i=0;while((t-=w[i])>0&&i<P.length-1)i++;L.push(buck(P[i]))}
  while(L.length<n){const age=R()<.25?0:1+(R()*5|0);L.push({sex:'doe',age,weight:age?Math.round(92+age*4+R()*14):58,seed:R()*1e6|0})}return L}
 
 // elk in the hunt, on or off
-export const ELKS=false;
+export const ELKS=true;
