@@ -1,20 +1,6 @@
 // Tupelo Heat: downtown shop fronts and landmarks, built by hand from the National Register survey of downtown and the laser scan.
 // The survey gives storeys, bays, materials and trim. Sizes and heights come from the scan. Colours are our best guess.
 'use strict';
-MAT.pane = facade(({ g, b, s, l, W, H }) => {       // glass: top row upstairs windows, bottom row shop windows
-  lum(b, 0, 0, W, H, '#808080'); lum(s, 0, 0, W, H, '#141414');
-  for (let i = 0; i < 4; i++) { const x = i * 256, k = g.createLinearGradient(0, 0, 0, 256); k.addColorStop(0, '#425460'); k.addColorStop(.5, '#1c272e'); k.addColorStop(1, '#0e1519'); g.fillStyle = k; g.fillRect(x, 0, 256, 256); if (i === 0) { lum(g, x, 0, 60, 256, '#b9b1a2'); lum(g, x + 196, 0, 60, 256, '#b9b1a2'); } if (i === 1) for (let y = 0; y < 150; y += 9) lum(g, x, y, 256, 6, '#a7a294'); if (i === 2) lum(g, x, 0, 256, 110, '#c6bfae'); if (i !== 3) { const q = l.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, ['#ffc978', '#ffdca6', '#ffb560'][i]); q.addColorStop(1, '#48301a'); l.fillStyle = q; l.fillRect(x, 0, 256, 256); } }
-  for (let i = 0; i < 4; i++) {
-    const x = i * 256, k = g.createLinearGradient(0, 256, 0, 512); k.addColorStop(0, '#2b2620'); k.addColorStop(.55, '#4a3d2e'); k.addColorStop(1, '#1c1814'); g.fillStyle = k; g.fillRect(x, 256, 256, 256); const q = l.createLinearGradient(0, 256, 0, 512); q.addColorStop(0, '#ffe2b0'); q.addColorStop(.7, '#b98a4c'); q.addColorStop(1, '#3a2815'); l.fillStyle = q; l.fillRect(x, 256, 256, 256);
-    const R = seeded(i * 7 + 3), put = (a, bb, w, h, c) => { lum(g, x + a, 256 + bb, w, h, c); lum(l, x + a, 256 + bb, w, h, 'rgba(20,12,6,.55)'); }, C = ['#8c3b2e', '#c9b48c', '#3d5a63', '#d9d2c2', '#5d6b45', '#b98b3c', '#4a3a55'];
-    if (i === 0) for (let r = 0; r < 3; r++) { put(10, 92 + r * 52, 236, 5, '#6b5238'); for (let c = 0; c < 15; c++) { const h = 14 + R() * 26; put(14 + c * 15.5, 92 + r * 52 - h, 11, h, pick2(R, C)); } }   // shelves
-    if (i === 1) for (let c = 0; c < 4; c++) { const a = 26 + c * 58, f = pick2(R, C); put(a + 9, 70, 16, 20, '#cdb7a0'); put(a, 92, 34, 62, f); put(a + 4, 154, 26, 74, pick2(R, C)); }                                              // mannequins
-    if (i === 2) { for (let c = 0; c < 3; c++) { put(24 + c * 78, 150, 50, 6, '#7a5a3a'); put(46 + c * 78, 156, 6, 60, '#5b4330'); put(20 + c * 78, 176, 14, 40, '#3c2c20'); put(66 + c * 78, 176, 14, 40, '#3c2c20'); l.fillStyle = '#fff0c8'; l.beginPath(); l.arc(x + 49 + c * 78, 300, 9, 0, 7); l.fill(); } }                                    // cafe
-    if (i === 3) { put(16, 120, 90, 110, '#54606a'); put(130, 60, 100, 76, '#cfc5b0'); put(140, 160, 84, 70, '#6d4e35'); }                                                                                                                      // gallery
-    const m = g.createLinearGradient(x, 256, x + 256, 512); m.addColorStop(0, 'rgba(170,195,205,.34)'); m.addColorStop(.35, 'rgba(150,175,190,.05)'); m.addColorStop(.5, 'rgba(180,200,210,.24)'); m.addColorStop(.7, 'rgba(120,140,150,.04)'); g.fillStyle = m; g.fillRect(x, 256, 256, 256);
-  }
-}, { k: .1 });
-GBK.push('pane');
 const WUV = { brickp: [1 / 14.4, 1 / 5.6], stone: [1 / 12.8, 1 / 6.8], stuccoP: [.2, .2], trim: [.2, .2], sidep: [1 / 3, 1 / 1.6], glass: [1 / 24, 1 / 7.4] };
 // A frame maps wall coordinates (metres from the left as you face it, height, distance out) to the world.
 class Front {
