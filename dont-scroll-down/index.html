@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Don't Scroll Down</title>
+<meta name="description" content="Don't Scroll Down is a free first person horror game in your browser. Five old forum ghost stories, one monster and one rule in each. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Don't Scroll Down">
+<meta property="og:description" content="Five old ghost stories, one monster and one rule in each. Scroll down and you're in it. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/dont-scroll-down.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#050709">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="goal"></div><div id="count"></div></div>
+  <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <div id="meter"><div id="meterF"></div><span>your noise</span></div>
+  <div id="say" role="status"></div>
+  <div id="prompt"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bUse" class="act"><span id="useT"></span></button>
+  <button id="bThrow" class="act side">Throw <b id="bThrowN">2</b></button>
+  <button id="bEyes" class="act side">Eyes</button>
+  <div id="edge"></div>
+</div>
+
+<section id="title" class="scr">
+  <h1>Don’t<br>Scroll<br>Down</h1>
+  <div class="row"><button id="tPlay" class="go">Sit down and read</button><button id="tSet">Settings</button><a href="../">All games</a></div>
+  <p class="fine">Headphones on, lights off. Jump scares, flashing static and death. You can turn the flashing down in Settings.</p>
+</section>
+
+<section id="forum" class="scr" hidden>
+  <header><b>strangehour</b><span>true stories only</span><button id="fBack">Get up</button></header>
+  <div id="list"></div>
+  <div id="post" hidden></div>
+  <button id="down" hidden>Scroll down</button>
+</section>
+
+<section id="load" class="scr" hidden><div><p id="loadT"></p><div class="bar"><i id="loadF"></i></div></div></section>
+
+<section id="dead" class="scr" hidden><div><h2 id="deadT"></h2><p id="deadR"></p><div class="row"><button id="dRetry" class="go">Try again</button><button id="dQuit">Back to the forum</button></div></div></section>
+
+<section id="pause" class="scr" hidden><div class="panel">
+  <h2>Settings</h2>
+  <div class="set"><span>Look speed</span><div class="seg" data-o="look"><button data-v="0">Slow</button><button data-v="1">Normal</button><button data-v="2">Fast</button><button data-v="3">Fastest</button></div></div>
+  <label class="set"><span>Brightness</span><input type="range" id="oB" min=".7" max="2" step=".05"></label>
+  <label class="set"><span>Volume</span><input type="range" id="oV" min="0" max="1.5" step=".05"></label>
+  <div class="set"><span>Flashing static</span><div class="seg" data-o="flash"><button data-v="true">Full</button><button data-v="false">Reduced</button></div></div>
+  <div class="set"><span>Jump scares</span><div class="seg" data-o="scare"><button data-v="true">Full</button><button data-v="false">Quieter</button></div></div>
+  <p class="fine" id="keys"></p>
+  <div class="row"><button id="pGo" class="go">Resume</button><button id="pQuit">Leave this story</button></div>
+</div></section>
+
+<section id="end" class="scr" hidden><div><h2 id="endT"></h2><p id="endP"></p><div class="row"><button id="eGo" class="go">Back to the forum</button></div></div></section>
+<script type="module" src="js/main.js"></script>
+</body></html>
