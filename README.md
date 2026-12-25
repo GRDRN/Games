@@ -1,2 +1,9 @@
-# Games
-Free to play browser games
+# GRDRN Games
+
+Free browser games at https://grdrn.github.io/Games/ (the address is case-sensitive). GitHub Pages serves the `main` branch as it is, with no build step.
+
+- **Home page:** `index.html` and `style.css`. One `<article>` per game, with its cover in `covers/` (`.webp` for the page, `.jpg` for link previews, both 16:9). Saint Orrin After Dark is a link only: it runs on claude.ai with the player's own Claude account. `covers/share.jpg` is the link preview for the site itself.
+- **Games:** each lives in its own folder, and its address is the folder name.
+- **Saves:** they are kept in the visitor's browser for `grdrn.github.io`. Changing a game's storage keys, the repository's owner or the domain would lose everyone's progress.
+- **Old addresses:** `grdrn.github.io/lbrl/games/<game>/` sends visitors here, so keep the folder names the same.
+- **Updating a game:** where its scripts carry a `?v=` number, raise it so browsers don't mix old and new files. After changing `style.css`, raise its number in `index.html`.
