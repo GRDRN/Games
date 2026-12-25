@@ -1,0 +1,142 @@
+// Don't Scroll Down: renderer, picture effects, sound, controls, the player and shared helpers.
+import * as THREE from 'three';
+export const $=i=>document.getElementById(i),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),hyp=Math.hypot,damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
+export const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+export const store={get(k,d){try{return JSON.parse(localStorage.getItem('dsd-'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('dsd-'+k,JSON.stringify(v));}catch{}}};
+export const PHONE=window.__touch??matchMedia('(pointer:coarse)').matches;
+export const opt=Object.assign({look:1,bright:1,vol:1,flash:true,scare:true},store.get('opt',{}));
+export const saveOpt=()=>store.set('opt',opt);
+
+// ---------------------------------------------------------------- picture
+const cv=$('c');export const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;
+export const cam=new THREE.PerspectiveCamera(72,1,.06,160);
+const V='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',rt=(s,d)=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:s,depthBuffer:d});
+const main=rt(PHONE?2:4,true),b1=rt(0,false),b2=rt(0,false),oc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),qs=new THREE.Scene();quad.frustumCulled=false;qs.add(quad);
+const sm=(f,u)=>new THREE.ShaderMaterial({vertexShader:V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
+const blur=sm('varying vec2 u;uniform sampler2D t;uniform vec2 d;uniform float cut,oy;vec3 S(vec2 p){return max(min(texture2D(t,p).rgb,vec3(8.))-cut,0.);}void main(){vec3 c=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float g=exp(-float(i*i)/22.);vec2 p=u+d*float(i);c+=(S(p+vec2(0.,oy))+S(p-vec2(0.,oy)))*.5*g;w+=g;}gl_FragColor=vec4(c/w,1.);}',{t:{value:null},d:{value:new THREE.Vector2()},cut:{value:0},oy:{value:0}});
+// everything the levels can do to the picture
+export const FX={stat:0,lid:0,fade:1,chroma:0,grain:1,vig:1,face:0,faceTex:null,tint:new THREE.Color(1,1,1),sat:1,expo:1,poster:0,lines:0,pix:0,shake:0,flash:0};
+const out=sm(`varying vec2 u;uniform sampler2D t,b,f;uniform float time,stat,lid,fade,chroma,grain,vig,face,sat,expo,poster,lines,asp,flash;uniform vec3 tint;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec2 q=u,c=u-.5;float r=dot(c,c);
+ float band=stat*step(.86,h(vec2(floor(u.y*38.),floor(time*14.))));q.x+=band*(h(vec2(floor(u.y*90.),floor(time*30.)))-.5)*.14*stat;
+ float ca=(chroma+stat*.6)*.012*(.3+r*3.);vec3 k=vec3(texture2D(t,q+c*ca).r,texture2D(t,q).g,texture2D(t,q-c*ca).b)+texture2D(b,q).rgb*.5;
+ k=aces(k*expo*tint);float l=dot(k,vec3(.3,.59,.11));k=mix(vec3(l),k,sat);k*=1.-vig*smoothstep(.14,.62,r)*.7;k=pow(k,vec3(1./2.2));
+ if(poster>0.){k=floor(k*poster+h(floor(gl_FragCoord.xy/3.))*.6+.2)/poster;}
+ float n=h(u*vec2(711.,533.)+fract(time)*vec2(37.,91.));k+=(n-.5)*.05*grain*(1.1-l);
+ if(lines>0.)k*=1.-lines*.16*step(.5,fract(gl_FragCoord.y*.25));
+ if(face>0.){vec2 z=c*vec2(asp,1.)/(1.05+face*.5)+vec2(.5,.52);z.x+=(h(vec2(floor(u.y*50.),floor(time*30.)))-.5)*.05;vec3 g=texture2D(f,clamp(z,0.,1.)).rgb;g=pow(g,vec3(1./2.2));k=mix(k,g*(.75+.5*n)*step(abs(z.x-.5),.5),min(face*2.,1.));}
+ k=mix(k,vec3(n*.9),clamp(stat*stat*.95,0.,.92));k+=flash;
+ float e=abs(c.y)*2.+(1.-pow(abs(c.x)*2.,2.))*-.18+.18;k*=1.-smoothstep(1.-lid*1.25-.10,1.-lid*1.25+.02,e)*step(.001,lid);
+ k*=1.-fade;gl_FragColor=vec4(k,1.);}`,{t:{value:null},b:{value:null},f:{value:null},time:{value:0},stat:{value:0},lid:{value:0},fade:{value:1},chroma:{value:0},grain:{value:1},vig:{value:1},face:{value:0},sat:{value:1},expo:{value:1},poster:{value:0},lines:{value:0},asp:{value:1},flash:{value:0},tint:{value:FX.tint}});
+let W=1,H=1,qual=store.get('q',PHONE?.8:1),slow=0,lastPix=-1;
+function size(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,PHONE?2:1.5);R.setPixelRatio(1);const s=FX.pix?FX.pix/H:d*qual*Math.min(1,1300/Math.max(W,H)/d*(PHONE?1:1.5));
+  R.setSize(Math.round(W*(FX.pix?Math.min(d,1.5):Math.max(s,Math.min(d,1)))),Math.round(H*(FX.pix?Math.min(d,1.5):Math.max(s,Math.min(d,1)))),false);main.setSize(Math.max(2,W*s|0),Math.max(2,H*s|0));
+  main.texture.minFilter=main.texture.magFilter=FX.pix?THREE.NearestFilter:THREE.LinearFilter;main.texture.needsUpdate=true;main.dispose();const a=Math.max(2,main.width>>2),b=Math.max(2,main.height>>2);b1.setSize(a,b);b2.setSize(a,b);cam.aspect=W/H;cam.fov=W>H?68:80;cam.updateProjectionMatrix();lastPix=FX.pix;}
+addEventListener('resize',size);size();
+const pass=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(qs,oc);};
+export function draw(scene,t){if(lastPix!==FX.pix)size();R.setRenderTarget(main);R.render(scene,cam);const sa=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;
+  const B=blur.uniforms;B.t.value=main.texture;B.d.value.set(1.15/b1.width,0);B.cut.value=FX.pix?9:.8;B.oy.value=.27/b1.height;pass(blur,b1);B.t.value=b1.texture;B.d.value.set(0,1.15/b1.height);B.cut.value=0;B.oy.value=0;pass(blur,b2);
+  const o=out.uniforms;o.t.value=main.texture;o.b.value=b2.texture;o.f.value=FX.faceTex;o.time.value=t%97;for(const k of['stat','lid','fade','chroma','grain','vig','sat','poster','lines'])o[k].value=FX[k];o.stat.value*=opt.flash?1:.6;o.face.value=FX.faceTex?FX.face:0;o.flash.value=opt.flash?FX.flash:0;o.expo.value=FX.expo*opt.bright*1.45;o.asp.value=W/H;pass(out,null);R.shadowMap.autoUpdate=sa;}
+export function pace(dt){if(FX.pix||document.hidden)return;slow=lerp(slow||dt,dt,.02);if(slow>.03&&qual>.55){qual-=.1;slow=.02;size();store.set('q',qual);}else if(slow<.0145&&qual<1&&!PHONE){qual=Math.min(1,qual+.1);slow=.02;size();}}
+
+// ---------------------------------------------------------------- sound
+export const snd=(()=>{let A=null,out,verb;const buf={},live={},wait={};
+  const load=n=>wait[n]||(wait[n]=fetch('a/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>A.decodeAudioData(b)).then(b=>buf[n]=b).catch(()=>null));
+  const S={get ctx(){return A;},init(){if(A){if(A.state!=='running')A.resume?.();return;}try{A=new(window.AudioContext||window.webkitAudioContext)();}catch{return;}
+      out=A.createGain();out.gain.value=opt.vol;const c=A.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;out.connect(c);c.connect(A.destination);
+      verb=A.createConvolver();const n=A.sampleRate*1.8|0,b=A.createBuffer(2,n,A.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2);}verb.buffer=b;S.wet=A.createGain();S.wet.gain.value=.12;verb.connect(S.wet);S.wet.connect(out);
+      for(const n of['s_mouse','s_static','s_amb_room'])load(n);},
+    vol(){if(out)out.gain.value=opt.vol;},mute(m){if(A)m?A.suspend():A.resume();},load:L=>A?Promise.all(L.map(load)):Promise.resolve(),dur:n=>buf[n]?.duration||0,
+    // o: v volume, r rate, at [x,y,z] position, loop, id (to change or stop it later), dry
+    play(n,o={}){if(!A)return null;if(!buf[n]){load(n).then(()=>{if(o.loop&&o.id&&live[o.id]==='wait'){live[o.id]=null;S.play(n,o);}else if(!o.loop)S.play(n,Object.assign({late:1},o));});if(o.id&&o.loop)live[o.id]='wait';return null;}if(o.id&&o.loop&&live[o.id]&&live[o.id]!=='wait')return live[o.id];
+      const s=A.createBufferSource(),g=A.createGain();s.buffer=buf[n];s.loop=!!o.loop;s.playbackRate.value=o.r||1;g.gain.value=o.fade?0:(o.v??1);if(o.fade)g.gain.linearRampToValueAtTime(o.v??1,A.currentTime+o.fade);s.connect(g);let p=null,l=g;
+      if(o.at){p=A.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=o.ref||2.2;p.rolloffFactor=o.roll||1.3;p.maxDistance=80;S.put(p,o.at);g.connect(p);l=p;}l.connect(out);if(!o.dry)l.connect(verb);
+      s.start(0,o.loop&&!o.at?Math.random()*s.buffer.duration*.5:o.off||0);const h={s,g,p,n,stop(f=.25){try{g.gain.cancelScheduledValues(A.currentTime);g.gain.setValueAtTime(g.gain.value,A.currentTime);g.gain.linearRampToValueAtTime(0,A.currentTime+f);s.stop(A.currentTime+f+.05);}catch{}if(o.id&&live[o.id]===h)live[o.id]=null;},vol(v,t=.1){g.gain.setTargetAtTime(v,A.currentTime,t);},rate(r,t=.05){s.playbackRate.setTargetAtTime(r,A.currentTime,t);},at(q){if(p)S.put(p,q);}};if(o.id){if(live[o.id]&&live[o.id]!=='wait')live[o.id].stop?.();live[o.id]=h;}s.onended=()=>{if(o.id&&live[o.id]===h)live[o.id]=null;o.end?.();};return h;},
+    put(p,q){const t=A.currentTime;if(p.positionX){p.positionX.setTargetAtTime(q[0],t,.03);p.positionY.setTargetAtTime(q[1],t,.03);p.positionZ.setTargetAtTime(q[2],t,.03);}else p.setPosition(...q);},
+    get:id=>live[id]&&live[id]!=='wait'?live[id]:null,stop(id,f){const h=live[id];if(h==='wait')live[id]=null;else h?.stop(f);},stopAll(f=.5){for(const k in live){const h=live[k];live[k]=null;if(h&&h!=='wait')h.stop(f);}},
+    ears(c){if(!A)return;const l=A.listener,e=c.matrixWorld.elements,p=[e[12],e[13],e[14]],f=[-e[8],-e[9],-e[10]],u=[e[4],e[5],e[6]];if(l.positionX){l.positionX.value=p[0];l.positionY.value=p[1];l.positionZ.value=p[2];l.forwardX.value=f[0];l.forwardY.value=f[1];l.forwardZ.value=f[2];l.upX.value=u[0];l.upY.value=u[1];l.upZ.value=u[2];}else{l.setPosition(...p);l.setOrientation(...f,...u);}},
+    beat(v){if(!A)return;const t=A.currentTime;for(const[d,a]of[[0,1],[.17,.7]]){const o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(62,t+d);o.frequency.exponentialRampToValueAtTime(34,t+d+.12);g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(v*a,t+d+.015);g.gain.exponentialRampToValueAtTime(.0005,t+d+.17);o.connect(g);g.connect(out);o.start(t+d);o.stop(t+d+.2);}},
+    blip(f=660,f2=990,d=.09,v=.12,ty='square'){if(!A)return;const t=A.currentTime;for(const[i,q]of[[0,f],[1,f2]]){const o=A.createOscillator(),g=A.createGain();o.type=ty;o.frequency.value=q;g.gain.setValueAtTime(v,t+i*d);g.gain.exponentialRampToValueAtTime(.0005,t+i*d+d*1.6);o.connect(g);g.connect(out);o.start(t+i*d);o.stop(t+i*d+d*2);}}};return S;})();
+
+// ---------------------------------------------------------------- controls
+export const IN={mx:0,mz:0,run:0,eyes:0,use:0,throw:0};const K={};export const G={on:false,paused:false,touch:PHONE,t:0};
+export const P={x:0,y:0,z:0,yaw:0,pitch:0,eye:1.62,sp:0,vx:0,vz:0,bob:0,step:0,r:.27,lock:0,maxWalk:2.5,maxRun:4.2,stam:1,noise:0,floor:'leaf',ground:null,light:1,kick:0,roll:0};
+let locked=false;const hooks={pause:()=>{}};export const onPause=f=>hooks.pause=f;
+addEventListener('keydown',e=>{if(e.target.matches?.('input,button')&&!G.on)return;K[e.code]=1;if(!G.on)return;if(!e.repeat){if(e.code==='Escape'||e.code==='KeyP')hooks.pause();if(e.code==='KeyE'||e.code==='KeyF')IN.use=1;if(e.code==='KeyQ'||e.code==='KeyG')IN.throw=1;}if(e.code==='Space')IN.eyes=1;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();});
+addEventListener('keyup',e=>{K[e.code]=0;if(e.code==='Space')IN.eyes=0;});addEventListener('blur',()=>{for(const k in K)K[k]=0;IN.eyes=0;});addEventListener('contextmenu',e=>e.preventDefault());
+export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.catch?.(()=>{});}catch{}}
+export const release=()=>{try{document.exitPointerLock?.();}catch{}};
+cv.addEventListener('mousedown',e=>{if(G.touch||!G.on||G.paused)return;if(!locked)grab();if(e.button===2)IN.eyes=1;else if(locked)IN.use=1;});addEventListener('mouseup',e=>{if(e.button===2)IN.eyes=0;});
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cv;if(was&&!locked&&G.on&&!G.paused&&!P.lock)hooks.pause();});
+addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0023,e.movementY*.002);});
+function look(x,y){if(P.lock>1)return;const k=[.7,1,1.45,2][opt.look];P.yaw-=x*k;P.pitch=clamp(P.pitch-y*k,-1.35,1.35);P.looked=(P.looked||0)+Math.abs(x)+Math.abs(y);}
+const T={stick:null,look:null};
+function swipe(o,t){const n=performance.now(),x=t.clientX-o.x,y=t.clientY-o.y,v=hyp(x,y)/Math.max(4,n-(o.t||n-16));o.t=n;o.x=t.clientX;o.y=t.clientY;const k=1+clamp((v-.35)*.9,0,1.1);look(x*.0062*k,y*.005*k);}
+addEventListener('touchstart',()=>{if(!G.touch){G.touch=true;}document.body.classList.add('touch');},{passive:true});if(PHONE)document.body.classList.add('touch');
+const knob=(x,y)=>$('knob').style.transform=`translate(${x}px,${y}px)`;
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(!G.on)return;for(const t of e.changedTouches){if(t.clientX<innerWidth*.42&&!T.stick){const s=$('stick');s.style.left=t.clientX-60+'px';s.style.top=t.clientY-60+'px';s.classList.add('on');T.stick={id:t.identifier,x:t.clientX,y:t.clientY};}else if(!T.look)T.look={id:t.identifier,x:t.clientX,y:t.clientY};}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(T.stick?.id===t.identifier){let x=t.clientX-T.stick.x,y=t.clientY-T.stick.y;const l=hyp(x,y),m=48;if(l>m*1.45&&y<-l*.6)IN.run=1;else if(l<m*.95||y>-l*.3)IN.run=0;$('stick').classList.toggle('run',!!IN.run);if(l>m){x*=m/l;y*=m/l;}IN.mx=x/m;IN.mz=y/m;knob(x,y);}else if(T.look?.id===t.identifier)swipe(T.look,t);}},{passive:false});
+const tend=e=>{for(const t of e.changedTouches){if(T.stick?.id===t.identifier){T.stick=null;IN.mx=IN.mz=IN.run=0;$('stick').classList.remove('on','run');knob(0,0);}if(T.look?.id===t.identifier)T.look=null;}};cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
+// a tap presses the button; a drag that starts on it looks around, so the thumb can land anywhere
+function btn(id,down,up,holdIt){const b=$(id);let o=null;b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();G.touch=true;if(o)return;const t=e.changedTouches[0];o={id:t.identifier,x:t.clientX,y:t.clientY,x0:t.clientX,y0:t.clientY,t0:performance.now(),mv:0};b.classList.add('dn');if(holdIt)down();},{passive:false});
+  b.addEventListener('touchmove',e=>{e.preventDefault();if(!o)return;for(const t of e.changedTouches)if(t.identifier===o.id){if(!o.mv&&hyp(t.clientX-o.x0,t.clientY-o.y0)>11){o.mv=1;o.x=t.clientX;o.y=t.clientY;}if(o.mv)swipe(o,t);}},{passive:false});
+  const end=e=>{e.preventDefault();if(!o||![...e.changedTouches].some(t=>t.identifier===o.id))return;const q=o;o=null;b.classList.remove('dn');if(holdIt)up?.();else if(!q.mv&&e.type==='touchend')down();};b.addEventListener('touchend',end);b.addEventListener('touchcancel',end);
+  b.addEventListener('mousedown',e=>{e.preventDefault();if(G.touch)return;down();if(holdIt)addEventListener('mouseup',()=>up?.(),{once:true});});}
+btn('bUse',()=>IN.use=1);btn('bThrow',()=>IN.throw=1);btn('bEyes',()=>IN.eyes=1,()=>IN.eyes=0,true);
+export const buttons=o=>{for(const[k,id]of[['eyes','bEyes'],['throw','bThrow']])$(id).classList.toggle('show',!!o[k]);};
+
+// ---------------------------------------------------------------- walls the player can't cross, sight lines and path finding
+export class Solid{constructor(){this.b=[];this.c=[];}
+  box(x0,z0,x1,z1,low){const o={x0:Math.min(x0,x1),z0:Math.min(z0,z1),x1:Math.max(x0,x1),z1:Math.max(z0,z1),low:!!low,on:true};this.b.push(o);return o;}circ(x,z,r){const o={x,z,r};this.c.push(o);return o;}
+  push(p,r){for(let k=0;k<2;k++){for(const b of this.b){if(!b.on)continue;const x=clamp(p.x,b.x0,b.x1),z=clamp(p.z,b.z0,b.z1);let dx=p.x-x,dz=p.z-z,d=hyp(dx,dz);if(d>=r)continue;if(d>1e-5){p.x=x+dx/d*r;p.z=z+dz/d*r;}else{const e=[p.x-b.x0,b.x1-p.x,p.z-b.z0,b.z1-p.z],m=Math.min(...e),i=e.indexOf(m);if(i===0)p.x=b.x0-r;else if(i===1)p.x=b.x1+r;else if(i===2)p.z=b.z0-r;else p.z=b.z1+r;}}
+    for(const c of this.c){const dx=p.x-c.x,dz=p.z-c.z,d=hyp(dx,dz),m=r+c.r;if(d<m&&d>1e-5){p.x=c.x+dx/d*m;p.z=c.z+dz/d*m;}}}}
+  sees(ax,az,bx,bz,pad=0){const dx=bx-ax,dz=bz-az;for(const b of this.b){if(!b.on||(b.low&&!pad))continue;let t0=0,t1=1,ok=true;for(const[o,d,lo,hi]of[[ax,dx,b.x0-pad,b.x1+pad],[az,dz,b.z0-pad,b.z1+pad]]){if(Math.abs(d)<1e-7){if(o<lo||o>hi){ok=false;break;}}else{let a=(lo-o)/d,c=(hi-o)/d;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1){ok=false;break;}}}if(ok)return false;}return true;}}
+export class Nav{constructor(s,x0,z0,x1,z1,c=.4,r=.3){Object.assign(this,{s,x0,z0,c,r,w:Math.ceil((x1-x0)/c),h:Math.ceil((z1-z0)/c)});this.scan();}
+  scan(){const{w,h,c,r,s}=this;this.g=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=this.x0+(i+.5)*c,z=this.z0+(j+.5)*c;for(const b of s.b)if(b.on&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r){this.g[j*w+i]=1;break;}if(!this.g[j*w+i])for(const o of s.c)if(hyp(x-o.x,z-o.z)<o.r+r){this.g[j*w+i]=1;break;}}}
+  cell(x,z){const{w,h,g}=this;let i=clamp((x-this.x0)/this.c|0,0,w-1),j=clamp((z-this.z0)/this.c|0,0,h-1);if(!g[j*w+i])return j*w+i;for(let r=1;r<10;r++){let best=-1,bd=1e9;for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){const I=i+a,J=j+b;if(I<0||J<0||I>=w||J>=h||g[J*w+I])continue;const d=a*a+b*b;if(d<bd){bd=d;best=J*w+I;}}if(best>=0)return best;}return-1;}
+  path(ax,az,bx,bz){const{w,h,g,c}=this,A=this.cell(ax,az),B=this.cell(bx,bz);if(A<0||B<0)return[];const prev=new Int32Array(w*h).fill(-2),q=[B];prev[B]=-1;for(let k=0;k<q.length&&prev[A]===-2;k++){const o=q[k],i=o%w,j=o/w|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const I=i+a,J=j+b,n=J*w+I;if(I<0||J<0||I>=w||J>=h||g[n]||prev[n]!==-2)continue;if(a&&b&&(g[j*w+I]||g[J*w+i]))continue;prev[n]=o;q.push(n);}}
+    if(prev[A]===-2)return[];const L=[];for(let o=A;o>=0;o=prev[o])L.push([this.x0+(o%w+.5)*c,this.z0+((o/w|0)+.5)*c]);const O=[];let k=0;while(k<L.length-1){let j=Math.min(L.length-1,k+30);while(j>k+1&&!this.s.sees(L[k][0],L[k][1],L[j][0],L[j][1],this.r*.8))j--;O.push(L[j]);k=j;}return O;}}
+// moves o (x,z,yaw) along its path; returns true on arrival
+export function follow(o,dt,sp){const p=o.path?.[0];if(!p)return true;const dx=p[0]-o.x,dz=p[1]-o.z,d=hyp(dx,dz),s=sp*dt;if(d<=s){o.x=p[0];o.z=p[1];o.path.shift();return!o.path.length;}o.x+=dx/d*s;o.z+=dz/d*s;turn(o,Math.atan2(dx,dz),dt*7);return false;}
+export function turn(o,a,k){let d=(a-o.yaw+Math.PI)%(2*Math.PI);if(d<0)d+=2*Math.PI;o.yaw+=(d-Math.PI)*clamp(k);}
+
+// ---------------------------------------------------------------- flashlight
+export const torch=new THREE.SpotLight(0xffe9c4,13,42,.62,.6,1.0);torch.castShadow=true;torch.shadow.mapSize.setScalar(PHONE?512:1024);torch.shadow.camera.near=.25;torch.shadow.camera.far=26;torch.shadow.bias=-.002;torch.shadow.normalBias=.03;torch.shadow.radius=2.5;
+{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,256);const g=x.createRadialGradient(128,128,0,128,128,126);for(const[a,v]of[[0,1],[.18,.98],[.3,.72],[.42,.62],[.52,.7],[.6,.42],[.78,.26],[.9,.13],[1,0]])g.addColorStop(a,`rgb(${v*255|0},${v*250|0},${v*238|0})`);x.fillStyle=g;x.fillRect(0,0,256,256);x.globalAlpha=.05;x.strokeStyle='#000';for(let i=0;i<9;i++){x.lineWidth=2+i%3*2;x.beginPath();x.ellipse(128+(i%3-1)*5,128+(i%2)*6,18+i*12,17+i*12,i,0,7);x.stroke();}torch.map=new THREE.CanvasTexture(c);}
+export const near=new THREE.PointLight(0xffe2bd,1.5,9,1.5),TORCH=17;const tq=new THREE.Quaternion(),tv=new THREE.Vector3();
+export const hand=new THREE.Group();
+{const g=new THREE.Group(),bl=new THREE.MeshStandardMaterial({color:0x08080a,roughness:.4,metalness:.3}),C=(a,b,l,z,m=bl)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,l,20).rotateX(-Math.PI/2),m);q.position.z=z;g.add(q);return q;};C(.0165,.0165,.17,-.02);C(.028,.0175,.045,-.125);C(.029,.029,.03,-.16);C(.025,.025,.002,-.1762,new THREE.MeshBasicMaterial({color:0xfff2d0}));for(let i=0;i<5;i++)C(.0175,.0175,.004,.045-i*.012);
+ const fl=new THREE.PointLight(0xffd9ae,.05,.8,1.6);fl.position.set(-.05,.12,.06);g.add(fl);g.position.set(.245,-.2,-.36);g.rotation.set(.04,.06,0);hand.add(g);
+ fetch('a/hand.json').then(r=>r.json()).then(o=>{const d=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer);},p=Float32Array.from(d(o.p,Int16Array),v=>v/1e4),q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(p,3));q.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(d(o.n,Int8Array),v=>v/127),3));q.setAttribute('color',new THREE.BufferAttribute(Float32Array.from(d(o.c,Uint8Array),v=>(v/255)**2.2),3));q.setIndex(new THREE.BufferAttribute(d(o.i,Uint16Array),1));const m=new THREE.Mesh(q,new THREE.MeshStandardMaterial({color:0x100a08,vertexColors:true,roughness:.62}));m.rotation.z=.7;g.add(m);}).catch(()=>{});}
+export function rig(scene){scene.add(torch,torch.target,near,hand);tq.copy(cam.quaternion);}
+function torchUp(dt,on){tq.slerp(cam.quaternion,1-Math.exp(-11*dt));tv.set(.2,-.17,-.12).applyQuaternion(cam.quaternion);torch.position.copy(cam.position).add(tv);tv.set(-.02,.0,-6).applyQuaternion(tq);torch.target.position.copy(cam.position).add(tv);torch.intensity=TORCH*P.light*on;near.position.copy(cam.position);near.intensity=1.5*Math.max(.3,P.light);hand.position.copy(cam.position);hand.quaternion.copy(cam.quaternion).slerp(tq,.35);hand.visible=P.light>0&&!P.noHand;hand.rotateX(Math.sin(P.bob)*.006*Math.min(1,P.sp));hand.translateY(Math.abs(Math.cos(P.bob))*.008*Math.min(1,P.sp));}
+
+// ---------------------------------------------------------------- the player
+let beatT=0;export const fear={v:0,want:0};
+export function move(dt,S){
+  let mx=IN.mx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),mz=IN.mz+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0),l=hyp(mx,mz);if(l>1){mx/=l;mz/=l;l=1;}
+  if(P.lock||P.still){mx=mz=l=0;}const key=K.KeyW||K.KeyA||K.KeyS||K.KeyD||K.ArrowUp||K.ArrowDown||K.ArrowLeft||K.ArrowRight,slowK=(K.KeyC||K.ControlLeft)&&key;let run=(IN.run||K.ShiftLeft||K.ShiftRight)&&l>.6&&P.stam>.02&&!P.tired;
+  P.stam=clamp(P.stam+dt*(run?-.16:l<.1?.22:.13));if(P.stam<=.02)P.tired=1;if(P.stam>.3)P.tired=0;
+  const curve=l<.55?l*.72:l,sp=run?P.maxRun:P.maxWalk*(slowK?.4:curve),s=Math.sin(P.yaw),c=Math.cos(P.yaw),n=l||1,wx=(mx*c+mz*s)/n*sp*(l?1:0),wz=(-mx*s+mz*c)/n*sp*(l?1:0);
+  P.vx=damp(P.vx,wx,10,dt);P.vz=damp(P.vz,wz,10,dt);const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;S?.push(P,P.r);if(!isFinite(P.x+P.z)){P.x=ox;P.z=oz;}P.sp=hyp(P.x-ox,P.z-oz)/Math.max(dt,1e-4);P.run=run;
+  P.step+=P.sp*dt;P.bob+=P.sp*dt*3.6;const stride=run?1.05:.78;if(P.step>stride&&P.sp>.3){P.step=0;foot(P.sp);}
+  P.y=P.ground?P.ground(P.x,P.z):0;}
+function foot(sp){const f=P.wet?.()?'splash':P.floor,v=clamp(.10+sp*.11,.06,.6);if(f==='splash')snd.play('s_splash',{v:v*.9,r:rnd(.85,1.15)});else if(f==='chip')snd.blip(150,120,.03,.03);else snd.play(`s_st_${f}${Math.random()<.5?1:2}`,{v:v*({leaf:.8,wood:1,conc:.9,dirt:.9}[f]||1),r:rnd(.85,1.12)});P.onStep?.(sp,f==='splash');}
+export function eyes(dt){ // camera from the player
+  const b=Math.min(1,P.sp/2.5),k=FX.shake;cam.position.set(P.x+Math.cos(P.yaw)*Math.sin(P.bob)*.018*b,P.y+P.eye+Math.abs(Math.cos(P.bob))*.03*b-.015*b+Math.sin(G.t*1.3)*.004,P.z-Math.sin(P.yaw)*Math.sin(P.bob)*.018*b);
+  cam.rotation.set(P.pitch+(k?rnd(-k,k)*.05:0),P.yaw+(k?rnd(-k,k)*.05:0),P.roll+Math.sin(P.bob)*.0035*b+(k?rnd(-k,k)*.04:0),'YXZ');cam.updateMatrixWorld();FX.shake=damp(FX.shake,0,5,dt);torchUp(dt,1);snd.ears(cam);
+  fear.v=damp(fear.v,fear.want,2.5,dt);beatT-=dt;if(fear.v>.12&&beatT<0){snd.beat(fear.v*.55);beatT=lerp(1.15,.42,fear.v);}snd.get('dread')?.vol(.05+fear.v*.5,.5);}
+const v3=new THREE.Vector3(),fr=new THREE.Vector3();
+// how near the middle of the view a point is: 1 dead centre, 0 side, negative behind
+export function facing(x,y,z){v3.set(x,y,z).sub(cam.position);const d=v3.length();cam.getWorldDirection(fr);return v3.dot(fr)/Math.max(d,.001);}
+export function inView(x,y,z){v3.set(x,y,z).project(cam);return Math.abs(v3.x)<1.05&&Math.abs(v3.y)<1.15&&v3.z<1&&facing(x,y,z)>0;}
+
+// ---------------------------------------------------------------- words on screen
+let sayT=0,hintT=0;export const say=(s,t=4)=>{const e=$('say');e.textContent=s;e.classList.toggle('on',!!s);sayT=t;};export const goal=s=>{$('goal').textContent=s||'';};
+export const count=(n,of,label)=>{$('count').innerHTML='';if(of){for(let i=0;i<of;i++){const d=document.createElement('i');if(i<n)d.className='f';$('count').append(d);}const b=document.createElement('b');b.textContent=label;$('count').append(b);}};
+export const use=(s)=>{const e=$('bUse');e.classList.toggle('show',!!s);if(s){$('useT').textContent=s;$('prompt').textContent=s;}$('prompt').classList.toggle('on',!!s&&!G.touch);};
+export function words(dt){if(sayT>0&&(sayT-=dt)<=0)$('say').classList.remove('on');}
+export const sleep=ms=>new Promise(r=>{let t=ms/1000;const f=d=>{t-=d;if(t<=0){ticks.delete(f);r();}};ticks.add(f);});export const ticks=new Set();
