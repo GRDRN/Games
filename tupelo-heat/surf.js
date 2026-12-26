@@ -2,8 +2,8 @@
 // shadows and sky light that is worked out for each 400 m square from the scanned buildings and trees.
 'use strict';
 // ---------------------------------------------------------------- material sheets (the rebuilt block uses the same ones)
-const LAY = { brick: 0, stucco: 1, asphalt: 2, walk: 3, roof: 4, tar: 5, corr: 6, paver: 7, paint: 8, galv: 9, tile: 10, sign: 11, mark: 12, grass: 13, shingle: 14, siding: 15, seam: 16, conc: 17, bark: 18, stone: 19, dirt: 20, lit: 21, gloss: 22, metal: 23, cloth: 24 };
-const SHEET = [2.03, 4, 5, 3, 6, 6, 1, 1.6, 2, 2, 1.2, 1, 3, 2.5, 1.8, 1.2, 1.6, 3, 1, 3.2, 3, 2, 2, 2, 2];
+const LAY = { brick: 0, stucco: 1, asphalt: 2, walk: 3, roof: 4, tar: 5, corr: 6, paver: 7, paint: 8, galv: 9, tile: 10, sign: 11, mark: 12, grass: 13, shingle: 14, siding: 15, seam: 16, conc: 17, bark: 18, stone: 19, dirt: 20, lit: 21, gloss: 22, metal: 23, cloth: 24, pbrick: 25 };
+const SHEET = [2.03, 4, 5, 3, 6, 6, 1, 1.6, 2, 2, 1.2, 1, 3, 2.5, 1.8, 1.2, 1.6, 3, 1, 3.2, 3, 2, 2, 2, 2, 2.03];
 const SURF = (() => {
   const I = window.SHEETS, N = 21, sheet = (a, b) => {
     const s = a.width, na = Math.round(a.height / s), c = canv(s, s, () => { }), g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(s * s * 4 * N);
@@ -33,7 +33,8 @@ function solidMat(pu = PHOTO, o = {}) {
       #endif
       vW=(modelMatrix*cw).xyz;`).replace('#include <color_vertex>', '').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(normal);').replace('void main() {', 'attribute float aLn;\nvoid main() { float laynum=aLn;');
     s.fragmentShader = SGL + 'varying vec3 vC,vW; varying vec2 vS; varying float vL,vR; uniform sampler2D pm; uniform float pw; uniform vec2 org;\n' + s.fragmentShader.replace('#include <map_fragment>', `
-      float ly=floor(vL+.5), lz=min(ly,20.); vec3 tx=sC(lz,vS); wNm=sN(lz,vS); wRo=clamp(wNm.b,.05,1.); wMe=0.; wEm=vec3(0.); vec3 up=abs(normalize(cross(dFdx(vW),dFdy(vW)))); vec3 tn=vC;
+      float ly=floor(vL+.5); bool pb=ly>24.5; if(pb) ly=0.; float lz=min(ly,20.); vec3 tx=sC(lz,vS); wNm=sN(lz,vS); wRo=clamp(wNm.b,.05,1.); wMe=0.; wEm=vec3(0.); vec3 up=abs(normalize(cross(dFdx(vW),dFdy(vW)))); vec3 tn=vC;
+      if(pb) tx=vec3(mix(.95,dot(tx,vec3(.547)),.62)); else if(ly==0.){ tx=mix(vec3(dot(tx,vec3(.333))),tx,.55); tx=mix(vec3(.6),tx,.72); }      // painted brick keeps the joints but not the brick colour
       if(ly<21.){
         if(ly==14.||ly==4.||ly==5.||ly==0.||ly==17.||ly==3.){ vec3 t2=sC(lz,vS*.21+.37); tx*=.62+.38*dot(t2,vec3(.33))/(ly==14.?.36:.52); }
         if(vR>.5&&pw>.5){ vec2 q=(vW.xz-org)/${(1280).toFixed(1)}; vec3 ph=texture2D(pm,vec2(q.x,1.-q.y)).rgb; ph*=ph; float on=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.); float pl=dot(ph,vec3(.33)); ph=mix(vec3(pl),ph,.75); tn=mix(tn,clamp(ph*(ly==14.?2.5:2.1),vec3(.035),vec3(1.25)),on*.88); }
@@ -64,7 +65,7 @@ function packGeo(s) {
   g.setAttribute('position', new T3.Float32BufferAttribute(s.p, 3)); g.setAttribute('normal', new T3.BufferAttribute(N, 4, true)); g.setAttribute('uv', new T3.Float32BufferAttribute(s.u, 2)); g.setAttribute('aC', new T3.BufferAttribute(C, 4)); g.setAttribute('aLn', new T3.BufferAttribute(L, 1)); g.setIndex(s.i); g.computeBoundingSphere(); return g;
 }
 const MATSB = {        // old material name -> sheet, and how its texture coordinates turn into sheet units
-  brickp: ['brick', 14.4 / 2.03, 5.6 / 2.03], stone: ['stone', 4, 2.125], stuccoP: ['stucco', 1.25], sidep: ['siding', 2.5, 1.333], metalp: ['seam', 15, 6.25], trim: ['paint', 2.5], dark: ['paint', 2.5], cloth: ['cloth', 2.5], roof: ['shingle', 1.916, 1.916, 1], seam: ['seam', 1.136, 1.136, 1], flat: ['roof', 2, 2, 1], dome: ['galv', 1], gloss: ['gloss', 1], lit: ['lit', 1], steel: ['metal', 1], galv: ['galv', 1], conc: ['conc', 4 / 3], kerb: ['walk', 1], corr: ['corr', 1], tar: ['tar', 1]
+  brickp: ['brick', 14.4 / 2.03, 5.6 / 2.03], pbrick: ['pbrick', 14.4 / 2.03, 5.6 / 2.03], stone: ['stone', 4, 2.125], stuccoP: ['stucco', 1.25], sidep: ['siding', 2.5, 1.333], metalp: ['seam', 15, 6.25], trim: ['paint', 2.5], dark: ['paint', 2.5], cloth: ['cloth', 2.5], roof: ['shingle', 1.916, 1.916, 1], seam: ['seam', 1.136, 1.136, 1], awm: ['seam', 1.136], aws: ['shingle', 1.916], flat: ['roof', 2, 2, 1], dome: ['galv', 1], gloss: ['gloss', 1], lit: ['lit', 1], steel: ['metal', 1], galv: ['galv', 1], conc: ['conc', 4 / 3], kerb: ['walk', 1], corr: ['corr', 1], tar: ['tar', 1]
 };
 // ---------------------------------------------------------------- window walls
 const WSTY = { siding: 0, sidingF: 0, ranch: 1, ranchF: 1, brick: 2, brickF: 2, stone: 4, stucco: 5, metal: 6, office: 8, glass: 9, front: 10, pane: 11, paneS: 12, apart: 13 }, WLAY = { siding: 'siding', ranch: 'brick', brick: 'brick', stone: 'stone', stucco: 'stucco', metal: 'seam', office: 'stucco' };
