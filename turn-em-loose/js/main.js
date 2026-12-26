@@ -1,18 +1,18 @@
 // Turn 'Em Loose: the hunter's side. Clubhouse, tailgate, stand, shotgun, truck, and calling the dogs home.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,clamp,lerp,ss,LINE,GAS,BREAK,RAIL,creekX,roadZ,cover,height,STANDS,standOf,COVERS} from './block.js?v=13';
-import {World,WX,TRUNK} from './world.js?v=13';
-import {Tracks} from './tracks.js?v=13';import {Blood,HIT} from './blood.js?v=13';
-import {loadBigfoot,Bigfoot} from './bigfoot.js?v=13';
-import {loadDeer,loadElk,Deer,score} from './deer.js?v=13';
-import {loadHound,Hound} from './hound.js?v=13';
-import {loadProps,put} from './props.js?v=13';
-import {Country,BRIDGE,onBridge} from './country.js?v=13';
-import {Truck} from './truck.js?v=13';
-import {buildRifle} from './rifle.js?v=13';
-import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=13';
-import {Sound} from './audio.js?v=13';
-import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=13';
+import {rnd,clamp,lerp,ss,LINE,GAS,BREAK,RAIL,creekX,roadZ,cover,height,STANDS,standOf,COVERS} from './block.js?v=14';
+import {World,WX,TRUNK} from './world.js?v=14';
+import {Tracks} from './tracks.js?v=14';import {Blood,HIT} from './blood.js?v=14';
+import {loadBigfoot,Bigfoot} from './bigfoot.js?v=14';
+import {loadDeer,loadElk,Deer,score} from './deer.js?v=14';
+import {loadHound,Hound} from './hound.js?v=14';
+import {loadProps,put} from './props.js?v=14';
+import {Country,BRIDGE,onBridge} from './country.js?v=14';
+import {Truck} from './truck.js?v=14';
+import {buildRifle} from './rifle.js?v=14';
+import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=14';
+import {Sound} from './audio.js?v=14';
+import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=14';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,R2D=57.29578,YD=.9144,usd=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US'),pick=a=>a[Math.random()*a.length|0],on=(e,v)=>e.classList.toggle('on',v);
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2200,grass:3400,far:360,grassFar:170,taps:0,msaa:4,dpr:1.35,hair:9000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:200,taps:16,msaa:4,dpr:1.5,hair:22000,brush:.17,brushFar:125};
@@ -97,7 +97,7 @@ function walk(dt){const K=keys,run=K.ShiftLeft||K.ShiftRight,kx=(K.KeyD?1:0)-(K.
  for(const t of C.close(FT.x,FT.z,.45)){if(t.small)continue;const dx=FT.x-t.x,dz=FT.z-t.z,d=Math.hypot(dx,dz)||1,p=.45+t.r-d;FT.x+=dx/d*p;FT.z+=dz/d*p}
  {const T=H.parked,[a,b]=T.fwd(),dx=FT.x-T.x,dz=FT.z-T.z,f=dx*a+dz*b,r=-dx*b+dz*a,pf=3.15-Math.abs(f),pr=1.4-Math.abs(r);if(pf>0&&pr>0){if(pr<pf){const m=pr*(Math.sign(r)||1);FT.x-=b*m;FT.z+=a*m}else{const m=pf*(Math.sign(f)||1);FT.x+=a*m;FT.z+=b*m}}}
  if(br&&Math.abs(br.b)>2.3){const m=(Math.abs(br.b)-2.3)*Math.sign(br.b);FT.x+=BRIDGE.fz*m;FT.z-=BRIDGE.fx*m}
- const M=LINE-3;if(Math.abs(FT.x)>M||Math.abs(FT.z)>M){FT.x=clamp(FT.x,-M,M);FT.z=clamp(FT.z,-M,M);if(!(FT.lw>t)){FT.lw=t+5;say('That’s the line. Posted land past here.',3)}}
+ const M=Math.max(LINE-3,H?.past||0);if(Math.abs(FT.x)>M||Math.abs(FT.z)>M){FT.x=clamp(FT.x,-M,M);FT.z=clamp(FT.z,-M,M);if(!(FT.lw>t)){FT.lw=t+5;say('That’s the line. Posted land past here.',3)}}
  FT.v=Math.hypot(FT.x-ox,FT.z-oz)/Math.max(dt,1e-4);FT.bob+=FT.v*dt*1.9;FT.y+=(C.y(FT.x,FT.z)-FT.y)*Math.min(1,dt*12);S.x=FT.x;S.z=FT.z;S.set('steps',FT.v>.4&&!wet&&!snowy()?clamp(FT.v/6)*.5+.1:0);S.set('crunch',FT.v>.4&&!wet&&snowy()?clamp(FT.v/6)*.45+.12:0);if(wet&&FT.v>.5&&(FT.splash-=dt)<0){FT.splash=1.1;S.play('splash',{gain:.3})}
  if(FT.v>.05){C.around(FT.x,FT.z);C.sod(FT.x,FT.z,true)}W.uEye.value.copy(cam.position);W.uEye.value.y=2;W.u.uMistY.value=FT.y-1;for(const p of H.men)p.m.visible=!!H.P[p.id];if((FT.wt=(FT.wt||0)-dt)<0){FT.wt=.25;whereAmI()}}
 // the first trunk in the way of a shot
@@ -221,7 +221,7 @@ function drip(k,x,z,big=1){const q=HIT[k.kind];if(!q)return;let dx=x-k.px,dz=z-k
   if(k.s>k.ns&&!wet){k.ns=k.s+q.sign*(.75+Math.random()*.5);const z0=(.55+Math.random()*.25)*q.k*big;BL.put(1,X,Z,h+j()*.3,z0*1.5,z0,q.c);BL.put(0,X-dz*.28*big+j()*.3,Z+dx*.28*big+j()*.3,h,z0*.8,z0*.8,q.c);k.signs.push({x:X,z:Z,s:k.s,h})}}
  k.px=x;k.pz=z;k.h=h}
 function bleed(){for(const k of H.tk||[]){if(k.done)continue;const d=k.d;if(d.see){if(d.see.v)drip(k,d.see.v.x,d.see.v.z,1.3);continue}drip(k,d.x,d.z,isElk(d.rec)||k.big?1.3:1);if(k.big&&d.st!=='hit'&&d.st!=='down'&&k.s>k.stop)k.done=1}}
-function downed(d){H.mine=d;(H.mines??=[]).push(d);H.mineT=1;let k=H.tk?.find(q=>q.d===d);if(!k)k=bleedFrom(null,'drop',d);d.went=d.hitS!==undefined?d.s-d.hitS:k.s;k.done=1;k.t=0;const c=(HIT[k.kind]||HIT.lung).c,b=isElk(d.rec)||d.rec.sp==='bigfoot'?1.4:1;for(let i=0;i<3;i++)BL.put(2,d.x+Math.sin(d.h)*(.45-.35*i)*b,d.z-Math.cos(d.h)*(.45-.35*i)*b,Math.random()*6,(1.15-.2*i)*b,(.95-.2*i)*b,c);
+function downed(d){H.mine=d;/* your animal fell past the club line: you may walk over and get him */const far=Math.max(Math.abs(d.x),Math.abs(d.z))+4;if(far>LINE-3)H.past=Math.max(H.past||0,far);(H.mines??=[]).push(d);H.mineT=1;let k=H.tk?.find(q=>q.d===d);if(!k)k=bleedFrom(null,'drop',d);d.went=d.hitS!==undefined?d.s-d.hitS:k.s;k.done=1;k.t=0;const c=(HIT[k.kind]||HIT.lung).c,b=isElk(d.rec)||d.rec.sp==='bigfoot'?1.4:1;for(let i=0;i<3;i++)BL.put(2,d.x+Math.sin(d.h)*(.45-.35*i)*b,d.z-Math.cos(d.h)*(.45-.35*i)*b,Math.random()*6,(1.15-.2*i)*b,(.95-.2*i)*b,c);
  const see=mode==='hunt'&&inView(d.x,d.z,170);if(see){k.seen=true;say(d.rec.sp==='bigfoot'?'He’s down. He’s really down.':d.how?.startsWith('Dropped')?`${He(d)}’s down right there. Go tag ${him(d)}.`:`${He(d)}’s down. Walk up and tag ${him(d)}.`,4)}else say(mode==='drive'?`${He(d)} went down in there somewhere. Get out and find first blood.`:`It got quiet in there. Go to where ${he(d)} was standing and find first blood.`,5)}
 const inView=(x,z,r)=>{const L=Math.hypot(x-cam.position.x,z-cam.position.z),a=Math.abs(wrap(bearing(cam.position.x,cam.position.z,x,z)-yaw));return L<r&&a<Math.atan(Math.tan(cam.fov/2/R2D)*cam.aspect)+.05&&(L<9||clearTo(x,z))};
 const onTrail=()=>{const L=(H?.tk||[]).filter(k=>!k.d.tagged&&(k.d.st==='hit'||k.d.st==='down'||k.d.see));return L.find(k=>k.n&&k.since<20)||L.at(-1)};
