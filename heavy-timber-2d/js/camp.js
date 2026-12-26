@@ -1,8 +1,9 @@
 // Between hunts: the ten-hunt season, money, rifles and gear, and the two screens that show them.
-import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=10';
+import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=11';
 const KEY='heavy-timber-2d-season',R=Math.random;
 export const HUNTS=10,DATES=['Oct 3','Oct 11','Oct 19','Oct 27','Nov 2','Nov 8','Nov 12','Nov 17','Nov 30','Dec 12'];
-export const phase=n=>n<3?'Elk rut':n<4?'Pre-rut':n<8?'Peak rut':'Late season';
+// the two ruts fall weeks apart, so the season reads differently for a deer hunter and an elk hunter
+export const phase=n=>S.game==='elk'?(n<3?'Elk rut':n<5?'After the rut':'Late season'):n<3?(S.game==='deer'?'Early season':'Elk rut'):n<4?'Pre-rut':n<8?'Peak rut':'Late season';
 // muzzle speed (fps), G1 ballistic coefficient and bullet weight are typical factory figures; cyc is seconds between shots, tip the metres from grip to muzzle
 export const GUNS={
  g270:{name:'Ridgeline 270',v:3060,bc:.433,gr:130,mag:4,cyc:1.25,kick:1,tip:0.8,price:0,note:'Walnut stock, fast and flat. A good rifle for deer or elk.'},
@@ -17,12 +18,14 @@ export const GEAR={
  can:{name:'Suppressor',price:1500,note:'Other animals often stay put after your shot.'}};
 const breeze=()=>({mph:3+R()*8,a:R()*6.283});
 const fresh=()=>({n:0,total:0,log:[],top:null,wind:breeze()});
-export const S={...fresh(),cash:0,best:0,gun:'g270',own:['g270'],...(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}})()};
+export const S={...fresh(),cash:0,best:0,game:'both',gun:'g270',own:['g270'],...(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}})()};
 export const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 export const has=id=>S.own.includes(id);
 export const rut=()=>S.n>=4&&S.n<8;
+// what the hunter is after, picked on the title screen: 'deer', 'elk' or 'both'
+export const GAME=['deer','elk','both'],after=id=>{S.game=id;save()},wants=q=>S.game===q||S.game==='both';
 // elk rut first, in early fall, and bunch up again once the snow comes. odds that the next animals out are elk
-export const elkRut=()=>S.n<3,elkOdds=()=>[.42,.42,.42,.28,.16,.16,.16,.16,.32,.32][S.n]??.2;
+export const elkRut=()=>S.n<3,elkOdds=lured=>S.game==='elk'?1:S.game==='deer'?0:lured&&S.n<3?.6:[.42,.42,.42,.28,.16,.16,.16,.16,.32,.32][S.n]??.2;
 // each stand faces its own way, so one morning's wind helps some and hurts others. 0 blows straight at the deer
 export const windAt=face=>{const a=S.wind.a-face;return{mph:S.wind.mph,a:Math.atan2(Math.sin(a),Math.cos(a))}};
 export function record(site,score,bag){S.n++;S.total+=score;S.cash+=score;S.log.push({site,score});for(const b of bag)if(!S.top||b.pts>S.top.pts)S.top={name:b.name,kind:b.kind,pts:b.pts,g:b.g};S.wind=breeze();if(S.n>=HUNTS)S.best=Math.max(S.best,S.total);save()}
