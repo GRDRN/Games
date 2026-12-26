@@ -1,8 +1,8 @@
 // The dog truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE} from './block.js?v=11';
-import {onBridge,BRIDGE} from './country.js?v=11';
-import {truckParts} from './props.js?v=11';
+import {clamp,ss,cover,LINE} from './block.js?v=12';
+import {onBridge,BRIDGE} from './country.js?v=12';
+import {truckParts} from './props.js?v=12';
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires){Object.assign(this,{C,x,z,h,tires,v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
@@ -17,7 +17,7 @@ export class Truck{
   if(!gas&&!brake)a-=Math.sign(this.v)*Math.min(Math.abs(this.v)/dt,1.3+Math.abs(this.v)*.06);if(this.v>top)a-=Math.min(7,(this.v-top)*2.2);
   if(stop&&this.v<.4&&this.v>=0){this.v=0;a=0}const v0=this.v;this.v=Math.max(-4.5,this.v+a*dt);if(v0>.25&&this.v<0&&brake)this.v=0;this.acc+=((this.v-v0)/dt-this.acc)*Math.min(1,dt*6);
   // the wheel turns fast enough to dodge a tree and tightens up with speed, so it holds the road
-  this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*4.2,dt*4.2);const sp=Math.abs(this.v),d=this.steer*(.60-.44*ss(1,15,sp)-.075*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/WB;const lim=(surf==='road'||surf==='bridge'?8.6:6.6)/Math.max(sp,2);yr=clamp(yr,-lim,lim);this.yr=yr;this.h=wrap(this.h+yr*dt);
+  this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*4.2,dt*4.2);const sp=Math.abs(this.v),d=this.steer*(.74-.54*ss(1,15,sp)-.095*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/WB;const lim=(surf==='road'||surf==='bridge'?9.8:7.6)/Math.max(sp,2);yr=clamp(yr,-lim,lim);this.yr=yr;this.h=wrap(this.h+yr*dt);
   const[gx,gz]=this.fwd(),ox=this.x,oz=this.z,oh=this.h;this.x+=gx*this.v*dt;this.z+=gz*this.v*dt;this.spin+=this.v*dt/.4;
   // trees: three circles down the length of the truck
   for(const o of[1.75,0,-1.75]){const px=this.x+gx*o,pz=this.z+gz*o;for(const t of this.C.close(px,pz,1.0)){if(t.small){this.C.flatten(t);this.v*=.93;this.ev.push(['brush',.5]);continue}
