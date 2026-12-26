@@ -1,6 +1,6 @@
 // Bigfoot: one sculpted body under a coat of long hair cards. He walks with his knees bent and never bobs, and he looks back once.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp} from './block.js?v=12';
+import {rnd,ss,lerp,clamp} from './block.js?v=13';
 let geo,hair,tuft,rig,W;const V3=THREE.Vector3,W2=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export async function loadBigfoot(world){if(geo)return;W=world;rig=await fetch('assets/bigfoot.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m),P=take(Float32Array,n*3),N=take(Int8Array,n*4),si=take(Uint8Array,n*4),sw=take(Uint8Array,n*4),A=take(Uint8Array,n*4),I=take(Uint32Array,rig.t*3),g=new THREE.BufferGeometry();
@@ -33,13 +33,13 @@ export class Bigfoot{
  constructor(seed=1){this.scale=1;this.root=new THREE.Group();this.body=new THREE.Group();this.root.add(this.body);this.B={};
   const bones=rig.names.map((n,i)=>{const b=new THREE.Bone();b.rotation.order='YZX';const h=rig.heads[i],p=rig.par[i];b.position.fromArray(p<0?h:h.map((v,k)=>v-rig.heads[p][k]));this.B[n]=b;return b});rig.par.forEach((p,i)=>p<0?this.body.add(bones[i]):bones[p].add(bones[i]));this.body.updateMatrixWorld(true);
   this.skel=new THREE.Skeleton(bones,rig.heads.map(h=>new THREE.Matrix4().makeTranslation(-h[0],-h[1],-h[2])));this.meshes=[[geo,0],[hair,1]].map(([g,c])=>{const m=new THREE.SkinnedMesh(g,skin(c));m.bind(this.skel,new THREE.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.body.add(m);return m});
-  Object.assign(this,{x:0,y:0,z:0,h:0,v:0,ph:0,t:seed*3.1,look:0,lookP:0,crouch:0,arm:0,run:0,dead:0,bugle:0,flag:0,alert:0,wounds:[]})}
+  Object.assign(this,{x:0,y:0,z:0,h:0,v:0,ph:0,t:seed*3.1,look:0,lookP:0,crouch:0,arm:0,run:0,dead:0,prop:0,jolt:0,bugle:0,flag:0,alert:0,wounds:[]})}
  dispose(){this.root.removeFromParent();for(const m of this.meshes)m.material.dispose();this.skel.dispose()}
  get vital(){return new V3(this.x,this.y+1.6-this.crouch*.35,this.z)}
  trace(){return[]}
- pose(dt){const B=this.B,t=this.t+=dt,v=this.v;this.run+=(ss(3.6,6,v)-this.run)*Math.min(1,dt*4);const r=this.run,mv=ss(.03,.5,v),L=lerp(1.25+.32*clamp(v/2,0,1.6),4.3,r),du=lerp(.60,.36,r);if(v>.03)this.ph+=dt*v/L;const ph=this.ph,fr=x=>x-Math.floor(x),S=du*L*mv,sw=Math.sin(ph*6.2832),br=Math.sin(t*1.5)*.006;
+ pose(dt){const B=this.B,t=this.t+=dt,v=this.v;this.jolt*=Math.exp(-dt*3.2);this.run+=(ss(3.6,6,v)-this.run)*Math.min(1,dt*4);const r=this.run,mv=ss(.03,.5,v),L=lerp(1.25+.32*clamp(v/2,0,1.6),4.3,r),du=lerp(.60,.36,r);if(v>.03)this.ph+=dt*v/L;const ph=this.ph,fr=x=>x-Math.floor(x),S=du*L*mv,sw=Math.sin(ph*6.2832),br=Math.sin(t*1.5)*.006;
   // hips ride low and level when he walks, and rise between strides when he runs
-  const low=lerp(.012,.075,mv)+this.crouch*.42+r*.02,y=-low+r*mv*.045*Math.cos((ph-.18)*12.566),lean=lerp(.03,.13,mv)+r*.16+this.crouch*.55,twist=.13*sw*mv*(1+r*.4);
+  const low=lerp(.012,.075,mv)+this.crouch*.42+r*.02,y=-low+r*mv*.045*Math.cos((ph-.18)*12.566),lean=lerp(.03,.13,mv)+r*.16+this.crouch*.55+this.jolt*.5,twist=.13*sw*mv*(1+r*.4);
   B.hips.position.set(HIP[0],1.10+y,0);B.hips.rotation.set(0,-twist*.7,-lean*.35);B.spine.rotation.set(0,twist*.8,-lean*.35-br);B.chest.rotation.set(0,twist*.9-this.look*.42,-lean*.30+br);B.head.rotation.set(0,-this.look*.58,lean*.8+this.lookP);
   const hp=-lean*.35,ca=Math.cos(hp),sa=Math.sin(hp);
   for(const[s,o]of[['L',0],['R',.5]]){const p=fr(ph+o);let fx,fy=0,tilt=0;if(p<du){fx=S*(.5-p/du);const l=ss(.62,1,p/du);fy=l*.09*mv;tilt=-l*.75*mv}else{const q=(p-du)/(1-du),e=q*q*(3-2*q);fx=S*(e-.5);fy=(Math.sin(q**.8*3.1416)*lerp(.16,.36,r)+.09*(1-q)**2)*mv;tilt=(-.75*(1-ss(0,.7,q))+.22*ss(.6,1,q))*mv}
@@ -47,5 +47,10 @@ export class Bigfoot{
    B['lA'+s].rotation.set(0,twist*.7,r1);B['lB'+s].rotation.z=r2-hp-r1;B['lC'+s].rotation.z=-r2+tilt}
   // long arms swing from the shoulder, straight at a walk, bent at a run
   for(const[s,g]of[['L',1],['R',-1]]){const w=Math.sin(ph*6.2832+(s==='L'?-1.35:1.8)+0)*mv,up=this.arm*(s==='R'?1:0);B['uA'+s].rotation.set(g*(-.27-.05*r),0,lerp(w*lerp(.40,.68,r)+lean*.55-r*.05,2.35,up));B['uB'+s].rotation.z=lerp(.16+.18*mv*(1+w)*.8+r*(.85+.25*w),.5,up);B['uC'+s].rotation.z=.12+.1*w*(1-r)}
+  if(this.dead>0)this.fallen(this.dead);
   this.root.position.set(this.x,this.y,this.z);this.root.rotation.set(0,Math.PI/2-this.h,0);this.root.updateMatrixWorld(true)}
+ // flat on his back, or for the picture (prop) half sat up with his chin on his chest
+ fallen(k){const B=this.B,e=k*k*(3-2*k),p=this.prop,m=(b,x,y,z)=>{const r=b.rotation;r.set(lerp(r.x,x,e),lerp(r.y,y,e),lerp(r.z,z,e))},H=lerp(1.50,1.02,p);
+  B.hips.position.y=lerp(B.hips.position.y,lerp(.24,.27,p),e);B.hips.position.x=lerp(B.hips.position.x,lerp(-.3,-.25,p),e);m(B.hips,0,0,H);m(B.spine,0,.05,lerp(.02,-.10,p));m(B.chest,0,-.08,lerp(.02,-.16,p));m(B.head,0,lerp(.5,-.18,p),lerp(-.12,-.62,p));
+  for(const[q,g,a,b]of[['L',1,1.62,1.30],['R',-1,1.88,.95]]){m(B['lA'+q],g*.16,0,a-H);m(B['lB'+q],0,0,b-a-.12);m(B['lC'+q],0,g*.3,-.25);m(B['uA'+q],g*lerp(-.95,-.55,p),0,lerp(-.1,-.62,p));m(B['uB'+q],0,0,lerp(.35,.55,p));m(B['uC'+q],0,0,.2)}}
 }
