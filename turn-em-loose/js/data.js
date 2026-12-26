@@ -1,6 +1,6 @@
 // The club: people, dogs, guns, prices, and the herd that lives on Black Creek.
-import {rnd} from './block.js?v=8';
-import {growAntlers} from './deer.js?v=8';
+import {rnd} from './block.js?v=9';
+import {growAntlers} from './deer.js?v=9';
 export const GUNS=[
  {id:'pump',name:'Marshline pump',ga:'12 gauge',action:'Pump',mag:4,cycle:.95,k:1,spread:1,price:0,look:{stock:'wood',barrel:.58,fat:1},note:'Your granddaddy’s. Four in the tube, and you work every one.'},
  {id:'auto',name:'Redfork auto',ga:'12 gauge',action:'Pump',auto:1,mag:5,cycle:.36,k:1,spread:1.04,price:650,look:{stock:'synthetic',barrel:.60,fat:1},note:'Follow-up shots as fast as you can swing.'},
