@@ -1,7 +1,7 @@
 // A clear mountain river in full daylight: shallow blue water over cobbles, boulders, spruce slopes, snow peaks up the valley.
 // The stand looks straight up the river. u runs up the valley from the stand, v to the right of it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,noise,height,cover} from './world.js?v=5';
+import {rnd,fbm,noise,height,cover} from './world.js?v=6';
 export const land={river:false};
 const X0=-168,Z0=-22,YAW=284/57.29578,FX=Math.sin(YAW),FZ=-Math.cos(YAW),RX=Math.cos(YAW),RZ=Math.sin(YAW);
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};

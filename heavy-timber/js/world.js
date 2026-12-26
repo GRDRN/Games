@@ -1,8 +1,8 @@
 // The hunting ground: terrain, photographed timber and brush, sky, light, weather and the final film-look pass.
 import * as THREE from '../lib/three.min.js?v=2';
-import {WX} from './data.js?v=5';
-import {Ridge} from './oak.js?v=5';
-import {River,land,riverCover,riverHeight,gravel} from './river.js?v=5';
+import {WX} from './data.js?v=6';
+import {Ridge} from './oak.js?v=6';
+import {River,land,riverCover,riverHeight,gravel} from './river.js?v=6';
 
 const V3=THREE.Vector3;
 export const rnd=s=>{let a=s|0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -216,7 +216,7 @@ export class World{
    if(d<SHADE*.7){spot(t.x,t.z,t.k===6?1.7*t.s:t.k===4?.35:.9*t.s,.5);spot(t.x,t.z,t.k===6?2.4:t.k===4?1:3.2,.16)}
    F.push({d,p:[t.x,t.y-(t.k===5?.13*h:0),t.z,h*A.asp],b:[h,fl?1-A.foot:A.foot,0,0],r:fl?[u+w,v,-w,hh]:A.r,c:[.78+.34*(t.t*5%1),lit(t.x,t.z,cover(t.x,t.z)),t.k===6||t.k===4?0:1,0]})}
   // brush, dead grass, hay stubble and old logs: wide strips lying along the ground, each showing its own part of the photograph
-  const strip=(kind,px,pz,k,win)=>{const[n,full]=STRIP[kind],A=AT.strips[n],d=Math.hypot(px-x,pz-z),fl=R()<.5,[u,v,w,hh]=A.r,W=full*k*win,h=full*k/A.asp,o=(1-win)*R(),rx=(z-pz)/d,rz=-(x-px)/d,
+  const b=this.bare,strip=(kind,px,pz,k,win)=>{if(b&&Math.hypot(px-b[0],pz-b[1])<b[2])return;const[n,full]=STRIP[kind],A=AT.strips[n],d=Math.hypot(px-x,pz-z),fl=R()<.5,[u,v,w,hh]=A.r,W=full*k*win,h=full*k/A.asp,o=(1-win)*R(),rx=(z-pz)/d,rz=-(x-px)/d,
     e=W*.36,y0=height(px-rx*e,pz-rz*e),y1=height(px+rx*e,pz+rz*e),r=[u+w*o,v,w*win,hh];if(fl){r[0]+=r[2];r[2]*=-1}
    if(d<SHADE*.7&&kind!=='hay'&&kind!=='litter')for(let i=-1;i<=1;i++)spot(px+rx*i*W*.3,pz+rz*i*W*.3,W*.24,kind==='log'?.6:.3);
    F.push({d,p:[px,Math.min((y0+y1)/2,height(px,pz)+.1)-.05,pz,W],b:[h,.5,(y1-y0)/.72,1],r,c:[(kind==='hay'?.88:kind==='woods'?.84:.9)+R()*.25,lit(px,pz,cover(px,pz)),kind==='hay'?-1:kind==='grass'?-2:0,win<1?1:0]})};
