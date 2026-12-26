@@ -1,15 +1,15 @@
 // Whitetail deer and elk: skinned body, fur, antlers grown and scored the Boone and Crockett way, gaits and anatomy.
 // Both share one skeleton layout. A record with sp:'elk' makes an elk; load it once with loadElk.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,mesh} from './world.js?v=8';
+import {rnd,mesh} from './world.js?v=9';
 const V3=THREE.Vector3,IN=.0254,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t;
 
 let W,shellTex;
 // what differs between the two. neck: line the neck swells about, hd: where the head starts, ant: antler seat on the head bone, graze/browse/bugle: neck1, neck2 and head angles
 const SP={
- deer:{geos:{},hair:{},hs:[1.16,1.08],len:1,neck:[.28,.34,.80,1.06,.60,.72],hd:.60,ant:[.028,.100,.036],graze:[-1.10,-.38,.42],browse:[-.52,-.30,.30],bugle:[.1,.1,.7],bed:[.50,.30,.055,.9,-.30,.05,.2,0,0],bound:1,flag:1,vital:[.12,.70,0],
+ deer:{sink:[.045,.075],joints:{f:{a:[.31,.79],b:[.20,.60],c:[.24,.33],d:[.26,.08]},r:{a:[-.52,.81],b:[-.43,.60],c:[-.64,.40],d:[-.65,.07]}},alert:[.38,.25,-.57],geos:{},hair:{},hs:[1.16,1.08],len:1,neck:[.28,.34,.80,1.06,.60,.72],hd:.60,ant:[.028,.100,.036],graze:[-1.10,-.38,.42],browse:[-.52,-.30,.30],bugle:[.1,.1,.7],bed:[.50,.30,.055,.9,-.30,.05,.2,0,0],bound:1,flag:1,vital:[.12,.70,0],
   kinds:{fawn:[.80,.94,1],doe:[.80,.97,1],young:[.92,.96,0],mature:[1.04,1.0,0],heavy:[1.13,1.03,0]}},
- elk:{geos:{},hair:{},hs:[1.02,.97],len:.92,nw:.48,neck:[.28,.44,.77,1.12,.72,.84],hd:.80,ant:[.040,.112,.046],graze:[-1.16,-.50,.62],browse:[-.55,-.34,.42],bugle:[.12,.02,.78],bed:[.42,.66,.04,0,-.12,.04,.1,-.15,-.5],bound:.62,flag:0,vital:[.13,.64,0],
+ elk:{sink:[.012,.045],joints:{f:{a:[.31,.79],b:[.185,.515],c:[.235,.285],d:[.26,.08]},r:{a:[-.52,.81],b:[-.41,.560],c:[-.655,.305],d:[-.65,.07]}},alert:[.23,.17,-.36],geos:{},hair:{},hs:[1.02,.97],len:1.0,nw:.48,neck:[.28,.44,.77,1.12,.72,.84],hd:.80,ant:[.040,.112,.046],graze:[-1.24,-.52,.60],browse:[-.55,-.34,.42],bugle:[.12,.02,.78],bed:[.45,.34,.10,1.5,.04,.05,0,-.15,-.5],bound:.62,flag:0,vital:[.13,.64,0],
   kinds:{fawn:[.62,.88,0],doe:[.72,.95,0],young:[.84,.95,0],mature:[1.07,1.02,0],heavy:[1.14,1.05,0]}}};
 const spOf=r=>SP[r.sp==='elk'?'elk':'deer'];
 export const loadDeer=(world,tick)=>loadAnimal(world,'deer',tick),loadElk=(world,tick)=>loadAnimal(world,'elk',tick);
@@ -98,7 +98,7 @@ export function score(s){
  const gross=credit+s.l.beam+s.r.beam+sum(s.l.t)+sum(s.r.t)+sum(c4(s.l))+sum(c4(s.r));let d=Math.abs(s.l.beam-s.r.beam);for(let i=0;i<n;i++)d+=Math.abs((s.l.t[i]||0)-(s.r.t[i]||0));for(let i=0;i<4;i++)d+=Math.abs(s.l.c[i]-s.r.c[i]);
  const ab=sum(s.ab.map(x=>x.len)),r=x=>Math.round(x*8)/8;const points=s.l.t.length+s.r.t.length+2+s.ab.length;
  return{gross:r(gross),diff:r(d),ab:r(ab),net:r(gross-d-ab),nt:r(gross-d+ab),points,credit:r(credit)}}
-const DEERB=[[0,0,0],[-.08,.09,.20],[-.11,.22,.50],[-.02,.34,.84],[.16,.43,1.0],[.36,.52,.92],[.54,.64,.68]],ELKB=[[0,0,0],[-.09,.07,.27],[-.23,.17,.60],[-.38,.31,.85],[-.50,.48,.97],[-.61,.64,1.0],[-.78,.75,.97],[-.98,.82,.90]];
+const DEERB=[[0,0,0],[-.08,.09,.20],[-.11,.22,.50],[-.02,.34,.84],[.16,.43,1.0],[.36,.52,.92],[.54,.64,.68]],ELKB=[[0,0,0],[-.10,.05,.30],[-.26,.11,.66],[-.43,.20,.90],[-.55,.35,1.0],[-.64,.52,.99],[-.76,.66,.93],[-.93,.74,.85]];
 const beamPath=(L,sp,sg,B=DEERB)=>{const k=L*IN,h=sp*IN*.5-.02,pt=B.map(([x,y,z],i)=>new V3(x*k*1.02,y*k*1.02,sg*(i?.012+z*h:0)));let c=new THREE.CatmullRomCurve3(pt,false,'centripetal');const f=k/c.getLength();pt.forEach(p=>{p.x*=f;p.y*=f});c=new THREE.CatmullRomCurve3(pt,false,'centripetal');return c};
 function tube(curve,rad,segs,rn,out,tone,seed,horn=[[.16,.075,.032],[.76,.62,.45]]){const fr=curve.computeFrenetFrames(segs),b=out.p.length/3,R=rnd(seed),ph=R()*6;
  for(let i=0;i<=segs;i++){const t=i/segs,c=curve.getPointAt(t),r0=rad(t);for(let j=0;j<rn;j++){const a=j/rn*6.28318,gro=1+.07*Math.sin(a*5+ph+t*3)*(1-t)+.05*(R()-.5),r=r0*gro,n=fr.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(fr.binormals[i],Math.sin(a));out.p.push(c.x+n.x*r,c.y+n.y*r,c.z+n.z*r);out.n.push(n.x,n.y,n.z);
@@ -106,15 +106,15 @@ function tube(curve,rad,segs,rn,out,tone,seed,horn=[[.16,.075,.032],[.76,.62,.45
  for(let i=0;i<segs;i++)for(let j=0;j<rn;j++){const a=b+i*rn+j,k=b+i*rn+(j+1)%rn;out.i.push(a,k,a+rn,k,k+rn,a+rn)}}
 let mAnt;
 export function antlerMesh(s){
- const o={p:[],n:[],c:[],i:[]},elk=s.sp==='elk';let sd=3,split=0;const HC=elk?[[.125,.072,.040],[.74,.63,.49]]:undefined; // elk antlers weather to a grayer brown
+ const o={p:[],n:[],c:[],i:[]},elk=s.sp==='elk';let sd=3,split=0;const HC=elk?[[.20,.130,.080],[.80,.70,.56]]:undefined; // elk antlers weather to a grayer brown
  for(const[side,sg]of[['l',-1],['r',1]]){const A=s[side],c=beamPath(A.beam,s.spread,sg,elk?ELKB:DEERB),r1=A.c[0]*IN/6.283,r4=A.c[3]*IN/6.283;
   const rB=t=>t<.03?r1*(1.5-t*14):lerp(r1,r4*.86,ss(0,.5,t))*(1-ss(...(elk?[.62,1.05]:[.45,1.02]),t)*.88);tube(c,rB,44,10,o,t=>elk?.03+.7*t**7+.07*t:.10+.75*t*t+.2*t,sd++,HC);
   const n=A.t.length,at=[.085,...[.32,.52,.69,.82,.91].slice(0,n-1)];
   if(elk){ // brow and bez reach out over the face and hook up, the trez forward, the dagger tall, the last ones off the back
    // each point leaves the beam one way (D) and ends up heading another (F): thick for half its length, then drawn to a tip
-   const D=[[1,-.05,.34],[1,.12,.48],[.62,.75,.34],[.30,1,-.02],[.16,1,-.06],[-.05,1,-.1]],F=[[.30,1,.02],[.28,1,.06],[.02,1,-.02],[-.04,1,-.16],[-.06,1,-.16],[-.1,1,-.1]],E=[.022,.095,.34,.60,.77,.88];
-   A.t.forEach((len,i)=>{const t=E[i]??.93,b=c.getPointAt(t),L=len*IN,v=q=>new V3(q[0],q[1],q[2]*sg).normalize(),d=v(D[i]||D[5]),f=v(F[i]||F[5]),m=b.clone().addScaledVector(d,L*.55),e=m.clone().addScaledVector(f,L*.55),tr=Math.min(rB(Math.max(t,.03))*.92,.010+L*.040);
-    tube(new THREE.QuadraticBezierCurve3(b,m,e),u=>tr*(1-.9*u**1.8)*(.15+.85*ss(-.03,.10,u))*(u>.97?.5:1),16,8,o,u=>.05+.95*u**2.6,sd++,HC)})}
+   const D=[[1,-.05,.34],[1,.12,.48],[.75,.60,.45],[.22,1,.10],[.10,1,-.02],[-.05,1,-.1]],F=[[.30,1,.02],[.28,1,.06],[-.10,1,.02],[-.38,1,-.20],[-.45,1,-.22],[-.5,1,-.1]],E=[.022,.095,.34,.60,.77,.88];
+   A.t.forEach((len,i)=>{const t=E[i]??.93,b=c.getPointAt(t),L=len*IN,v=q=>new V3(q[0],q[1],q[2]*sg).normalize(),d=v(D[i]||D[5]),f=v(F[i]||F[5]),m=b.clone().addScaledVector(d,L*.55),e=m.clone().addScaledVector(f,L*.55),tr=Math.min(rB(Math.max(t,.03))*.97,.011+L*.044);
+    tube(new THREE.QuadraticBezierCurve3(b,m,e),u=>tr*(1-.9*u**1.8)*(1+.12*(1-ss(.05,.2,u)))*(u>.97?.5:1),16,8,o,u=>.05+.95*u**2.6,sd++,HC)})}
   else A.t.forEach((len,i)=>{const t=at[i],b=c.getPointAt(t),L=len*IN,d=i?new V3(.10+.06*i,1,sg*(.10-.10*i)):new V3(.42,1,-sg*.10);d.normalize();const q=c.getTangentAt(t),e=b.clone().addScaledVector(d,L*.98),m=b.clone().addScaledVector(d,L*.45).add(new V3(i?-.10*L:.07*L,0,sg*.05*L));
    const tr=Math.min(lerp(r1,r4,t)*.66,.005+L*.045);tube(new THREE.CatmullRomCurve3([b,m,e]),u=>tr*(1.06-u*.92+.38*(1-ss(0,.13,u)))*(u>.97?.4:1),12,8,o,u=>.18+.95*u+.1*t,sd++)});
   for(const a of s.ab)if(a.side===side){const b=c.getPointAt(a.at),L=a.len*IN,d=new V3(-.2,a.dir,sg*.55).normalize();tube(new THREE.CatmullRomCurve3([b,b.clone().addScaledVector(d,L*.5),b.clone().addScaledVector(d,L).add(new V3(.12*L,.1*L,0))]),u=>.0075*(1.1-u*.95),8,7,o,u=>.2+.8*u,sd++)}if(sg<0)split=o.p.length/3}
@@ -126,10 +126,10 @@ export function antlerMesh(s){
 const ORG_ELK=[
  ['heart','chest',[.185,.545,0],[.080,.072,.056]],['lungL','chest',[.10,.700,-.054],[.180,.165,.068]],['lungR','chest',[.10,.700,.054],[.180,.165,.068]],['liver','spine',[-.09,.655,0],[.060,.15,.105]],['paunch','spine',[-.28,.640,0],[.17,.185,.130]],
  ['spine','spine',[-.50,.930,0],[.24,.945,0],.028],['neckbone','neck1',[.26,.875,0],[.49,.955,0],.030],['neckbone','neck2',[.49,.955,0],[.72,1.13,0],.028],['brain','head',[.755,1.205,0],[.058,.044,.042]],
- ['shoulder','fAL',[.31,.79,-.115],[.20,.60,-.115],.040],['shoulder','fAR',[.31,.79,.115],[.20,.60,.115],.040],['leg','fBL',[.2,.6,-.095],[.24,.33,-.09],.044],['leg','fBR',[.2,.6,.095],[.24,.33,.09],.044],['leg','fCL',[.24,.33,-.09],[.26,.05,-.09],.022],['leg','fCR',[.24,.33,.09],[.26,.05,.09],.022],
- ['leg','rBL',[-.43,.6,-.1],[-.64,.4,-.09],.062],['leg','rBR',[-.43,.6,.1],[-.64,.4,.09],.062],['leg','rCL',[-.64,.4,-.09],[-.65,.07,-.08],.024],['leg','rCR',[-.64,.4,.09],[-.65,.07,.08],.024],
+ ['shoulder','fAL',[.31,.78,-.115],[.185,.56,-.115],.040],['shoulder','fAR',[.31,.78,.115],[.185,.56,.115],.040],['leg','fBL',[.185,.54,-.095],[.235,.285,-.09],.044],['leg','fBR',[.185,.54,.095],[.235,.285,.09],.044],['leg','fCL',[.235,.285,-.09],[.26,.05,-.09],.024],['leg','fCR',[.235,.285,.09],[.26,.05,.09],.024],
+ ['leg','rBL',[-.43,.56,-.1],[-.645,.305,-.09],.058],['leg','rBR',[-.43,.56,.1],[-.645,.305,.09],.058],['leg','rCL',[-.645,.305,-.09],[-.65,.07,-.08],.026],['leg','rCR',[-.645,.305,.09],[-.65,.07,.08],.026],
  ['ham','hips',[-.52,.73,0],[.19,.24,.165]],['jaw','head',[.70,1.15,0],[1.03,1.08,0],.068],['neck','neck1',[.28,.78,0],[.49,.90,0],.125],['neck','neck2',[.49,.90,0],[.71,1.06,0],.105],
- ['body','chest',[.10,.695,0],[.28,.300,.172]],['body','spine',[-.22,.700,0],[.31,.285,.170]]];
+ ['body','chest',[.10,.715,0],[.28,.288,.172]],['body','spine',[-.22,.720,0],[.31,.278,.170]]];
 export const ORG=[
  ['heart','chest',[.185,.65,0],[.075,.062,.05]],['lungL','chest',[.10,.755,-.046],[.175,.115,.058]],['lungR','chest',[.10,.755,.046],[.175,.115,.058]],['liver','spine',[-.09,.72,0],[.055,.11,.088]],['paunch','spine',[-.28,.72,0],[.16,.13,.110]],
  ['spine','spine',[-.50,.915,0],[.24,.905,0],.026],['neckbone','neck1',[.26,.885,0],[.46,.975,0],.028],['neckbone','neck2',[.46,.975,0],[.60,1.10,0],.026],['brain','head',[.645,1.145,0],[.05,.038,.036]],
@@ -163,7 +163,7 @@ export class Deer{
  get vital(){return this.at(this.S.vital,'chest')}
  // two-bone reach in the body plane; foot target is in rest-pose coordinates of the body
  leg(front,s,tx,ty,curl,cp,px,py){
-  const f=front?'f':'r',A=this.B[f+'A'+s],Bn=this.B[f+'B'+s],C=this.B[f+'C'+s],D=this.B[f+'D'+s],J=front?{a:[.31,.79],b:[.20,.60],c:[.24,.33],d:[.26,.08]}:{a:[-.52,.81],b:[-.43,.60],c:[-.64,.40],d:[-.65,.07]};
+  const f=front?'f':'r',A=this.B[f+'A'+s],Bn=this.B[f+'B'+s],C=this.B[f+'C'+s],D=this.B[f+'D'+s],J=this.S.joints[f];
   // joint a in the moved body frame
   const c=Math.cos(cp),n=Math.sin(cp);const dx=tx-px,dy=ty-py,lx=dx*c+dy*n,ly=-dx*n+dy*c; // target in body frame relative to body pivot
   const T=[lx+(front?0:-.5),ly+(front?.86:.88)],off=T[0]-J.d[0],up=T[1]-J.d[1];
@@ -183,7 +183,7 @@ export class Deer{
   // body heave
   // timing follows Muybridge's 1887 plates of a running Virginia deer: hind pair, long reach, fore pair with the rump high, then gathered in the air
   let y=0,pit=0;const cy_=(k,o)=>Math.cos((bph-o)*6.2832*k),trot=tw/sm*mv;y+=air*bd*(.022+.012*cy_(1,.34)+.030*cy_(2,.36));pit+=air*bd*(.13*cy_(1,.18)-.045);y-=air*pit*.42;
-  y+=mv*(1-air-trot)*(Math.abs(Math.sin(ph*6.2832))*.012-.020)-trot*(.022*Math.cos((ph-.21)*12.566)+.020);y-=.045*this.graze+.02*this.hunch+bed*K.bed[0];pit-=.075*this.graze;pit+=this.hunch*-.06;
+  y+=mv*(1-air-trot)*(Math.abs(Math.sin(ph*6.2832))*.012-.020)-trot*(.022*Math.cos((ph-.21)*12.566)+.020);y-=K.sink[0]*this.graze+.02*this.hunch+bed*K.bed[0];pit-=K.sink[1]*this.graze;pit+=this.hunch*-.06;
   y-=.16*Math.sin(clamp(D*1.6)*3.14)*(D<.62?1:0);pit-=.35*Math.sin(clamp(D*1.5)*3.14);
   const kick=this.kick>0?(this.kick-=dt,Math.sin(clamp(this.kick/.45)*3.14)):0;pit-=kick*.28;y+=kick*.05;
   const br=Math.sin(t*(1.4+v))*.0035;
@@ -208,7 +208,7 @@ export class Deer{
    const A=B[(f?'fA':'rA')+s];A.rotation.x=D>.3?(s==='L'?1:-1)*-.10*ss(.4,1,D):bed*K.bed[f?7:8]*(s==='L'?-1:1)}
   // neck and head: absolute angles from the rest carriage
   const gz=this.graze,bz=this.browse,wa=1-ss(.5,1,this.alert),bob=ww/sm*mv*Math.sin(ph*12.566)*.035;
-  let n1=lerp(.12-.20*mv*wa*ww,.38,this.alert),n2=lerp(.07-.22*mv*wa*ww,.25,this.alert),hd=lerp(-.18+.18*mv*wa*ww,-.57,this.alert)+this.lookP;
+  let n1=lerp(.12-.20*mv*wa*ww,K.alert[0],this.alert),n2=lerp(.07-.22*mv*wa*ww,K.alert[1],this.alert),hd=lerp(-.18+.18*mv*wa*ww,K.alert[2],this.alert)+this.lookP;
   n1+=bob;hd-=bob*.8;n1=lerp(n1+tw*.06/sm,.16,air);n2=lerp(n2,.10,air);hd=lerp(hd,-.20,air);const nib=gz*Math.sin(t*3.1)*.04;
   n1=lerp(n1,K.graze[0],gz);n2=lerp(n2,K.graze[1],gz);hd=lerp(hd,K.graze[2]+nib,gz);n1=lerp(n1,K.browse[0],bz);n2=lerp(n2,K.browse[1],bz);hd=lerp(hd,K.browse[2],bz);
   if(this.bugle){const q=this.bugle,u=q*q*(3-2*q);n1=lerp(n1,K.bugle[0],u);n2=lerp(n2,K.bugle[1],u);hd=lerp(hd,K.bugle[2]+.03*Math.sin(t*11)*u,u)} // nose up, rack laid back along the spine

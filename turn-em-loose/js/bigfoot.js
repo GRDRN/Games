@@ -1,6 +1,6 @@
 // Bigfoot: one sculpted body under a coat of long hair cards. He walks with his knees bent and never bobs, and he looks back once.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp} from './block.js?v=8';
+import {rnd,ss,lerp,clamp} from './block.js?v=9';
 let geo,hair,tuft,rig,W;const V3=THREE.Vector3,W2=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export async function loadBigfoot(world){if(geo)return;W=world;rig=await fetch('assets/bigfoot.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m),P=take(Float32Array,n*3),N=take(Int8Array,n*4),si=take(Uint8Array,n*4),sw=take(Uint8Array,n*4),A=take(Uint8Array,n*4),I=take(Uint32Array,rig.t*3),g=new THREE.BufferGeometry();
@@ -40,7 +40,7 @@ export class Bigfoot{
  pose(dt){const B=this.B,t=this.t+=dt,v=this.v;this.run+=(ss(3.6,6,v)-this.run)*Math.min(1,dt*4);const r=this.run,mv=ss(.03,.5,v),L=lerp(1.25+.32*clamp(v/2,0,1.6),4.3,r),du=lerp(.60,.36,r);if(v>.03)this.ph+=dt*v/L;const ph=this.ph,fr=x=>x-Math.floor(x),S=du*L*mv,sw=Math.sin(ph*6.2832),br=Math.sin(t*1.5)*.006;
   // hips ride low and level when he walks, and rise between strides when he runs
   const low=lerp(.012,.075,mv)+this.crouch*.42+r*.02,y=-low+r*mv*.045*Math.cos((ph-.18)*12.566),lean=lerp(.03,.13,mv)+r*.16+this.crouch*.55,twist=.13*sw*mv*(1+r*.4);
-  B.hips.position.set(HIP[0],1.10+y,0);B.hips.rotation.set(0,-twist*.7,-lean*.35);B.spine.rotation.set(0,twist*.8,-lean*.35-br);B.chest.rotation.set(0,twist*.9+this.look*.42,-lean*.30+br);B.head.rotation.set(0,this.look*.58,lean*.8+this.lookP);
+  B.hips.position.set(HIP[0],1.10+y,0);B.hips.rotation.set(0,-twist*.7,-lean*.35);B.spine.rotation.set(0,twist*.8,-lean*.35-br);B.chest.rotation.set(0,twist*.9-this.look*.42,-lean*.30+br);B.head.rotation.set(0,-this.look*.58,lean*.8+this.lookP);
   const hp=-lean*.35,ca=Math.cos(hp),sa=Math.sin(hp);
   for(const[s,o]of[['L',0],['R',.5]]){const p=fr(ph+o);let fx,fy=0,tilt=0;if(p<du){fx=S*(.5-p/du);const l=ss(.62,1,p/du);fy=l*.09*mv;tilt=-l*.75*mv}else{const q=(p-du)/(1-du),e=q*q*(3-2*q);fx=S*(e-.5);fy=(Math.sin(q**.8*3.1416)*lerp(.16,.36,r)+.09*(1-q)**2)*mv;tilt=(-.75*(1-ss(0,.7,q))+.22*ss(.6,1,q))*mv}
    if(mv<1)fx=lerp(s==='L'?.09:-.09,fx,mv);const X=HIP[0]+.02*sa,Y=1.10+y-.02,tx=fx-.03-X+r*.05,ty=AN+fy-Y,d=clamp(Math.hypot(tx,ty),.2,(TH+SH)*.998),a=Math.atan2(ty,tx),k=Math.acos(clamp((TH*TH+d*d-SH*SH)/(2*TH*d),-1,1)),a1=a+k,kx=Math.cos(a1)*TH,ky=Math.sin(a1)*TH,a2=Math.atan2(Math.sin(a)*d-ky,Math.cos(a)*d-kx),r1=W2(a1-Math.atan2(-.50,.05))-hp,r2=W2(a2-Math.atan2(-.46,-.08));
