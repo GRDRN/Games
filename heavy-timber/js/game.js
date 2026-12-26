@@ -1,12 +1,12 @@
 // Heavy Timber: the hunter's side. Camp, stand, rifle, bullet, trail and tape measure.
-import {buildRifle as makeRifle} from './rifle.js?v=6';
+import {buildRifle as makeRifle} from './rifle.js?v=7';
 import * as THREE from '../lib/three.min.js?v=2';
-import {land,wet,ashore} from './river.js?v=6';
-import {World,TRUNK,cover,height,rnd,creekX} from './world.js?v=6';
-import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=6';
-import {Hunt,buckRecord,newHerd,ageHerd,addElk,LEGEND,ELEGEND,scentAt,scentLevel} from './ai.js?v=6';
-import {Sound} from './audio.js?v=6';
-import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths} from './data.js?v=6';
+import {land,wet,ashore} from './river.js?v=7';
+import {World,TRUNK,cover,height,rnd,creekX} from './world.js?v=7';
+import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=7';
+import {Hunt,buckRecord,newHerd,ageHerd,addElk,LEGEND,ELEGEND,scentAt,scentLevel} from './ai.js?v=7';
+import {Sound} from './audio.js?v=7';
+import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths} from './data.js?v=7';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,R2D=57.29578,MOA=1/3437.75,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2400,grass:3400,far:360,grassFar:260,taps:12,msaa:4,dpr:1.35,hair:12000}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:330,taps:20,msaa:4,dpr:1.5,hair:26000};
@@ -92,7 +92,7 @@ function recover(d){
  if(r.good===3&&r.shots===1){lines.push(['One clean shot',pay*.2]);}if(r.dist>250)lines.push([`${Math.round(r.dist)}-yard shot`,Math.min(300,pay*.15)]);if(g.bonus)lines.push(['Muzzleloader',pay*(g.bonus-1)]);if(!legal)lines.length=0,lines.push(['Over your limit. Warden’s fine',-150]);const sum=lines.reduce((a,l)=>a+l[1],0);sv.money=Math.max(0,sv.money+sum);
  if(buck){if(leg)sv.herd[elk?'elkAlive':'legendAlive']=false;else if(elk)sv.herd.elk=sv.herd.elk.filter(b=>b.id!==rec.id);else sv.herd.bucks=sv.herd.bucks.filter(b=>b.id!==rec.id)}
  // hero picture
- const[cx,cz]=ashore(...level(d.x,d.z)),low=Math.min(...[[.5,0],[-.5,0],[0,.5],[0,-.5],[0,0]].map(([a,b])=>height(cx+a,cz+b)));mode='card';d.dispose();for(const o of H.deer)o.root.visible=false;const hero=new Deer(rec);Object.assign(hero,{x:cx,z:cz,y:elk?(low+height(cx,cz))/2:low,h:0,bed:1,lookY:0,dead:0});hero.wounds[0].set(0,0,0,0);const sy=W.sunYaw;hero.h=sy+2.25;for(let i=0;i<3;i++)hero.pose(.02);W.scene.add(hero.root);hero.fur(Q.hair);
+ const[cx,cz]=ashore(...level(d.x,d.z)),low=Math.min(...[[.5,0],[-.5,0],[0,.5],[0,-.5],[0,0]].map(([a,b])=>height(cx+a,cz+b)));mode='card';d.dispose();for(const o of H.deer)o.root.visible=false;const hero=new Deer(rec);Object.assign(hero,{x:cx,z:cz,y:(low+height(cx,cz))/2,h:0,bed:1,lookY:0,dead:0});hero.wounds[0].set(0,0,0,0);const sy=W.sunYaw;hero.h=sy+2.25;for(let i=0;i<3;i++)hero.pose(.02);W.scene.add(hero.root);hero.fur(Q.hair);
  W.setFocus(cx,cz+.01,(hero.h+Math.PI+.75)*R2D,60,()=>true&&false);const va=hero.h+.62,vd=(elk&&buck?leg?3.9:3.3:3.3)*hero.scale,px=cx+Math.sin(va)*vd,pz=cz-Math.cos(va)*vd;W.bare=[cx+(px-cx)*.3,cz+(pz-cz)*.3,4]; // no tall grass over a trophy's legs
  W.setFocus(px,pz,(va+Math.PI)*R2D,60,(t,dd)=>dd<16);W.bare=null;cam.position.set(px,Math.max(height(px,pz),height(cx,cz))+(buck?.95:.75)*hero.scale,pz);cam.fov=innerWidth<innerHeight?54:38;cam.updateProjectionMatrix();rifle.visible=false;mir.visible=false;
  const c=hero.at([.18,buck?elk?1.26:1.10:.98,0],'chest');cam.lookAt(c);W.shadowAt.set(1e9,0,0);W.shadowFocus(new V3(cx,height(cx,cz),cz),5);W.mFinal.uniforms.scope.value=0;W.mFinal.uniforms.coc.value=1.8;W.mFinal.uniforms.focus.value=vd;const hf=cam.fov;cam.fov=buck?33:31;const ex=W.expo;if(elk)W.expo*=1.3;const img=W.snap(640,400);W.expo=ex;cam.fov=hf;cam.updateProjectionMatrix();const small=(()=>{const i=new Image();i.src=img;return img})();

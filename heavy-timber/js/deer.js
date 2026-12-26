@@ -1,13 +1,13 @@
 // Whitetail deer and elk: skinned body, fur, antlers grown and scored the Boone and Crockett way, gaits and anatomy.
 // Both share one skeleton layout. A record with sp:'elk' makes an elk; load it once with loadElk.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,mesh} from './world.js?v=6';
+import {rnd,mesh} from './world.js?v=7';
 const V3=THREE.Vector3,IN=.0254,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t;
 
 let W,shellTex;
 // what differs between the two. neck: line the neck swells about, hd: where the head starts, ant: antler seat on the head bone, graze/browse/bugle: neck1, neck2 and head angles
 const SP={
- deer:{sink:[.045,.075],joints:{f:{a:[.31,.79],b:[.20,.60],c:[.24,.33],d:[.26,.08]},r:{a:[-.52,.81],b:[-.43,.60],c:[-.64,.40],d:[-.65,.07]}},alert:[.38,.25,-.57],geos:{},hair:{},hs:[1.16,1.08],len:1,neck:[.28,.34,.80,1.06,.60,.72],hd:.60,ant:[.028,.100,.036],graze:[-1.10,-.38,.42],browse:[-.52,-.30,.30],bugle:[.1,.1,.7],bed:[.50,.30,.055,.9,-.30,.05,.2,0,0],bound:1,flag:1,vital:[.12,.70,0],
+ deer:{sink:[.045,.075],joints:{f:{a:[.31,.79],b:[.20,.60],c:[.24,.33],d:[.26,.08]},r:{a:[-.52,.81],b:[-.43,.60],c:[-.64,.40],d:[-.65,.07]}},alert:[.38,.25,-.57],geos:{},hair:{},hs:[1.16,1.08],len:1,neck:[.28,.34,.80,1.06,.60,.72],hd:.60,ant:[.028,.100,.036],graze:[-1.10,-.38,.42],browse:[-.52,-.30,.30],bugle:[.1,.1,.7],bed:[.53,.60,.05,.3,.18,.09,0,-.2,-.5],bound:1,flag:1,vital:[.12,.70,0],
   kinds:{fawn:[.80,.94,1],doe:[.80,.97,1],young:[.92,.96,0],mature:[1.04,1.0,0],heavy:[1.13,1.03,0]}},
  elk:{sink:[.012,.045],joints:{f:{a:[.31,.79],b:[.185,.515],c:[.235,.285],d:[.26,.08]},r:{a:[-.52,.81],b:[-.41,.560],c:[-.655,.305],d:[-.65,.07]}},alert:[.23,.17,-.36],geos:{},hair:{},hs:[1.02,.97],len:1.0,nw:.48,neck:[.28,.44,.77,1.12,.72,.84],hd:.80,ant:[.040,.112,.046],graze:[-1.24,-.52,.60],browse:[-.55,-.34,.42],bugle:[.12,.02,.78],bed:[.46,.64,.05,0,.06,.05,0,-.2,-.45],bound:.62,flag:0,vital:[.13,.64,0],
   kinds:{fawn:[.62,.88,0],doe:[.72,.95,0],young:[.84,.95,0],mature:[1.07,1.02,0],heavy:[1.14,1.05,0]}}};

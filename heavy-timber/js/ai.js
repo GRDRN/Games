@@ -1,8 +1,8 @@
 // The herd and the hunt: who shows up, what they smell, hear and see, and what a bullet does.
-import {floats,land,toRiver} from './river.js?v=6';
-import {Deer,growAntlers,score} from './deer.js?v=6';
-import {rnd,cover,height} from './world.js?v=6';
-import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=6';
+import {floats,land,toRiver} from './river.js?v=7';
+import {Deer,growAntlers,score} from './deer.js?v=7';
+import {rnd,cover,height} from './world.js?v=7';
+import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=7';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),pick=(a,R)=>a[Math.min(a.length-1,R()*a.length|0)];
 const COL=['Split Brow','Longshanks','Crab Claw','Old Tines','The Drifter','Patches','High Rack','Kicker','Two-Step','Ridge Runner','Chocolate','Broadside','Slipper','Hook','Wide Load','Sticker','Tall Boy','Ghost Eight','The Deacon','Ladder'];
 
