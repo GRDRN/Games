@@ -1,16 +1,16 @@
 // Turn 'Em Loose: the hunter's side. Clubhouse, tailgate, stand, shotgun, truck, and calling the dogs home.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,clamp,lerp,ss,LINE,GAS,BREAK,RAIL,creekX,roadZ,cover,height,STANDS,standOf,COVERS} from './block.js?v=6';
-import {World,WX,TRUNK} from './world.js?v=6';
-import {loadDeer,loadElk,Deer,score} from './deer.js?v=6';
-import {loadHound,Hound} from './hound.js?v=6';
-import {loadProps,put} from './props.js?v=6';
-import {Country,BRIDGE,onBridge} from './country.js?v=6';
-import {Truck} from './truck.js?v=6';
-import {buildRifle} from './rifle.js?v=6';
-import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=6';
-import {Sound} from './audio.js?v=6';
-import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=6';
+import {rnd,clamp,lerp,ss,LINE,GAS,BREAK,RAIL,creekX,roadZ,cover,height,STANDS,standOf,COVERS} from './block.js?v=7';
+import {World,WX,TRUNK} from './world.js?v=7';
+import {loadDeer,loadElk,Deer,score} from './deer.js?v=7';
+import {loadHound,Hound} from './hound.js?v=7';
+import {loadProps,put} from './props.js?v=7';
+import {Country,BRIDGE,onBridge} from './country.js?v=7';
+import {Truck} from './truck.js?v=7';
+import {buildRifle} from './rifle.js?v=7';
+import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=7';
+import {Sound} from './audio.js?v=7';
+import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=7';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,R2D=57.29578,YD=.9144,usd=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US'),pick=a=>a[Math.random()*a.length|0],on=(e,v)=>e.classList.toggle('on',v);
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2200,grass:3400,far:360,grassFar:170,taps:0,msaa:4,dpr:1.35,hair:9000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:200,taps:16,msaa:4,dpr:1.5,hair:22000,brush:.17,brushFar:125};
@@ -251,7 +251,8 @@ function finish(why){if(!H||H.fin)return;H.fin=1;X.clearRect(0,0,innerWidth,inne
  $('card').onclick=e=>{if(e.target.closest('[data-k]')){shut();wipe();toCamp()}}}
 // the picture on the tailgate end: the deer, and the two dogs that did the work
 function recover(){const d=H.mine,rec=d.rec,buck=rec.sex==='buck',leg=!!rec.legend,sc=d.sc;H.got=d;mode='card';X.clearRect(0,0,innerWidth,innerHeight);clearField();$('walk').style.display='none';const legal=buck||either();
- for(const v of[...H.deer,...H.dogs])v.root.visible=false;rifle.visible=false;const elk=isElk(rec),hero=new Deer(rec),cx=d.x,cz=d.z,low=Math.min(...[[.5,0],[-.5,0],[0,.5],[0,-.5],[0,0]].map(([a,b])=>height(cx+a,cz+b)));W.lowSun=0;Object.assign(hero,{x:cx,z:cz,y:low-(elk?.3:.13),bed:1,lookY:0});hero.h=W.sunYaw+2.25;for(let i=0;i<3;i++)hero.pose(.02);W.scene.add(hero.root);hero.fur(Q.hair);
+ for(const v of[...H.deer,...H.dogs])v.root.visible=false;rifle.visible=false;const elk=isElk(rec),hero=new Deer(rec),cx=d.x,cz=d.z,low=Math.min(...[[.5,0],[-.5,0],[0,.5],[0,-.5],[0,0]].map(([a,b])=>height(cx+a,cz+b)));W.lowSun=0;Object.assign(hero,{x:cx,z:cz,y:low+(elk?.04:-.07),bed:1,lookY:0});hero.h=W.sunYaw-1.1;if(elk)hero.S={...hero.S,bed:[.50,.86,.06,0,0,.05,.1,-.25,-.8]}; // sun on his face, and an elk's legs out in front where you can see them
+ for(let i=0;i<3;i++)hero.pose(.02);W.scene.add(hero.root);hero.fur(Q.hair);
  const va=hero.h+.62,vd=3.7*hero.scale,px=cx+Math.sin(va)*vd,pz=cz-Math.cos(va)*vd;W.setWeather(H.m.wx,2.1);W.setFocus(px,pz,(va+Math.PI)*R2D,60,(t,q)=>q<13);
  const two=H.dogs.slice(0,2).map((v,i)=>{const h=new Hound(v.d),s=i?1.15:-1.25,a=va+Math.PI/2;h.x=cx+Math.sin(a)*s-Math.sin(va)*.25;h.z=cz-Math.cos(a)*s+Math.cos(va)*.25;h.y=height(h.x,h.z);h.h=va+(i?-.5:.5);h.sit=1;h.wag=0;for(let k=0;k<30;k++)h.pose(.04);W.scene.add(h.root);return h});
  cam.up.set(0,1,0);cam.position.set(px,Math.max(height(px,pz),low)+(buck?1.0:.85),pz);cam.fov=buck?elk?29:27:25;cam.lookAt(hero.at([.10,buck?1.08:.98,0],'chest'));cam.updateProjectionMatrix();W.shadowAt.set(1e9,0,0);W.shadowFocus(new V3(cx,low,cz),5);const F=W.mFinal.uniforms;F.flash.value=0;F.coc.value=0;const img=W.snap(720,450);hero.dispose();two.forEach(h=>h.dispose());
