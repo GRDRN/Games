@@ -1,9 +1,9 @@
 // Heavy Timber 2D. A side-on hunt in detailed pixel art with moving light, water reflections and weighty hits.
-import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=9';
-import {Sound} from './sound.js?v=9';
-import {solve} from './ballistics.js?v=9';
-import * as C from './camp.js?v=9';
-import * as F from './shotcam.js?v=9';
+import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=10';
+import {Sound} from './sound.js?v=10';
+import {solve} from './ballistics.js?v=10';
+import * as C from './camp.js?v=10';
+import * as F from './shotcam.js?v=10';
 const $=i=>document.getElementById(i),cv=$('c'),hv=$('h'),X=cv.getContext('2d',{alpha:false}),S=new Sound(),R=Math.random,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ease=x=>x*x*(3-2*x),KEY='heavy-timber-16';
 const H=224,ZOOM=9,ZERO=250,SPAN=1100; // every layer is painted twice: for the open view, and with finer detail for the scope
 // A stand is its painted layers [how fast each slides, where it hangs], which of them go behind each lane, and where deer walk:
@@ -33,7 +33,7 @@ let W=398,k=4,img={},info={},mode='load',t=0,cam=0,aim={x:199,y:120},scope=0,sco
  real=0,stop=0,slow=0,punch=0,white=0,muzzle=0,hits=[],pop=null,intro=null;
 const slot=()=>KEY+(site==='river'?'':'-'+site),readBest=()=>{try{best=+localStorage.getItem(slot())||0}catch{best=0}};readBest();
 
-const load=n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(img[n]=i);i.onerror=()=>no(Error("missing "+n));i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?7:6}`});
+const load=n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(img[n]=i);i.onerror=()=>no(Error("missing "+n));i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:6}`});
 const BIG=!matchMedia('(pointer:coarse)').matches; // computers also get the finest sheets for the nearest deer
 const sheets=q=>[...Object.keys(q.layers),...q.more].flatMap(n=>n===q.fore?[n]:[n,n+'z']);
 // change stands on the title screen, fetching its paintings the first time
@@ -42,11 +42,11 @@ async function boot(){const L=['logo','bullet','g243s','g270s','g300s'];L.push('
  await Promise.all([...L.map(n=>load(n).then(()=>{d++;if(mode==='load')loading(d/L.length)})),...DEER.map(meta),rifle()]);lens();title();herds()}
 // elk arrive after the title is up, so the first screen is no slower for them. None walk out until their pictures are in
 let elkIn=false;async function herds(){try{await Promise.all(ELK.flatMap(n=>[meta(n),...[16,26,38,48,76].map(z=>load(n+z))]));elkIn=true}catch{}}
-const meta=async n=>info[n]=await(await fetch(`assets/${n}.json?v=${/^(cow|bull(?!et)|royal)/.test(n)?7:6}`)).json();
+const meta=async n=>info[n]=await(await fetch(`assets/${n}.json?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:6}`)).json();
 // the rifle in hand; its sheet arrives when it is first carried
 let held='g270';async function rifle(){const id=C.S.gun;if(!img[id])await Promise.all([meta(id),load(id)]);held=id}
 // close-up sheets are large, so they load as an animal arrives and only two kinds stay in memory
-const fine=k=>KIND[k].elk?[110,160]:BIG?[190,300]:[190],near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of fine(kind)){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?7:6}`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
+const fine=k=>KIND[k].elk?[110,160]:BIG?[190,300]:[190],near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of fine(kind)){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:6}`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
  while(near.length>2){const o=near.findIndex(q=>!deer.some(d=>d.kind===q));if(o<0||o===near.length-1)break;const[q]=near.splice(o,1);for(const z of fine(q))delete img[q+z]}}
 // on a slow device the picture first drops to one screen pixel per art pixel, then loses the glow and sun shafts
 let easy=0,pace=16,calm=0;
