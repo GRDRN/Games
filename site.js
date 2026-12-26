@@ -7,7 +7,7 @@
     tabs.forEach(a => { a.classList.toggle('on', a === tab); a === tab ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
     let n = 0;
     games.forEach(g => { g.hidden = !!genre && g.dataset.genre !== genre; if (!g.hidden) n++; });
-    $('#count').textContent = `${n} ${genre ? tab.textContent + ' ' : ''}${n === 1 ? 'game' : 'games'}`;
+    $('#count').textContent = `${n} ${genre ? (tab.dataset.n || tab.textContent) + ' ' : ''}${n === 1 ? 'game' : 'games'}`;
     const nav = tab.parentNode; nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
   }
   addEventListener('hashchange', () => { filter(); scrollTo(0, 0); });

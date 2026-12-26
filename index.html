@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GRDRN Games</title>
-<meta name="description" content="Fifteen free games to play in your browser, on a phone or a computer: racing, football, basketball, open world, shooting, brawling, hunting, horror, a fantasy RPG and an AI dungeon master.">
+<meta name="description" content="Sixteen free games to play in your browser, on a phone or a computer: racing, football, basketball, open world, shooting, brawling, hunting, horror, a fantasy RPG, a card duel and an AI dungeon master.">
 <meta name="theme-color" content="#05070c">
 <meta property="og:title" content="GRDRN Games">
-<meta property="og:description" content="Fifteen free games to play in your browser, on a phone or a computer: racing, football, basketball, open world, shooting, brawling, hunting, horror, a fantasy RPG and an AI dungeon master.">
+<meta property="og:description" content="Sixteen free games to play in your browser, on a phone or a computer: racing, football, basketball, open world, shooting, brawling, hunting, horror, a fantasy RPG, a card duel and an AI dungeon master.">
 <meta property="og:image" content="https://grdrn.github.io/Games/covers/share.jpg?v=2">
 <meta property="og:url" content="https://grdrn.github.io/Games/">
 <meta name="twitter:card" content="summary_large_image">
@@ -22,7 +22,7 @@
   <a href="/lbrl/"><span class="ic">🏁</span>LBRL <b>Racing</b></a>
   <a href="/Games/" class="on" aria-current="page"><span class="ic">🎮</span><b>Games</b></a>
 </div>
-<div class="topbar"><span id="count" role="status">15 games</span><span class="sep"></span><span>Free to play</span></div>
+<div class="topbar"><span id="count" role="status">16 games</span><span class="sep"></span><span>Free to play</span></div>
 <header>
   <div class="hwrap">
     <a href="#/" class="brand"><img src="icon-180.png" width="180" height="180" alt=""><h1><b>GRDRN</b> <span>Games</span></h1></a>
@@ -34,6 +34,7 @@
       <a href="#/hunting" data-g="hunting">Hunting</a>
       <a href="#/horror" data-g="horror">Horror</a>
       <a href="#/rpg" data-g="rpg">RPG</a>
+      <a href="#/cards" data-g="cards" data-n="Card">Cards</a>
     </nav>
   </div>
 </header>
@@ -188,12 +189,22 @@
     </div>
     <template><p>A gothic horror story with no script and no menu of choices. Say or type anything, and the dungeon master answers out loud. Make a character, roll the dice when it counts, and mind your lamps. For grown-ups. Everyone shares a set number of free turns each day.</p><dl><dt>On a phone</dt><dd>Type, or tap the microphone in Chrome and talk. Play and Replay read the story aloud.</dd><dt>On a keyboard</dt><dd>Type what you do and press Enter.</dd></dl></template>
   </article>
+  <article class="card g" id="maybury" data-genre="cards">
+    <a class="cover" href="maybury/" tabindex="-1" aria-hidden="true"><img src="covers/maybury.webp" width="1280" height="720" alt="" loading="lazy"></a>
+    <div class="bd">
+      <div class="meta"><span class="chip">Cards</span><span class="size">Up to 9 MB</span></div>
+      <h2>Maybury</h2>
+      <p class="blurb">A card duel with no land cards. Any spell can be buried face down to become the land you need, and some climb back out mid-fight. Pick one of five decks or build your own from 81 painted cards, and duel the computer.</p>
+      <div class="act"><a class="play" href="maybury/" aria-label="Play Maybury">Play</a><button class="how" type="button" aria-label="How to play Maybury">How to play</button></div>
+    </div>
+    <template><p>A card duel with no land cards. Any spell can be buried face down to become the land you need, and some climb back out mid-fight. Pick one of five decks or build your own from 81 painted cards, and duel the computer.</p><dl><dt>On a phone</dt><dd>Drag a card up from your hand to cast it or bury it, or tap it to read it and choose. Hold a card for a quick look. Tap your creatures to attack and block.</dd><dt>On a computer</dt><dd>Click or drag cards with the mouse. The buttons under the table pass, undo and end the turn, and Esc closes a card.</dd></dl></template>
+  </article>
 </main>
 <footer>
   <p>Your saves stay in this browser, on this device.</p>
   <div class="fhub">League Hub · <a href="/madden-league/">🏈 GML Football</a> <a href="/lbrl/">🏁 LBRL Racing</a></div>
 </footer>
 <dialog id="sheet" aria-labelledby="sh"><h2 id="sh"></h2><div id="sb"></div><div class="act"><a class="play">Play</a><button class="how" type="button">Close</button></div></dialog>
-<script src="site.js?v=1"></script>
+<script src="site.js?v=2"></script>
 </body>
 </html>
