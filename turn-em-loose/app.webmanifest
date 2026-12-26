@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Turn 'Em Loose",
+  "short_name": "Turn 'Em Loose",
+  "description": "Turn the hounds loose and beat the deer to the crossing.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#12130d",
+  "theme_color": "#12130d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
