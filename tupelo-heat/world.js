@@ -45,25 +45,65 @@ const NN = D.nx.length, NX = new Float32Array(NN), NZ = new Float32Array(NN), NH
 for (let i = 0; i < NN; i++) { NX[i] = WX(D.nx[i]); NZ[i] = WZ(D.ny[i]); NH[i] = D.nh[i] * META.hq; ADJ.push([]); }
 // Streets that have two lanes each way and a centre turn lane, as measured on the aerial photographs (downtown keeps its own width).
 const FIVE = new Set(['North Gloster Street', 'South Gloster Street', 'West Main Street', 'East Main Street', 'Cliff Gookin Boulevard', 'West Barnes Crossing Road', 'South Eason Boulevard', 'West Eason Boulevard', 'McCullough Boulevard']), THREE_ = new Set(['South Thomas Street', 'West Jackson Street', 'North Veterans Boulevard']);   // the second list: one lane each way and the turn lane
+// A thin rod laid past measured values: l = gaps between points, v = values, w = how firmly each point holds, b = stiffness at each point (0 at a corner), L = metres over which wobbles are evened out.
+function rod(l, v, w, b, L) {
+  const n = v.length, A = new Float64Array(n), B = new Float64Array(n), C = new Float64Array(n), r = new Float64Array(n), L4 = L * L * L * L;
+  for (let k = 0; k < n; k++) { const m = ((k ? l[k] : 0) + (k < n - 1 ? l[k + 1] : 0)) / 2 * w[k]; A[k] = m; r[k] = m * v[k]; }
+  for (let k = 1; k < n - 1; k++) { const p = l[k], q = l[k + 1], s = p + q, f = L4 * b[k] * s / 2, a = 2 / (p * s), c = 2 / (q * s), d = -a - c; A[k - 1] += f * a * a; A[k] += f * d * d; A[k + 1] += f * c * c; B[k - 1] += f * a * d; B[k] += f * d * c; C[k - 1] += f * a * c; }
+  for (let k = 0; k < n; k++) { const x = B[k] / A[k], y = C[k] / A[k]; if (k + 1 < n) { A[k + 1] -= x * B[k]; if (k + 2 < n) B[k + 1] -= x * C[k]; r[k + 1] -= x * r[k]; } if (k + 2 < n) { A[k + 2] -= y * C[k]; r[k + 2] -= y * r[k]; } B[k] = x; C[k] = y; }
+  for (let k = n - 1; k >= 0; k--) r[k] = r[k] / A[k] - (k + 1 < n ? B[k] * r[k + 1] : 0) - (k + 2 < n ? C[k] * r[k + 2] : 0);
+  return r;
+}
+const ON = new Int32Array(D.ea.length * 2).fill(-1), WAYS = [];   // per street end (edge * 2, + 1 for its far end): the end it runs on into; and whole streets as lists of ends to enter by
 const EDGES = [], eGrid = new Grid(), rGrid = new Grid();
 {
   let o = 0;
-  // Bends: the map gives streets as a few straight pieces. Streets run on into each other where only two meet, so a curve is passed through the same points.
-  const raw = [], TA = new Float32Array(NN * 2), NC = new Uint8Array(NN);
+  const raw = [];
   for (let i = 0; i < D.ea.length; i++) {
     const a = D.ea[i], b = D.eb[i], n = D.ek[i], p = new Float32Array((n + 2) * 2);
     let x = D.nx[a], z = D.ny[a]; p[0] = NX[a]; p[1] = NZ[a];
     for (let k = 1; k <= n; k++) { x += D.ev[o++]; z += D.ev[o++]; p[k * 2] = WX(x); p[k * 2 + 1] = WZ(z); }
-    p[n * 2 + 2] = NX[b]; p[n * 2 + 3] = NZ[b]; raw.push(p); if (NC[a] < 9) NC[a]++; if (NC[b] < 9) NC[b]++;
+    p[n * 2 + 2] = NX[b]; p[n * 2 + 3] = NZ[b]; raw.push(p);
   }
+  // Which piece carries straight on through each junction. The map cuts a street at every side street, so whole streets are put back together here.
+  const at = Array.from({ length: NN }, () => []), aim = (p, end) => { const m = p.length / 2, g = k => end ? m - 1 - k : k, x0 = p[g(0) * 2], z0 = p[g(0) * 2 + 1]; let dx = 0, dz = 0, l = 0; for (let k = 1; k < m; k++) { dx = p[g(k) * 2] - x0; dz = p[g(k) * 2 + 1] - z0; l = hyp(dx, dz); if (l > 15) break; } return l ? [dx / l, dz / l] : [0, 0]; };
+  raw.forEach((p, i) => { if (D.ea[i] !== D.eb[i]) { at[D.ea[i]].push(i * 2); at[D.eb[i]].push(i * 2 + 1); } });
+  for (let n = 0; n < NN; n++) {
+    const L = at[n], d = L.map(h => aim(raw[h >> 1], h & 1)), c = [];
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const s = -(d[i][0] * d[j][0] + d[i][1] * d[j][1]), a = L[i] >> 1, b = L[j] >> 1; if (a !== b && s > .85) c.push([s * 2 + (D.en[a] && D.en[a] === D.en[b] ? .5 : 0) - Math.abs(D.ec[a] - D.ec[b]) * .1 - ((D.ef[a] ^ D.ef[b]) & 3 ? .3 : 0), L[i], L[j]]); }
+    c.sort((a, b) => b[0] - a[0]); for (const [, a, b] of c) if (ON[a] < 0 && ON[b] < 0) { ON[a] = b; ON[b] = a; }
+  }
+  const seen = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    if (seen[i]) continue; let h = i * 2, g = 0; while (ON[h] >= 0 && (ON[h] >> 1) !== i && g++ < 9999) h = ON[h] ^ 1;   // back to where the street starts
+    const c = []; for (let k = h; k >= 0 && !seen[k >> 1]; k = ON[k ^ 1]) { seen[k >> 1] = 1; c.push(k); } c.rank = Math.min(...c.map(k => D.ec[k >> 1])); WAYS.push(c);
+  }
+  WAYS.sort((a, b) => a.rank - b.rank || b.length - a.length);
+  // The points sit on a 25 cm grid, enough to make a straight street weave. Each street is bent like a thin rod past its points; a real corner stays a corner. Bigger streets go first and the others meet them.
+  const fixed = new Uint8Array(NN);
+  for (const c of WAYS) {
+    const X = [], Z = [], W = [], nd = [];
+    for (const h of c) { const i = h >> 1, p = raw[i], m = p.length / 2, r = h & 1; for (let k = X.length ? 1 : 0; k < m; k++) { const g = r ? m - 1 - k : k, n = g === 0 ? D.ea[i] : g === m - 1 ? D.eb[i] : -1, x = n < 0 ? p[g * 2] : NX[n], z = n < 0 ? p[g * 2 + 1] : NZ[n]; X.push(x); Z.push(z); nd.push(n); W.push(n >= 0 && fixed[n] || x > -140 && x < 48 && z > -66 && z < 128 ? 1e5 : 1); } }
+    const N = X.length; if (N > 2) {
+      const l = new Float64Array(N), B = new Float64Array(N), L = c.rank <= 4 ? 34 : 13; for (let k = 1; k < N; k++) l[k] = Math.max(.5, hyp(X[k] - X[k - 1], Z[k] - Z[k - 1]));
+      for (let k = 1; k < N - 1; k++) { const ux = X[k] - X[k - 1], uz = Z[k] - Z[k - 1], vx = X[k + 1] - X[k], vz = Z[k + 1] - Z[k], an = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)), q = Math.max(0, an - .5 * (1 / l[k] + 1 / l[k + 1])) / .06; B[k] = 1 / (1 + q * q * q * q); }
+      let x = rod(l, X, W, B, L), z = rod(l, Z, W, B, L), far = 0;
+      for (let t = 0; t < 2; t++) { far = 0; for (let k = 0; k < N; k++) { const d = hyp(x[k] - X[k], z[k] - Z[k]); if (d > .9) { far = 1; for (let j = Math.max(0, k - 2); j <= Math.min(N - 1, k + 2); j++) W[j] *= 1 + d * 2; } } if (!far) break; x = rod(l, X, W, B, L); z = rod(l, Z, W, B, L); }
+      for (let k = 0; k < N; k++) { const n = nd[k]; if (n >= 0 && !fixed[n]) { NX[n] = x[k]; NZ[n] = z[k]; } }
+      let k = 0; for (const h of c) { const p = raw[h >> 1], m = p.length / 2; for (let j = 0; j < m; j++) { const g = h & 1 ? m - 1 - j : j; p[g * 2] = x[k + j]; p[g * 2 + 1] = z[k + j]; } k += m - 1; }
+    }
+    for (const n of nd) if (n >= 0) fixed[n] = 1;
+  }
+  raw.forEach((p, i) => { const m = p.length, a = D.ea[i], b = D.eb[i]; p[0] = NX[a]; p[1] = NZ[a]; p[m - 2] = NX[b]; p[m - 1] = NZ[b]; });
+  // Then a curve is passed through the points, running on through junctions.
   const unit = (x0, z0, x1, z1) => { const l = hyp(x1 - x0, z1 - z0) || 1; return [(x1 - x0) / l, (z1 - z0) / l, l]; };
-  raw.forEach((p, i) => { const a = D.ea[i], b = D.eb[i], m = p.length; let u; if (NC[a] === 2 && a !== b) { u = unit(p[0], p[1], p[2], p[3]); const f = TA[a * 2] || TA[a * 2 + 1] ? -1 : 1; TA[a * 2] += u[0] * f; TA[a * 2 + 1] += u[1] * f; } if (NC[b] === 2 && a !== b) { u = unit(p[m - 2], p[m - 1], p[m - 4], p[m - 3]); const f = TA[b * 2] || TA[b * 2 + 1] ? -1 : 1; TA[b * 2] += u[0] * f; TA[b * 2 + 1] += u[1] * f; } });
   const curve = i => {
-    const p = raw[i], m = p.length / 2, a = D.ea[i], b = D.eb[i], S = [], T = [], out = [p[0], p[1]]; for (let k = 0; k < m - 1; k++) S.push(unit(p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]));
-    const end = (n, s) => { if (NC[n] !== 2 || a === b) return s; const x = TA[n * 2], z = TA[n * 2 + 1], l = hyp(x, z); if (l < 1.5) return s; const f = x * s[0] + z * s[1] < 0 ? -1 / l : 1 / l; return [x * f, z * f]; };
-    for (let k = 0; k < m; k++) { if (!k) T.push(end(a, S[0])); else if (k === m - 1) T.push(end(b, S[m - 2])); else { const u = S[k - 1], v = S[k], w = [u[0] * v[2] + v[0] * u[2], u[1] * v[2] + v[1] * u[2]], l = hyp(w[0], w[1]); T.push(u[0] * v[0] + u[1] * v[1] < .5 || l < 1e-3 ? null : [w[0] / l, w[1] / l]); } }
+    const p = raw[i], m = p.length / 2, S = [], T = [], out = [p[0], p[1]]; for (let k = 0; k < m - 1; k++) S.push(unit(p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]));
+    const mid = (u, v) => { const w = [u[0] * v[2] + v[0] * u[2], u[1] * v[2] + v[1] * u[2]], l = hyp(w[0], w[1]); return u[0] * v[0] + u[1] * v[1] < .5 || l < 1e-3 ? null : [w[0] / l, w[1] / l]; };
+    const next = (h, s) => { const o = ON[h]; if (o < 0) return s; const q = raw[o >> 1], n = q.length, v = o & 1 ? unit(q[n - 2], q[n - 1], q[n - 4], q[n - 3]) : unit(q[0], q[1], q[2], q[3]); return h & 1 ? mid(s, v) : mid([-v[0], -v[1], v[2]], s); };
+    for (let k = 0; k < m; k++) T.push(!k ? next(i * 2, S[0]) : k === m - 1 ? next(i * 2 + 1, S[m - 2]) : mid(S[k - 1], S[k]));
     for (let k = 0; k < m - 1; k++) {
-      const s = S[k], t0 = T[k] || s, t1 = T[k + 1] || s, x0 = p[k * 2], z0 = p[k * 2 + 1], x1 = p[k * 2 + 2], z1 = p[k * 2 + 3], an = Math.acos(clamp(t0[0] * s[0] + t0[1] * s[1], -1, 1)) + Math.acos(clamp(t1[0] * s[0] + t1[1] * s[1], -1, 1)), q = Math.min(14, Math.ceil(an / .045), Math.floor(s[2] / 2.5));
+      const s = S[k], t0 = T[k] || s, t1 = T[k + 1] || s, x0 = p[k * 2], z0 = p[k * 2 + 1], x1 = p[k * 2 + 2], z1 = p[k * 2 + 3], an = Math.acos(clamp(t0[0] * s[0] + t0[1] * s[1], -1, 1)) + Math.acos(clamp(t1[0] * s[0] + t1[1] * s[1], -1, 1)), q = Math.min(20, Math.ceil(an / (D.ec[i] <= 4 ? .025 : .045)), Math.floor(s[2] / 2.5));
       if (an > .03) for (let j = 1; j < q; j++) { const t = j / q, r = 1 - t, h0 = r * r * (1 + 2 * t), h1 = t * t * (3 - 2 * t), g0 = t * r * r * s[2], g1 = -t * t * r * s[2]; out.push(x0 * h0 + x1 * h1 + t0[0] * g0 + t1[0] * g1, z0 * h0 + z1 * h1 + t0[1] * g0 + t1[1] * g1); }
       out.push(x1, z1);
     }
@@ -92,16 +132,21 @@ const EDGES = [], eGrid = new Grid(), rGrid = new Grid();
   const t0 = performance.now(), HW = new Float32Array(TW * TH_), SW = new Float32Array(TW * TH_), FW = new Uint8Array(TW * TH_), L = [], out = (x, z) => x < -118 || x > 26 || z < -44 || z > 106;   // the rebuilt block keeps its own ground
   const ok = e => !e.up && !e.under && e.c <= 6, ST = 5, q = {}, nh = new Float32Array(NN), nw = new Float32Array(NN), PR = new Map(), FULL = 6.5, FADE = 15;
   for (const e of EDGES) { if (!ok(e)) continue; const n = Math.max(2, Math.ceil(e.len / ST)), h = new Float32Array(n + 1); for (let k = 0; k <= n; k++) { edgeAt(e, e.len * k / n, 0, q, 1); h[k] = terra(q.x, q.z); } PR.set(e, h);
-    for (const [nd, f] of [[e.a, k => h[k]], [e.b, k => h[n - k]]]) for (let k = 0; k <= Math.min(n, 4); k++) { const d = k * e.len / n, w = Math.exp(-d * d / 200); nh[nd] += f(k) * w; nw[nd] += w; } }
-  for (let i = 0; i < NN; i++) nh[i] = nw[i] && !ADJ[i].some(e => e.up) ? nh[i] / nw[i] : terra(NX[i], NZ[i]);
-  const G5 = [0, 1, 2, 3, 4, 5, 6].map(k => Math.exp(-k * k / 10));
-  for (const [e, h] of PR) { const n = h.length - 1, a = nh[e.a], b = nh[e.b], d = h.map((v, k) => k && k < n ? v - a - (b - a) * k / n : 0), at = k => k < 0 ? -d[Math.min(n, -k)] : k > n ? -d[Math.max(0, 2 * n - k)] : d[k];
-    for (let k = 0; k <= n; k++) { let s = 0, w = 0; for (let m = -6; m <= 6; m++) { const g = G5[m < 0 ? -m : m]; s += g * at(k + m); w += g; } h[k] = a + (b - a) * k / n + s / w; } }
-  for (const [e, h] of PR) { const p = e.p, n = h.length - 1, m = e.w + FADE; for (let k = 0; k < p.length - 2; k += 2) {
+  }
+  // Whole streets at once, so the slope runs on through junctions. Bigger streets first; the others meet them at the height they set.
+  for (let i = 0; i < NN; i++) if (ADJ[i].some(e => e.up)) { nh[i] = terra(NX[i], NZ[i]); nw[i] = 1; }
+  for (const c of WAYS) { for (let i = 0; i < c.length;) {
+    if (!PR.has(EDGES[c[i] >> 1])) { i++; continue; } let j = i; const v = [], l = [0], w = [], nd = [];
+    for (; j < c.length && PR.has(EDGES[c[j] >> 1]); j++) { const e = EDGES[c[j] >> 1], h = PR.get(e), n = h.length - 1, r = c[j] & 1; for (let k = v.length ? 1 : 0; k <= n; k++) { const N = k === 0 ? (r ? e.b : e.a) : k === n ? (r ? e.a : e.b) : -1, f = N >= 0 && nw[N]; v.push(f ? nh[N] : h[r ? n - k : k]); w.push(f ? 1e5 : 1); nd.push(N); if (v.length > 1) l.push(Math.max(.5, e.len / n)); } }
+    const st = v.map(() => 1), LL = c.rank <= 4 ? 26 : 16; let y = rod(l, v, w, st, LL), o = 0; for (let t = 0, dip = 1; t < 3 && dip; t++) { dip = 0; for (let k = 0; k < v.length; k++) if (w[k] < 9 && y[k] - v[k] > 1) { w[k] *= .2; dip = 1; } if (dip) y = rod(l, v, w, st, LL); }   // a sudden dip is a creek under a culvert the map leaves out: the road goes across
+    nd.forEach((N, k) => { if (N >= 0 && !nw[N]) { nh[N] = y[k]; nw[N] = 1; } });
+    for (; i < j; i++) { const h = PR.get(EDGES[c[i] >> 1]), n = h.length - 1; for (let k = 0; k <= n; k++) h[c[i] & 1 ? n - k : k] = y[o + k]; o += n; }
+  } }
+  for (const [e, h] of PR) { const p = e.p, n = h.length - 1, m = e.w + FADE, big_ = [90, 90, 60, 40, 25, 4, 1][e.c] * (e.link ? .2 : 1), near = e.c <= 4 ? 7 : 0; for (let k = 0; k < p.length - 2; k += 2) {   // big_: where streets overlap, the bigger one keeps its line; v: a piece counts for little past its own ends, or a slope turns into steps
     const ax = p[k], az = p[k + 1], dx = p[k + 2] - ax, dz = p[k + 3] - az, l2 = dx * dx + dz * dz || 1e-6, c0 = e.cum[k / 2], l = Math.sqrt(l2), j0 = Math.max(0, Math.ceil((Math.min(az, az + dz) - m - Z0) / TS)), j1 = Math.min(TH_ - 1, (Math.max(az, az + dz) + m - Z0) / TS), i0 = Math.max(0, Math.ceil((Math.min(ax, ax + dx) - m - X0) / TS)), i1 = Math.min(TW - 1, (Math.max(ax, ax + dx) + m - X0) / TS);
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = X0 + i * TS - ax, z = Z0 + j * TS - az, t0 = (x * dx + z * dz) / l2, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0, ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez) - e.w; if (d > FADE) continue; const o = j * TW + i, f = clamp((FADE - d) / (FADE - FULL), 0, 1), r = Math.max(0, d) + 1, w = l / (l + 4) / (r * r * r), u = (c0 + l * t) / e.len * n, k0 = Math.min(n - 1, u | 0); if (!SW[o]) L.push(o); SW[o] += w; HW[o] += w * (h[k0] + (h[k0 + 1] - h[k0]) * (u - k0)); const F = f * f * (3 - 2 * f) * 250; if (F > FW[o]) FW[o] = F; } } }
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = X0 + i * TS - ax, z = Z0 + j * TS - az, t0 = (x * dx + z * dz) / l2, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0, ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez) - e.w; if (d > FADE) continue; const o = j * TW + i, f = clamp((FADE - d) / (FADE - FULL), 0, 1), r = Math.max(0, d - near) + 1, v = t0 < 0 ? -t0 * l : t0 > 1 ? (t0 - 1) * l : 0, w = big_ / (r * r * r * (1 + v * v) * (1 + v * v)), u = (c0 + l * t) / e.len * n, k0 = Math.min(n - 1, u | 0); if (!SW[o]) L.push(o); SW[o] += w; HW[o] += w * (h[k0] + (h[k0 + 1] - h[k0]) * (u - k0)); const F = f * f * (3 - 2 * f) * 250; if (F > FW[o]) FW[o] = F; } } }
   for (const e of EDGES) if (e.up) for (const n of [e.a, e.b]) { const i = Math.round((NX[n] - X0) / TS), j = Math.round((NZ[n] - Z0) / TS); for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const o = (j + b) * TW + i + a; if (o >= 0 && o < FW.length) FW[o] *= clamp((Math.max(Math.abs(a), Math.abs(b)) - 1) / 3, 0, 1); } }
-  let big = 0; for (const o of L) { const v = HW[o] / SW[o] - TY[o]; if (!out(X0 + o % TW * TS, Z0 + (o / TW | 0) * TS)) continue; if (Math.abs(v) > 1.5) big++; TY[o] += clamp(v, -2.5, 2.5) * FW[o] / 250; }
+  let big = 0; for (const o of L) { const v = HW[o] / SW[o] - TY[o]; if (!out(X0 + o % TW * TS, Z0 + (o / TW | 0) * TS)) continue; if (Math.abs(v) > 1.5) big++; TY[o] += clamp(v, -7, 7) * FW[o] / 250; }
   window.__bed = [L.length, big, performance.now() - t0 | 0];
 }
 const _o = {}, dH = (e, s) => NH[e.a] + (NH[e.b] - NH[e.a]) * clamp(s / e.len, 0, 1);   // bridge deck height

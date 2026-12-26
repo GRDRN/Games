@@ -105,8 +105,11 @@ function driveStep(v, dt) {
   v.vx = vf * si - vl * co; v.vz = vf * co + vl * si; v.h += v.w * dt; v.vf = vf;
   v.x += v.vx * dt; v.z += v.vz * dt; const gm = ground(v.x, v.z, v.y), wb = s.L * .3, g1 = ground(v.x + si * wb, v.z + co * wb, v.y), g2 = ground(v.x - si * wb, v.z - co * wb, v.y), gy = Math.abs(g1 - gm) + Math.abs(g2 - gm) > .7 ? gm : (g1 + g2) / 2;   // riding on both axles
   v.gy = gy;
-  if (v.y > gy + .02) { v.vy -= 22 * dt; v.y += v.vy * dt; if (v.y <= gy) { if (v.vy < -9) hurtCar(v, -v.vy * 1.6, null); v.y = gy; v.vy = 0; } } else { v.vy = Math.max(0, (gy - v.y) / dt * .5); if (v.vy > 9) v.vy = 0; v.y = gy; }
-  if (v.y < gy + .3) { const a = ground(v.x + si * 1.5, v.z + co * 1.5, v.y + .6), b = ground(v.x - si * 1.5, v.z - co * 1.5, v.y + .6); v.pitch = lerp(v.pitch, Math.abs(a - b) > 1.6 ? 0 : Math.atan2(b - a, 3), 1 - Math.exp(-dt * 12)); const c = ground(v.x + co, v.z - si, v.y + .6), d = ground(v.x - co, v.z + si, v.y + .6); v.tilt = lerp(v.tilt || 0, Math.abs(c - d) > 1.4 ? 0 : Math.atan2(c - d, 2), 1 - Math.exp(-dt * 12)); }
+  const fall = v.y + (v.vy - 11 * dt) * dt;   // where it would be with no road under it: only a real drop leaves the ground, a downhill doesn't
+  if (v.y > gy + .25 || fall > gy + .07) { v.vy -= 22 * dt; v.y = fall; if (v.y <= gy) { if (v.vy < -9) hurtCar(v, -v.vy * 1.6, null); v.y = gy; v.vy = 0; } } else { const n = (gy - v.y) / dt; v.vy = lerp(v.vy, Math.abs(n) > 14 ? 0 : n, 1 - Math.exp(-dt * 10)); v.y = gy; }
+  // springs: the body rides over small bumps while the wheels follow the road
+  { if (v.yb === undefined || Math.abs(v.yb - v.y) > .6) { v.yb = v.yl = v.y; v.vb = 0; } const rv = (v.y - v.yl) / dt; v.yl = v.y; const n = dt > .02 ? 2 : 1, h = dt / n; for (let k = 0; k < n; k++) { v.vb += (64 * (v.y - v.yb) + 10 * (clamp(rv, -12, 12) - v.vb)) * h; v.yb += v.vb * h; } const o = v.yb - v.y; if (o > .09) v.yb = v.y + .09; else if (o < -.09) v.yb = v.y - .09; }
+  if (v.y < gy + .3) { const wp = s.L * .32, a = ground(v.x + si * wp, v.z + co * wp, v.y + .6), b = ground(v.x - si * wp, v.z - co * wp, v.y + .6), k = 1 - Math.exp(-dt * 8); v.pitch = lerp(v.pitch, Math.abs(a - b) > 1.6 ? 0 : Math.atan2(b - a, wp * 2), k); const c = ground(v.x + co, v.z - si, v.y + .6), d = ground(v.x - co, v.z + si, v.y + .6); v.tilt = lerp(v.tilt || 0, Math.abs(c - d) > 1.4 ? 0 : Math.atan2(c - d, 2), k); }
   v.x = clamp(v.x, X0 + 8, X0 + META.w - 8); v.z = clamp(v.z, Z0 + 8, Z0 + META.h - 8);
   v.roll = lerp(v.roll, clamp(v.w * vf * .0032, -.09, .09), 1 - Math.exp(-dt * 7)); v.dive = lerp(v.dive || 0, clamp((v.brk ? .03 : 0) - v.thr * .015, -.03, .04), 1 - Math.exp(-dt * 6)); v.spin += vf * dt / s.wr; v.age += dt;
   // walls: three circles along the body
@@ -131,7 +134,7 @@ function drawCars(t) {
   const n = {}; for (const k in VM) n[k] = 0; let w = 0, b = 0, sh = 0; const lit = ENV.night > .25 || BLK.on ? 1 : 0;
   for (const v of vehicles) {
     const k = v.type, i = n[k]; if (i >= CAP || hyp(v.x - camera.position.x, v.z - camera.position.z) > Q_.view) continue; n[k]++;
-    _w.compose(_v.set(v.x, v.y, v.z), _q.setFromEuler(_e.set(v.pitch + (v.dive || 0), v.h, v.roll + (v.tilt || 0))), _s.set(1, 1, 1)); VM[k].setMatrixAt(i, _w); VM[k].setColorAt(i, v.col);
+    _w.compose(_v.set(v.x, v.yb ?? v.y, v.z), _q.setFromEuler(_e.set(v.pitch + (v.dive || 0), v.h, v.roll + (v.tilt || 0))), _s.set(1, 1, 1)); VM[k].setMatrixAt(i, _w); VM[k].setColorAt(i, v.col);
     VM[k].geometry.attributes.aFx.array.set([v.brk > .1 || (v.thr < 0 && v.vf > 1) ? 1 : 0, lit && v.engine !== 0 && !v.dead && (v.driver || v.ai) ? 1 : 0, v.siren ? 1 + ((t * 7 + v.id) % 2 | 0) : 0, v.dead ? 1 : clamp(1 - v.hp / v.s.hp - .45, 0, .4)], i * 4);
     if (w < 416 && !v.s.gar) for (const [q, z] of v.s.wb.entries()) for (const sd of [1, -1]) { _x.compose(_v.set(sd * (v.s.W / 2 - .1), v.s.wr, z), _q.setFromEuler(_e.set(v.spin, q ? -v.st * .5 : 0, 0)), _s.set(.24, v.s.wr, v.s.wr)); wheels.setMatrixAt(w++, _m.multiplyMatrices(_w, _x)); }
     if (sh < 60) blob.setMatrixAt(sh++, _m.compose(_v.set(v.x, v.y + .04, v.z), _q.setFromEuler(_e.set(v.pitch, v.h, v.tilt || 0)), _s.set(v.s.W * 1.5, 1, v.s.L * 1.35)));
