@@ -43,17 +43,38 @@ function terra(x, z) {                   // height of the drawn ground (two tria
 const HWID = [5.6, 6.4, 6.6, 5.6, 4.4, 3.7, 2.6, 1.8], SPD = [29, 22, 18, 16, 13, 11, 6, 5];
 const NN = D.nx.length, NX = new Float32Array(NN), NZ = new Float32Array(NN), NH = new Float32Array(NN), NW = new Float32Array(NN), NJ = new Uint8Array(NN), ADJ = [];
 for (let i = 0; i < NN; i++) { NX[i] = WX(D.nx[i]); NZ[i] = WZ(D.ny[i]); NH[i] = D.nh[i] * META.hq; ADJ.push([]); }
+// Streets that have two lanes each way and a centre turn lane, as measured on the aerial photographs (downtown keeps its own width).
+const FIVE = new Set(['North Gloster Street', 'South Gloster Street', 'West Main Street', 'East Main Street', 'Cliff Gookin Boulevard', 'West Barnes Crossing Road', 'South Eason Boulevard', 'West Eason Boulevard', 'McCullough Boulevard']), THREE_ = new Set(['South Thomas Street', 'West Jackson Street', 'North Veterans Boulevard']);   // the second list: one lane each way and the turn lane
 const EDGES = [], eGrid = new Grid(), rGrid = new Grid();
 {
   let o = 0;
+  // Bends: the map gives streets as a few straight pieces. Streets run on into each other where only two meet, so a curve is passed through the same points.
+  const raw = [], TA = new Float32Array(NN * 2), NC = new Uint8Array(NN);
   for (let i = 0; i < D.ea.length; i++) {
-    const a = D.ea[i], b = D.eb[i], n = D.ek[i], p = new Float32Array((n + 2) * 2), c = D.ec[i], f = D.ef[i];
+    const a = D.ea[i], b = D.eb[i], n = D.ek[i], p = new Float32Array((n + 2) * 2);
     let x = D.nx[a], z = D.ny[a]; p[0] = NX[a]; p[1] = NZ[a];
     for (let k = 1; k <= n; k++) { x += D.ev[o++]; z += D.ev[o++]; p[k * 2] = WX(x); p[k * 2 + 1] = WZ(z); }
-    p[n * 2 + 2] = NX[b]; p[n * 2 + 3] = NZ[b];
+    p[n * 2 + 2] = NX[b]; p[n * 2 + 3] = NZ[b]; raw.push(p); if (NC[a] < 9) NC[a]++; if (NC[b] < 9) NC[b]++;
+  }
+  const unit = (x0, z0, x1, z1) => { const l = hyp(x1 - x0, z1 - z0) || 1; return [(x1 - x0) / l, (z1 - z0) / l, l]; };
+  raw.forEach((p, i) => { const a = D.ea[i], b = D.eb[i], m = p.length; let u; if (NC[a] === 2 && a !== b) { u = unit(p[0], p[1], p[2], p[3]); const f = TA[a * 2] || TA[a * 2 + 1] ? -1 : 1; TA[a * 2] += u[0] * f; TA[a * 2 + 1] += u[1] * f; } if (NC[b] === 2 && a !== b) { u = unit(p[m - 2], p[m - 1], p[m - 4], p[m - 3]); const f = TA[b * 2] || TA[b * 2 + 1] ? -1 : 1; TA[b * 2] += u[0] * f; TA[b * 2 + 1] += u[1] * f; } });
+  const curve = i => {
+    const p = raw[i], m = p.length / 2, a = D.ea[i], b = D.eb[i], S = [], T = [], out = [p[0], p[1]]; for (let k = 0; k < m - 1; k++) S.push(unit(p[k * 2], p[k * 2 + 1], p[k * 2 + 2], p[k * 2 + 3]));
+    const end = (n, s) => { if (NC[n] !== 2 || a === b) return s; const x = TA[n * 2], z = TA[n * 2 + 1], l = hyp(x, z); if (l < 1.5) return s; const f = x * s[0] + z * s[1] < 0 ? -1 / l : 1 / l; return [x * f, z * f]; };
+    for (let k = 0; k < m; k++) { if (!k) T.push(end(a, S[0])); else if (k === m - 1) T.push(end(b, S[m - 2])); else { const u = S[k - 1], v = S[k], w = [u[0] * v[2] + v[0] * u[2], u[1] * v[2] + v[1] * u[2]], l = hyp(w[0], w[1]); T.push(u[0] * v[0] + u[1] * v[1] < .5 || l < 1e-3 ? null : [w[0] / l, w[1] / l]); } }
+    for (let k = 0; k < m - 1; k++) {
+      const s = S[k], t0 = T[k] || s, t1 = T[k + 1] || s, x0 = p[k * 2], z0 = p[k * 2 + 1], x1 = p[k * 2 + 2], z1 = p[k * 2 + 3], an = Math.acos(clamp(t0[0] * s[0] + t0[1] * s[1], -1, 1)) + Math.acos(clamp(t1[0] * s[0] + t1[1] * s[1], -1, 1)), q = Math.min(14, Math.ceil(an / .045), Math.floor(s[2] / 2.5));
+      if (an > .03) for (let j = 1; j < q; j++) { const t = j / q, r = 1 - t, h0 = r * r * (1 + 2 * t), h1 = t * t * (3 - 2 * t), g0 = t * r * r * s[2], g1 = -t * t * r * s[2]; out.push(x0 * h0 + x1 * h1 + t0[0] * g0 + t1[0] * g1, z0 * h0 + z1 * h1 + t0[1] * g0 + t1[1] * g1); }
+      out.push(x1, z1);
+    }
+    return Float32Array.from(out);
+  };
+  for (let i = 0; i < D.ea.length; i++) {
+    const a = D.ea[i], b = D.eb[i], c = D.ec[i], f = D.ef[i], p = curve(i), n = p.length / 2 - 2;
     const cum = new Float32Array(n + 2);
     for (let k = 1; k < n + 2; k++) cum[k] = cum[k - 1] + hyp(p[k * 2] - p[k * 2 - 2], p[k * 2 + 1] - p[k * 2 - 1]);
-    const e = { i, a, b, c, ow: f & 1, link: f >> 1 & 1, br: f >> 2 & 1, urb: f >> 3 & 1, under: f >> 4 & 1, name: META.names[D.en[i]], p, cum, len: cum[n + 1] || .01, w: f & 2 ? 3.4 : HWID[c], up: !!(f >> 2 & 1) };
+    const e = { i, a, b, c, ow: f & 1, link: f >> 1 & 1, br: f >> 2 & 1, urb: f >> 3 & 1, under: f >> 4 & 1, name: META.names[D.en[i]], p, cum, len: cum[n + 1] || .01, w: f & 2 ? 3.4 : HWID[c], five: 0, up: !!(f >> 2 & 1) };
+    { const x = (p[0] + p[p.length - 2]) / 2, z = (p[1] + p[p.length - 1]) / 2; if (e.name === 'Natchez Trace Parkway' && !e.ow && !e.link) { e.two = 1; e.w = 4; } else if ((FIVE.has(e.name) || THREE_.has(e.name)) && !e.ow && !e.link && e.c <= 4 && !(x > -640 && x < 470 && z > -430 && z < 300)) { e.five = FIVE.has(e.name) ? 5 : 3; e.w = e.five > 3 ? 8.9 : 5.9; } }
     EDGES.push(e); ADJ[a].push(e); if (b !== a) ADJ[b].push(e);
     for (let k = 0; k < n + 1; k++) {
       const m = e.w + 1, ax = p[k * 2], az = p[k * 2 + 1], bx = p[k * 2 + 2], bz = p[k * 2 + 3], v = [e, k];
@@ -65,6 +86,23 @@ const EDGES = [], eGrid = new Grid(), rGrid = new Grid();
     let k = 0, w = 0; for (const e of ADJ[i]) { if (e.c <= 5) k++; w = Math.max(w, e.w); }
     NW[i] = w; NJ[i] = k >= 3 ? 1 : 0;
   }
+}
+// Road beds: the laser scan is bumpy at 8 m steps, so the ground under a street and its verge follows an evened-out line along the street, level from side to side, and fades back into the scan.
+{
+  const t0 = performance.now(), HW = new Float32Array(TW * TH_), SW = new Float32Array(TW * TH_), FW = new Uint8Array(TW * TH_), L = [], out = (x, z) => x < -118 || x > 26 || z < -44 || z > 106;   // the rebuilt block keeps its own ground
+  const ok = e => !e.up && !e.under && e.c <= 6, ST = 5, q = {}, nh = new Float32Array(NN), nw = new Float32Array(NN), PR = new Map(), FULL = 6.5, FADE = 15;
+  for (const e of EDGES) { if (!ok(e)) continue; const n = Math.max(2, Math.ceil(e.len / ST)), h = new Float32Array(n + 1); for (let k = 0; k <= n; k++) { edgeAt(e, e.len * k / n, 0, q, 1); h[k] = terra(q.x, q.z); } PR.set(e, h);
+    for (const [nd, f] of [[e.a, k => h[k]], [e.b, k => h[n - k]]]) for (let k = 0; k <= Math.min(n, 4); k++) { const d = k * e.len / n, w = Math.exp(-d * d / 200); nh[nd] += f(k) * w; nw[nd] += w; } }
+  for (let i = 0; i < NN; i++) nh[i] = nw[i] && !ADJ[i].some(e => e.up) ? nh[i] / nw[i] : terra(NX[i], NZ[i]);
+  const G5 = [0, 1, 2, 3, 4, 5, 6].map(k => Math.exp(-k * k / 10));
+  for (const [e, h] of PR) { const n = h.length - 1, a = nh[e.a], b = nh[e.b], d = h.map((v, k) => k && k < n ? v - a - (b - a) * k / n : 0), at = k => k < 0 ? -d[Math.min(n, -k)] : k > n ? -d[Math.max(0, 2 * n - k)] : d[k];
+    for (let k = 0; k <= n; k++) { let s = 0, w = 0; for (let m = -6; m <= 6; m++) { const g = G5[m < 0 ? -m : m]; s += g * at(k + m); w += g; } h[k] = a + (b - a) * k / n + s / w; } }
+  for (const [e, h] of PR) { const p = e.p, n = h.length - 1, m = e.w + FADE; for (let k = 0; k < p.length - 2; k += 2) {
+    const ax = p[k], az = p[k + 1], dx = p[k + 2] - ax, dz = p[k + 3] - az, l2 = dx * dx + dz * dz || 1e-6, c0 = e.cum[k / 2], l = Math.sqrt(l2), j0 = Math.max(0, Math.ceil((Math.min(az, az + dz) - m - Z0) / TS)), j1 = Math.min(TH_ - 1, (Math.max(az, az + dz) + m - Z0) / TS), i0 = Math.max(0, Math.ceil((Math.min(ax, ax + dx) - m - X0) / TS)), i1 = Math.min(TW - 1, (Math.max(ax, ax + dx) + m - X0) / TS);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = X0 + i * TS - ax, z = Z0 + j * TS - az, t0 = (x * dx + z * dz) / l2, t = t0 < 0 ? 0 : t0 > 1 ? 1 : t0, ex = x - dx * t, ez = z - dz * t, d = Math.sqrt(ex * ex + ez * ez) - e.w; if (d > FADE) continue; const o = j * TW + i, f = clamp((FADE - d) / (FADE - FULL), 0, 1), r = Math.max(0, d) + 1, w = l / (l + 4) / (r * r * r), u = (c0 + l * t) / e.len * n, k0 = Math.min(n - 1, u | 0); if (!SW[o]) L.push(o); SW[o] += w; HW[o] += w * (h[k0] + (h[k0 + 1] - h[k0]) * (u - k0)); const F = f * f * (3 - 2 * f) * 250; if (F > FW[o]) FW[o] = F; } } }
+  for (const e of EDGES) if (e.up) for (const n of [e.a, e.b]) { const i = Math.round((NX[n] - X0) / TS), j = Math.round((NZ[n] - Z0) / TS); for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const o = (j + b) * TW + i + a; if (o >= 0 && o < FW.length) FW[o] *= clamp((Math.max(Math.abs(a), Math.abs(b)) - 1) / 3, 0, 1); } }
+  let big = 0; for (const o of L) { const v = HW[o] / SW[o] - TY[o]; if (!out(X0 + o % TW * TS, Z0 + (o / TW | 0) * TS)) continue; if (Math.abs(v) > 1.5) big++; TY[o] += clamp(v, -2.5, 2.5) * FW[o] / 250; }
+  window.__bed = [L.length, big, performance.now() - t0 | 0];
 }
 const _o = {}, dH = (e, s) => NH[e.a] + (NH[e.b] - NH[e.a]) * clamp(s / e.len, 0, 1);   // bridge deck height
 const eH = (e, s) => { if (e.up) return dH(e, s); edgeAt(e, s, 0, _o, 1); return terra(_o.x, _o.z); };
