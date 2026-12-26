@@ -1,7 +1,7 @@
 // Woods sound. Hounds carry a mile, so every bark is placed: direction, distance, delay, and the echo off the timber.
-const N=['fall','run','steps','thump','wind','morning','bawl1','bawl2','bawl3','chop1','chop2','chop3','beag1','beag2','beag3','pack','whine','pump','boom','rifle','bolt','far','shells','truck','door','horn','squelch','splash','brush','bugle','buglef','mew','ebark','bfhowl','bfroar','knock'];
+const N=['fall','run','steps','thump','wind','morning','bawl1','bawl2','bawl3','chop1','chop2','chop3','beag1','beag2','beag3','pack','whine','pump','boom','rifle','bolt','far','shells','truck','door','horn','squelch','splash','brush','bugle','buglef','mew','ebark','bfhowl','bfroar','knock','crunch'];
 export const V=['loose1','loose2','strike1','strike2','jump1','jump2','jump3','gas','beans','bridge','bend','break','deck','north','rail','you1','you2','lose1','lose2','losewater','found1','found2','hit_junior','hit_earline','hit_wade','miss_junior','miss_earline','miss_wade','pass_junior','pass_wade','over1','gone1','foul','shirt1','shirt2','good1','good2','legend','doe','load','bay','elk1','elk2','elkstand','elkgood','elkcow','elkpass','bf1','bf2','bf3','bf4','bf5','bf6','bf7','bf8'];
-const LOOPS=['wind','morning','run','steps','pack','truck','whine'];
+const LOOPS=['wind','morning','run','steps','pack','truck','whine','crunch'];
 export class Sound{
  constructor(){this.b={};this.on=true;this.yaw=0;this.x=this.z=0;this.loops={};this.busy=0;this.voices=0}
  async start(){if(this.c){if(this.c.state==='suspended')this.c.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.c=new C();this.m=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-12;k.ratio.value=5;this.m.connect(k).connect(c.destination);this.m.gain.value=this.on?.9:0;
@@ -23,6 +23,6 @@ export class Sound{
  ambient(mph,race,deer,drive){if(!this.c)return;this.set('morning',drive?.05:.34);this.set('wind',(.04+mph*.02)*(drive?.4:1));if(!drive)this.set('truck',0);let b=null,br=1e9;for(const d of deer){const q=this.rel(d);if(d.v>3&&q.r<br){b=q;br=q.r}}this.set('run',b&&!drive?Math.min(.9,16/br)*(br<70?1:0):0,b?b.pan:0);
   let n=0,x=0,z=0;if(race&&race.st==='run'&&!(race.check>0))for(const d of race.dogs)if(d.st==='run'){n++;x+=d.x;z+=d.z}if(n){const q=this.rel({x:x/n,z:z/n});this.set('pack',Math.min(.34,.05*Math.sqrt(n)*Math.min(1,q.r/220)*Math.min(1.6,520/(q.r+80)))*(drive?.5:1),q.pan,Math.max(700,3800*Math.exp(-q.r/500)))}else this.set('pack',0)}
  // the engine: pitch by revs through three gears, louder on the gas
- engine(v,gas){const l=this.loops.truck;if(!l)return;const q=Math.abs(v),g=q<5?q/5:q<11?.35+(q-5)/6*.65:.45+(q-11)/8*.55,t=this.c.currentTime;l.s.playbackRate.setTargetAtTime(.72+g*.62+gas*.08,t,.12);l.g.gain.setTargetAtTime(.26+.16*g+.16*gas,t,.1)}
+ engine(v,gas){const l=this.loops.truck;if(!l)return;const q=Math.abs(v),g=q<5?q/5:q<11?.35+(q-5)/6*.65:q<19?.45+(q-11)/8*.5:.62+Math.min(1,(q-19)/9)*.42,t=this.c.currentTime;l.s.playbackRate.setTargetAtTime(.72+g*.62+gas*.08,t,.12);l.g.gain.setTargetAtTime(.26+.16*g+.16*gas,t,.1)}
  quiet(){for(const k in this.loops)this.set(k,0)}
 }

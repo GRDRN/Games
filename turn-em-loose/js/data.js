@@ -1,6 +1,6 @@
 // The club: people, dogs, guns, prices, and the herd that lives on Black Creek.
-import {rnd} from './block.js?v=9';
-import {growAntlers} from './deer.js?v=9';
+import {rnd} from './block.js?v=10';
+import {growAntlers} from './deer.js?v=10';
 export const GUNS=[
  {id:'pump',name:'Marshline pump',ga:'12 gauge',action:'Pump',mag:4,cycle:.95,k:1,spread:1,price:0,look:{stock:'wood',barrel:.58,fat:1},note:'Your granddaddy’s. Four in the tube, and you work every one.'},
  {id:'auto',name:'Redfork auto',ga:'12 gauge',action:'Pump',auto:1,mag:5,cycle:.36,k:1,spread:1.04,price:650,look:{stock:'synthetic',barrel:.60,fat:1},note:'Follow-up shots as fast as you can swing.'},
@@ -63,8 +63,8 @@ export function ageHerd(h,seed){const R=rnd(seed);h.bucks=h.bucks.map(b=>({...b,
 export function elkHerd(seed,either,first){const R=rnd(seed+77),L=[],bull=R()<(first?1:either?.6:.8);
  if(bull){const age=2+(R()*R()*8|0),gene=.3+R()*.9;L.push({sp:'elk',sex:'buck',seed:R()*1e6|0,age,gene,name:'Bull elk',weight:Math.round((430+Math.min(age,8)*42)*(.92+R()*.16))});L[0].ant=growAntlers(L[0])}
  const n=bull?1+(R()*2|0):2+(R()*2|0);for(let i=0;i<n;i++){const age=i&&R()<.35?0:1+(R()*8|0);L.push({sp:'elk',sex:'doe',age,name:age?'Cow elk':'Elk calf',weight:age?Math.round(430+Math.min(age,5)*18+R()*40):230,seed:R()*1e6|0})}return L}
-// which deer are laid up in this cover this morning; the first one is the one the dogs will run
-export function bedded(sv,cv,seed,either,elk){if(elk)return elkHerd(seed,either,!sv.total);const R=rnd(seed),L=[],n=1+(R()<.55?1:0)+(R()<.22?1:0),pb=(either?.52:.74)*Math.min(1.25,cv.buck);
+// what is laid up in this cover this morning; the first one is the one the dogs will run. elk is false, true, or 'bull' where a bull is certain
+export function bedded(sv,cv,seed,either,elk){if(elk)return elkHerd(seed,either,elk==='bull');const R=rnd(seed),L=[],n=1+(R()<.55?1:0)+(R()<.22?1:0),pb=(either?.52:.74)*Math.min(1.25,cv.buck);
  const leg=cv.id==='bay'&&sv.herd.legend&&(sv.season>1||sv.sat>=2)&&R()<.10+.05*(sv.legMiss||0);if(leg)return[buck(LEGEND)];
  if(R()<pb){const P=[...sv.herd.bucks].sort((a,b)=>a.id-b.id),w=P.map(b=>cv.id==='bay'?.5+b.age*.45:cv.id==='pines'?Math.max(.2,3-b.age*.5):1);let t=R()*w.reduce((a,b)=>a+b,0),i=0;while((t-=w[i])>0&&i<P.length-1)i++;L.push(buck(P[i]))}
  while(L.length<n){const age=R()<.25?0:1+(R()*5|0);L.push({sex:'doe',age,weight:age?Math.round(92+age*4+R()*14):58,seed:R()*1e6|0})}return L}
