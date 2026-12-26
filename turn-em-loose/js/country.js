@@ -1,9 +1,9 @@
 // The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=10';
-import {TRUNK} from './world.js?v=10';
-import {boxes} from './props.js?v=10';
+import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=11';
+import {TRUNK} from './world.js?v=11';
+import {boxes} from './props.js?v=11';
 const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
 const HALF=640,G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
 // the one bridge, where the club road crosses Black Creek
