@@ -1,9 +1,9 @@
 // The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=9';
-import {TRUNK} from './world.js?v=9';
-import {boxes} from './props.js?v=9';
+import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=10';
+import {TRUNK} from './world.js?v=10';
+import {boxes} from './props.js?v=10';
 const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
 const HALF=640,G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
 // the one bridge, where the club road crosses Black Creek
@@ -47,7 +47,7 @@ export class Country{
     float rut(float d,float h,float g){return 1.-smoothstep(h*.6,h*1.3,abs(abs(d)-g));}
     float bare(vec2 p,float w){float rz=abs(p.y-(345.+22.*sin(p.x*.0085+.4))),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));r=max(r,rut(p.x+35.,.4,.85)*step(p.y,340.)*.78);r=max(r,rut(p.y+483.,.4,.85)*.62);r=max(r,rut(p.y+115.,.4,.85)*step(p.x,-36.)*.58);${spur}return r;}
     `+f.slice(e);
-   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/1280.+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');s.fragmentShader=f;this.src=f};
+   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/1280.+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.3-bare(P,0.)*.42');s.fragmentShader=f;this.src=f};
   m.customProgramCacheKey=()=>'country';m.fog=false}
  // ground under a wheel: the same triangles that are drawn, or the bridge deck
  y(x,z){const u=Math.min(N-1.001,Math.max(0,(x+HALF)/G)),v=Math.min(N-1.001,Math.max(0,(z+HALF)/G)),i=u|0,j=v|0,a=u-i,b=v-j,H=this.H,k=j*N+i,h=a+b<1?H[k]+(H[k+1]-H[k])*a+(H[k+N]-H[k])*b:H[k+N+1]+(H[k+N]-H[k+N+1])*(1-a)+(H[k+1]-H[k+N+1])*(1-b);const o=onBridge(x,z,2.5);return o?Math.max(h,lerp(BRIDGE.y,h,ss(BRIDGE.len,BRIDGE.len+2.5,Math.abs(o.a)))):h}

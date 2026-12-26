@@ -1,6 +1,6 @@
 // Bigfoot: one sculpted body under a coat of long hair cards. He walks with his knees bent and never bobs, and he looks back once.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp} from './block.js?v=9';
+import {rnd,ss,lerp,clamp} from './block.js?v=10';
 let geo,hair,tuft,rig,W;const V3=THREE.Vector3,W2=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export async function loadBigfoot(world){if(geo)return;W=world;rig=await fetch('assets/bigfoot.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m),P=take(Float32Array,n*3),N=take(Int8Array,n*4),si=take(Uint8Array,n*4),sw=take(Uint8Array,n*4),A=take(Uint8Array,n*4),I=take(Uint32Array,rig.t*3),g=new THREE.BufferGeometry();

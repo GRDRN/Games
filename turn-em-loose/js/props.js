@@ -1,6 +1,6 @@
 // Things people brought to the woods: the dog truck, and hunters in blaze orange on their stands.
 import * as THREE from '../lib/three.min.js?v=1';
-import {height} from './block.js?v=9';
+import {height} from './block.js?v=10';
 const G={},uBrake={value:0};let mat,W,parts;
 export async function loadProps(world){W=world;await Promise.all(['truck','man'].map(async n=>{const j=await fetch(`assets/${n}.json`).then(r=>r.json()),b=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a},g=new THREE.BufferGeometry(),B=(a,k,m)=>new THREE.BufferAttribute(a,k,m);
   g.setAttribute('position',B(take(Float32Array,j.n*3),3));g.setAttribute('normal',B(take(Int8Array,j.n*4),4,true));g.setAttribute('aCol',B(take(Uint8Array,j.n*4),4,true));g.setAttribute('aM',B(take(Uint8Array,j.n*4),4,true));g.setIndex(B(take(Uint32Array,j.t*3),1));G[n]=g}));

@@ -1,8 +1,8 @@
 // The dog truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE} from './block.js?v=9';
-import {onBridge,BRIDGE} from './country.js?v=9';
-import {truckParts} from './props.js?v=9';
+import {clamp,ss,cover,LINE} from './block.js?v=10';
+import {onBridge,BRIDGE} from './country.js?v=10';
+import {truckParts} from './props.js?v=10';
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires){Object.assign(this,{C,x,z,h,tires,v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
@@ -10,14 +10,14 @@ export class Truck{
  fwd(){return[Math.sin(this.h),-Math.cos(this.h)]}
  // steer -1 left to 1 right, gas and brake 0 to 1. stop: something is in the way
  step(dt,{steer=0,gas=0,brake=0,stop=0}){const c=cover(this.x,this.z),off=this.tires?1.35:1,[fx,fz]=this.fwd(),br=onBridge(this.x,this.z,3);
-  const[top,surf]=br?[13,'bridge']:c.road>.25&&c.lane>.3?[18,'road']:c.lane>.4?[14*(this.tires?1.12:1),'lane']:c.pond>.5?[3.2*off,'bog']:c.field>.5?[11.5*(this.tires?1.15:1),'field']:c.cut>.5?[6.5*off,'brush']:c.swamp>.5?[3.8*off,'bog']:[6*off,'woods'];this.surf=surf;
+  const[top,surf]=br?[20,'bridge']:c.road>.25&&c.lane>.3?[28,'road']:c.lane>.4?[22*(this.tires?1.12:1),'lane']:c.pond>.5?[4.5*off,'bog']:c.field>.5?[18*(this.tires?1.15:1),'field']:c.cut>.5?[9*off,'brush']:c.swamp>.5?[5*off,'bog']:[8.5*off,'woods'];this.surf=surf;
   if(stop){gas=0;brake=1}let a=0;this.brake=brake;
-  if(gas>0&&this.v>=-.3)a=4.6*gas*(this.tires?1.12:1)*(1-clamp(this.v/top)**2);else if(gas>0)a=8;
-  if(brake>0)a-=this.v>.25?9.5*brake:stop?0:3.2*brake*(1+Math.min(0,this.v)/4.5);
+  if(gas>0&&this.v>=-.3)a=7.8*gas*(this.tires?1.12:1)*(1-clamp(this.v/top)**2);else if(gas>0)a=8;
+  if(brake>0)a-=this.v>.25?13*brake:stop?0:3.2*brake*(1+Math.min(0,this.v)/4.5);
   if(!gas&&!brake)a-=Math.sign(this.v)*Math.min(Math.abs(this.v)/dt,1.3+Math.abs(this.v)*.06);if(this.v>top)a-=Math.min(7,(this.v-top)*2.2);
   if(stop&&this.v<.4&&this.v>=0){this.v=0;a=0}const v0=this.v;this.v=Math.max(-4.5,this.v+a*dt);if(v0>.25&&this.v<0&&brake)this.v=0;this.acc+=((this.v-v0)/dt-this.acc)*Math.min(1,dt*6);
   // the wheel turns fast enough to dodge a tree and tightens up with speed, so it holds the road
-  this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*4.2,dt*4.2);const sp=Math.abs(this.v),d=this.steer*(.60-.47*ss(1,17,sp));this.delta=d;let yr=this.v*Math.tan(d)/WB;const lim=(surf==='road'||surf==='bridge'?7.2:5.6)/Math.max(sp,2);yr=clamp(yr,-lim,lim);this.yr=yr;this.h=wrap(this.h+yr*dt);
+  this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*4.2,dt*4.2);const sp=Math.abs(this.v),d=this.steer*(.60-.44*ss(1,15,sp)-.075*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/WB;const lim=(surf==='road'||surf==='bridge'?8.6:6.6)/Math.max(sp,2);yr=clamp(yr,-lim,lim);this.yr=yr;this.h=wrap(this.h+yr*dt);
   const[gx,gz]=this.fwd(),ox=this.x,oz=this.z,oh=this.h;this.x+=gx*this.v*dt;this.z+=gz*this.v*dt;this.spin+=this.v*dt/.4;
   // trees: three circles down the length of the truck
   for(const o of[1.75,0,-1.75]){const px=this.x+gx*o,pz=this.z+gz*o;for(const t of this.C.close(px,pz,1.0)){if(t.small){this.C.flatten(t);this.v*=.93;this.ev.push(['brush',.5]);continue}
