@@ -1,6 +1,6 @@
 // Marks in the snow: hooves, paws, boots, big bare feet and tires. Each one is a small flat patch that darkens the snow under it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd} from './block.js?v=10';
+import {rnd} from './block.js?v=11';
 const KIND={drag:[.5,.09,1,1],deer:[.21,.16,0,.78],elk:[.30,.24,0,1.05],dog:[.15,.14,1,.55],boot:[.40,.17,2,.78],foot:[.54,.25,1,1.25],tire:[.62,.27,3,.56]};
 export class Tracks{
  constructor(W,C,max){this.C=C;this.max=max;this.n=0;this.i=0;this.keep=0;this.last=new Map();const pq=new THREE.PlaneGeometry(1,1),g=this.geo=new THREE.InstancedBufferGeometry();g.index=pq.index;g.setAttribute('position',pq.attributes.position);

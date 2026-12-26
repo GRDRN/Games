@@ -1,12 +1,12 @@
 // The dog truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE} from './block.js?v=10';
-import {onBridge,BRIDGE} from './country.js?v=10';
-import {truckParts} from './props.js?v=10';
+import {clamp,ss,cover,LINE} from './block.js?v=11';
+import {onBridge,BRIDGE} from './country.js?v=11';
+import {truckParts} from './props.js?v=11';
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires){Object.assign(this,{C,x,z,h,tires,v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
-  const{body,wheels,mat}=truckParts();this.mat=mat;this.root=new THREE.Group();this.root.rotation.order='YXZ';this.body=new THREE.Group();this.body.add(body);this.root.add(this.body);this.wheels=wheels.map((m,i)=>{const s=new THREE.Group();s.position.copy(m.at);s.add(m.mesh);this.root.add(s);return{s,m:m.mesh,front:m.at.x>0}});this.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.renderOrder=-.5;o.frustumCulled=false}});this.pose(1)}
+  const{body,wheels,mat}=truckParts();this.mat=mat;this.root=new THREE.Group();this.root.rotation.order='YXZ';this.body=new THREE.Group();this.body.add(body);this.root.add(this.body);this.wheels=wheels.map((m,i)=>{const s=new THREE.Group();s.position.copy(m.at);s.add(m.mesh);this.root.add(s);return{s,m:m.mesh,front:m.at.x>0}});this.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.renderOrder=o.material.transparent?3:-.5;if(o.material.transparent)o.castShadow=false;o.frustumCulled=false}});this.pose(1)}
  fwd(){return[Math.sin(this.h),-Math.cos(this.h)]}
  // steer -1 left to 1 right, gas and brake 0 to 1. stop: something is in the way
  step(dt,{steer=0,gas=0,brake=0,stop=0}){const c=cover(this.x,this.z),off=this.tires?1.35:1,[fx,fz]=this.fwd(),br=onBridge(this.x,this.z,3);
