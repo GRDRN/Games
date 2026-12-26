@@ -1,12 +1,12 @@
 // Heavy Timber: the hunter's side. Camp, stand, rifle, bullet, trail and tape measure.
-import {buildRifle as makeRifle} from './rifle.js?v=4';
+import {buildRifle as makeRifle} from './rifle.js?v=5';
 import * as THREE from '../lib/three.min.js?v=2';
-import {land,wet,ashore} from './river.js?v=4';
-import {World,TRUNK,cover,height,rnd,creekX} from './world.js?v=4';
-import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=4';
-import {Hunt,buckRecord,newHerd,ageHerd,addElk,LEGEND,ELEGEND,scentAt,scentLevel} from './ai.js?v=4';
-import {Sound} from './audio.js?v=4';
-import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths} from './data.js?v=4';
+import {land,wet,ashore} from './river.js?v=5';
+import {World,TRUNK,cover,height,rnd,creekX} from './world.js?v=5';
+import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=5';
+import {Hunt,buckRecord,newHerd,ageHerd,addElk,LEGEND,ELEGEND,scentAt,scentLevel} from './ai.js?v=5';
+import {Sound} from './audio.js?v=5';
+import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths} from './data.js?v=5';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,R2D=57.29578,MOA=1/3437.75,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2400,grass:3400,far:360,grassFar:260,taps:12,msaa:4,dpr:1.35,hair:12000}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:330,taps:20,msaa:4,dpr:1.5,hair:26000};
