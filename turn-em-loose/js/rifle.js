@@ -1,7 +1,7 @@
 // The rifle in your hands: stock lofted from cross sections, metal turned on a lathe, scope with rings, dials and glass.
 // Bore runs along z at y = 0 with the muzzle toward -z. Metres throughout.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd} from './world.js?v=12';
+import {rnd} from './world.js?v=13';
 const N=256,wrap=(t,x,y)=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(x,y);t.anisotropy=8;t.needsUpdate=true;return t};
 // normal map from a height function
 const bumps=(f,x,y,k=1)=>{const h=new Float32Array(N*N),d=new Uint8Array(N*N*4),q=rnd(5);for(let i=0;i<N*N;i++)h[i]=f(i%N,i/N|0,q)*k;
@@ -62,10 +62,10 @@ export function buildRifle(root,gun,scope,up,walnut){
   if(kind==='chassis'){for(let i=0;i<5;i++)for(const s of[-1,1])add(loft([[0,-.019,-.027,.0022,2],[.004,-.017,-.029,.0022,2],[.028,-.017,-.029,.0022,2],[.032,-.019,-.027,.0022,2]],{n:12,x:s*.0226}),dark,0,0,-.47+i*.046)}
   else for(const s of[0,1]){const A=s?[.62,1.30]:[-.30,.38];add(loft(S.filter(q=>q[0]>=-.44&&q[0]<=-.2),{n:14,a0:A[0]*Math.PI,a1:A[1]*Math.PI,lift:.0004}),grip);const B=smooth(S,.01).filter(q=>q[0]>.075&&q[0]<.15);add(loft(B,{n:14,a0:(s?.72:-.22)*Math.PI,a1:(s?1.22:.28)*Math.PI,lift:.0004}),grip)}
   add(turn([[-.006,.0035],[-.003,.0052],[.003,.0052],[.006,.0035]],16),steel,0,-.043,-.40)}
- else{add(loft([[.03,.004,-.044,.0135,2.6],...butt.slice(1)]),stock);const f=pump?[[-.52,-.012,-.040,.0185,2.4],[-.51,-.010,-.044,.0205,2.6],[-.35,-.010,-.046,.0210,2.6],[-.34,-.012,-.042,.0190,2.4]]:[[-.44,-.003,-.034,.0155,2.4],[-.43,-.001,-.037,.0175,2.5],[-.30,0,-.042,.0195,2.6],[-.19,.002,-.044,.0185,2.8]];add(loft(f),stock);
-  if(pump)for(let i=0;i<11;i++)add(loft([[0,-.0095,-.0465,.0212,2.6],[.002,-.0088,-.0474,.0220,2.6],[.006,-.0088,-.0474,.0220,2.6],[.008,-.0095,-.0465,.0212,2.6]],{n:32}),grip,0,0,-.50+i*.0135);
+ else{add(loft([[.03,.004,-.044,.0135,2.6],...butt.slice(1)]),stock);const f=pump?[[-.52,-.012,-.040,.0185,2.4],[-.51,-.010,-.044,.0205,2.6],[-.35,-.010,-.046,.0210,2.6],[-.34,-.012,-.042,.0190,2.4]]:[[-.44,-.003,-.034,.0155,2.4],[-.43,-.001,-.037,.0175,2.5],[-.30,0,-.042,.0195,2.6],[-.19,.002,-.044,.0185,2.8]];const sl=root.userData.slide=[];{const m=add(loft(f),stock);if(pump)sl.push(m)}
+  if(pump)for(let i=0;i<11;i++)sl.push(add(loft([[0,-.0095,-.0465,.0212,2.6],[.002,-.0088,-.0474,.0220,2.6],[.006,-.0088,-.0474,.0220,2.6],[.008,-.0095,-.0465,.0212,2.6]],{n:32}),grip,0,0,-.50+i*.0135));if(pump&&gun.rifle){add(loft([[-.150,-.045,-.086,.0112,7],[-.148,-.045,-.088,.0125,7],[-.074,-.045,-.084,.0125,7],[-.072,-.045,-.082,.0112,7]],{step:.03}),steel);for(const s of[-1,1])add(loft([[-.140,-.058,-.062,.0012,3],[-.082,-.057,-.061,.0012,3]],{n:10,x:s*.0125,step:.06}),dark)}
   // magazine tube, cap and band under the barrel
-  const e=pump?-.56:tip+.03;add(turn([[e-.012,.003],[e-.012,.0085],[e,.0105],[e+.004,.0105],[e+.004,.0092],[-.18,.0092]],28),steel,0,-.0245*(pump?1:.86));if(lever)for(const z of[tip+.075,-.445])add(loft([[z,.0125,-.034,.0128,2.2],[z+.012,.0125,-.034,.0128,2.2]],{step:.01}),steel);
+  const e=pump?gun.rifle?-.535:-.56:tip+.03;add(turn([[e-.012,.003],[e-.012,.0085],[e,.0105],[e+.004,.0105],[e+.004,.0092],[-.18,.0092]],28),steel,0,-.0245*(pump?1:.86));if(lever)for(const z of[tip+.075,-.445])add(loft([[z,.0125,-.034,.0128,2.2],[z+.012,.0125,-.034,.0128,2.2]],{step:.01}),steel);
   // slab-sided receiver, hammer, ejection port and lever
   add(loft([[-.19,.016,-.050,.0165,5],[-.186,.018,-.052,.0180,6],[.0,.018,-.052,.0180,6],[.03,.008,-.050,.0150,5],[.046,-.004,-.046,.0120,4]],{step:.02}),steel);
   for(const[y,z]of[[-.035,-.16],[-.035,-.03],[-.012,-.01]])for(const s of[-1,1])screw(s*.0184,y,z,[s,0,0],.0032);

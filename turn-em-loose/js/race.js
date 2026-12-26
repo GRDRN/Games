@@ -1,5 +1,5 @@
 // The race: where the deer beds, which way it runs, and how the pack works the line behind it. No drawing in here.
-import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,standOf,GAS,RAIL,BREAK,LINE} from './block.js?v=12';
+import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,standOf,GAS,RAIL,BREAK,LINE} from './block.js?v=13';
 const N=77,C=15,O=-570,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(ax,az,bx,bz)=>Math.atan2(bx-ax,-(bz-az));
 // Where deer cross the openings. The ones in front of a stand, and the ones nobody is watching.
@@ -60,9 +60,10 @@ export class Race{
    if(!this.struck&&l.s>this.strikeAt){this.struck=1;this.emit('strike',{x:l.x,z:l.z,dog:l.d})}
    if(!this.hold&&(l.s>this.castLen-26||Math.hypot(l.x-this.bed[0],l.z-this.bed[1])<24)){this.st='run';this.jumpT=this.t;this.emit('jump',{x:this.bed[0],z:this.bed[1],dog:l.d});for(const d of this.dogs)if(d.st==='cast'){d.st='run';d.s=-(this.castLen-d.s)}for(const d of this.deer)d.st='run'}}
   // ---- deer
-  if(this.st!=='cast'&&this.st!=='over'){const L=this.lead,g=this.gap(),jump=this.t-this.jumpT<5+(this.rush||0);this.rush=Math.max(0,(this.rush||0)-dt);
+  if(this.st!=='cast'&&this.st!=='over'){const L=this.lead,l0=this.leadDog(),g=this.gap(),jump=this.t-this.jumpT<5+(this.rush||0);this.rush=Math.max(0,(this.rush||0)-dt);
    for(const d of this.deer){if(d.st==='down'||d.st==='gone')continue;if(d.st==='hit'){this.runHit(d,dt);continue}
     const fast=this.fast||1;let want=jump||this.scare>0?13:g<45?12.5:g<100?lerp(12.5,8.5,(g-45)/55):g<200?lerp(8.5,5.5,(g-100)/100):g<380?4.6:2.6;if(this.elk)want=jump||this.scare>0?12:g<45?11.6:g<100?lerp(11.6,8.4,(g-45)/55):g<200?lerp(8.4,6.4,(g-100)/100):g<380?5.6:3.4; // not as quick off the mark, but an elk can trot all day
+    if(!l0&&!this.big)want=Math.max(want,7.5); // the dogs have quit him for another one: he leaves
     if(this.big)want=d.done?3.2:jump||this.scare>0?9.5:g<40?8.6:g<85?lerp(8.6,4.6,(g-40)/45):g<170?lerp(4.6,2.6,(g-85)/85):2;
     const op=this.open.find(o=>d.s>o.s0-7&&d.s<o.s1+2);
     if(op){if(d.s<op.s0-1&&!op['p'+d.i]&&g>75&&!jump&&!(this.scare>0)){op['p'+d.i]=1;if(d.i===0||R()<.3)d.pause=(this.elk?1.1:.7)+R()*(this.elk?2.2:1.5)*clamp((g-60)/120,.2,1)}want=this.big?g<34?7.5:2.1:op.brush?Math.max(want,7.5):clamp(want*1.15,6.2,12.8)} // stop at the edge, look, then go
@@ -104,7 +105,7 @@ export class Race{
   if(R()<p){d.st='hit';d.run=6+R()*45;d.by=post;d.hitS=d.s}else{this.scare=4;this.emit('npcmiss',{post,deer:d,op})}}
  // the player's shot did its work: how far it goes from here
  wound(d,run){d.st='hit';d.run=run;d.by='you';d.hitS=d.s;this.scare=3}
- runHit(d,dt){const left=d.run-(d.s-d.hitS),want=left<4?3:11;d.v+=clamp(want-d.v,-20*dt,14*dt);d.s=Math.min(d.s+d.v*dt,this.len-8);const[x,z]=at(this.path,d.s),[x2,z2]=at(this.path,d.s+3),h=bearing(x,z,x2,z2);d.x=x+Math.cos(h)*d.off;d.z=z+Math.sin(h)*d.off;d.h+=wrap(h-d.h)*Math.min(1,dt*6);if(left<=0||d.s>=this.len-9){d.st='down';d.v=0;this.emit('down',{deer:d,by:d.by})}}
+ runHit(d,dt){if(d.by==='you'&&(Math.abs(d.x)>LINE-14||Math.abs(d.z)>LINE-14))d.run=0;const left=d.run-(d.s-d.hitS),want=left<4?3:11;d.v+=clamp(want-d.v,-20*dt,14*dt);d.s=Math.min(d.s+d.v*dt,this.len-8);const[x,z]=at(this.path,d.s),[x2,z2]=at(this.path,d.s+3),h=bearing(x,z,x2,z2);d.x=x+Math.cos(h)*d.off;d.z=z+Math.sin(h)*d.off;d.h+=wrap(h-d.h)*Math.min(1,dt*6);if(left<=0||d.s>=this.len-9){d.st='down';d.v=0;this.emit('down',{deer:d,by:d.by})}}
  // tone or horn: dogs that will handle turn round and come to the truck
  call(p,x,z){this.px=x;this.pz=z;let n=0,no=0;for(const d of this.dogs){if(!['run','cast','bay'].includes(d.st))continue;if(this.R()<p(d)){d.st='home';delete d.x0;n++}else no++}if(n&&!this.dogs.some(d=>['run','cast','bay'].includes(d.st))&&this.st==='cast'){this.ended=this.t;this.st='run';this.jumpT=this.t}return[n,no]}
  out(){return this.dogs.filter(d=>d.st!=='in').length}
