@@ -1235,5 +1235,7 @@ sync();sel=byKey(store('racer'))?.id??clamp(+(store('racer')||0)||0,0,21);{let i
 if(!window.__manual)requestAnimationFrame(t=>{prev=t;frame(t)});
 })().catch(e=>{document.getElementById('how').textContent='The race could not load. This page needs 3D graphics (WebGL) and a connection; reload to try again.';console.error(e)});
 </script>
+<style>@media(orientation:landscape) and (max-height:560px){#home{right:calc(62px + env(safe-area-inset-right,0px))}}@media(orientation:portrait){.shop .top{padding-right:48px}}</style>
+<script src="fullscreen.js" data-show="#menu,.shop,#all,#stop,#end"></script>
 </body>
 </html>

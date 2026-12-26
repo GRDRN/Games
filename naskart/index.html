@@ -1329,5 +1329,7 @@ sel=clamp(+(store('racer')||0)||0,0,DRIVERS.length-1);useTrack(clamp(+(store('tr
 if(!window.__manual)requestAnimationFrame(t=>{prev=t;frame(t)});
 })().catch(e=>{document.getElementById('how').textContent='The race could not load. This page needs 3D graphics (WebGL) and a connection; reload to try again.';console.error(e)});
 </script>
+<style>@media(orientation:landscape) and (max-height:560px){#home{right:calc(62px + env(safe-area-inset-right,0px))}}</style>
+<script src="fullscreen.js" data-show="#menu,#cup,#champ,#all,#stop,#end"></script>
 </body>
 </html>
