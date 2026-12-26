@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saint Orrin After Dark</title>
+<meta name="description" content="A solo gothic horror story with an AI dungeon master. Say or type anything. Free in your browser, for grown-ups.">
+<meta property="og:type" content="website"><meta property="og:title" content="Saint Orrin After Dark"><meta property="og:description" content="Gothic horror with an AI dungeon master. Say or type anything. Free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/saint-orrin/cover.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#100507"><link rel="icon" href="../favicon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:ital,wght@0,400;0,500;0,600;1,400&family=Grenze+Gotisch:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="door">
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+
+<header id="bar">
+  <div id="where"><strong id="place"></strong><span id="hour"></span></div>
+  <div id="flames" role="img"></div>
+  <span id="slot" hidden></span>
+  <button id="speaker" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6L12.5 19V5L7.600 9.500z"/><path class="wave" d="M15.500 8.500q3 3.500 0 7M18 5.800q5.500 6.200 0 12.400"/><path class="mute" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  <button id="more" type="button" aria-label="Your character and settings"><img id="me" alt="" hidden><svg viewBox="0 0 24 24"><path d="M5 3.500h11.500q2.500 0 2.500 2.500v14.500H7.500Q5 20.500 5 18zM5 18q0-2.300 2.500-2.300H19M9 7.500h6M9 11h6" /></svg></button>
+</header>
+
+<section id="title">
+  <h1>Saint Orrin After Dark</h1>
+  <p>A dungeon master who answers to nothing but what you say. Speak or type, try anything, and mind your lamps.</p>
+  <div class="row"><button id="sit" type="button" class="big">Sit down at the table</button><button id="cast1" type="button" hidden>Match the voices first</button></div>
+  <ul id="shelf"></ul>
+  <p id="tip" class="small">Horror for grown-ups, 18 and over. The DM is an AI, and what you say is sent to it on Cloudflare to write each reply. Don't share private details. <a href="../">All games</a></p>
+</section>
+
+<main id="log" tabindex="-1" aria-live="polite" aria-label="The story"></main>
+
+<footer id="foot">
+  <div id="note" role="status"></div>
+  <section id="dice" hidden aria-live="polite">
+    <p id="ask"></p>
+    <div id="bones" aria-hidden="true"><b></b><b></b><b class="black"></b></div>
+    <p id="fell"></p>
+    <div class="row" id="throwers"><button id="throw" type="button" class="big">Roll</button><button id="snuff" type="button">Snuff a lamp and roll<small>adds the black die</small></button></div>
+    <div class="row" id="second" hidden><button id="spend" type="button" class="big"><span></span><small></small></button><button id="stand" type="button">Let it stand</button></div>
+  </section>
+  <div id="deck" class="hear"><button id="play" class="play" type="button"></button><button id="again" class="replay" type="button"></button></div>
+  <form id="say">
+    <button id="mic" type="button" hidden aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.500" rx="3"/><path d="M5.500 11.500q0 6 6.500 6t6.500-6M12 17.500V21M8.500 21h7"/></svg></button>
+    <textarea id="words" rows="1" maxlength="6000" aria-label="What you do or say" placeholder="Say or do anything"></textarea>
+    <button id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path class="go" d="M4 12h15M13 5.500l6.500 6.500-6.500 6.500"/><rect class="halt" x="7" y="7" width="10" height="10"/></svg></button>
+  </form>
+</footer>
+
+<dialog id="sheet" aria-labelledby="who">
+  <div class="top"><h2 id="who"></h2><button id="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="face" class="face"></div>
+  <p id="what"></p>
+  <button id="redraw" type="button">Try another face</button>
+  <div id="traits"></div>
+  <p id="state"></p>
+  <details><summary>What these mean</summary>
+    <p>When something is risky the DM names a stat, and you throw two bone dice and add it. If one of your skills fits, you add that too. Every match is worth one.</p>
+    <dl><dt>Body</dt><dd>Force breaks and lifts. Speed runs and dodges. Endurance takes pain, cold and long nights.</dd><dt>Nerve</dt><dd>Cool lies and holds still. Stealth hides and follows. Violence hurts someone on purpose.</dd><dt>Wits</dt><dd>Notice sees what is wrong. Lore knows things. Craft fixes, forges, picks and stitches.</dd><dt>Heart</dt><dd>Read tells what someone wants. Sway moves them. Resolve keeps hold of yourself.</dd><dt>Mettle</dt><dd>After a failed throw, spend one to throw your lower die again. Keep your vow, or let your flaw cost you, and it comes back.</dd><dt>Pull</dt><dd>How loudly the thing inside you is asking. Only the night's own people have it, and at five it stops asking.</dd><dt>Marks</dt><dd>What you have learned. Tell the DM what you want to get better at.</dd><dt>Lamps</dt><dd>What keeps you a person. Snuff one to add the black die to a throw. At none, you belong to the dark.</dd></dl>
+  </details>
+  <div id="lists"></div>
+  <h3>At the table</h3>
+  <div class="row"><button id="undo" type="button">Take back my last turn</button><button id="copy" type="button">Copy the story</button><button id="leave" type="button">Leave the table</button></div>
+  <label for="lines">Things to keep out of the story, one per line</label>
+  <textarea id="lines" rows="2"></textarea>
+  <input id="deep" type="checkbox" hidden>
+  <h3>Sound</h3>
+  <div id="voices"><label for="narrator">The DM's voice</label><div class="row"><select id="narrator"><option value="rounded">Rounded</option><option value="buttery">Buttery</option><option value="airy">Airy</option><option value="glassy">Glassy</option></select><button id="try" type="button">Hear it</button></div>
+  <p class="row"><button id="cast2" type="button">Match voices to men and women</button></p>
+  <label for="rate">Pace</label><input id="rate" type="range" min="0.75" max="1.35" step="0.05"></div>
+  <p id="novoice" class="small"></p>
+  <label for="air">Rain and hum</label><input id="air" type="range" min="0" max="1" step="0.05">
+  <p id="saved" class="small"></p>
+</dialog>
+
+<dialog id="seen" aria-label="Portrait"></dialog>
+
+<dialog id="casting" aria-labelledby="castt">
+  <h2 id="castt">Match the voices</h2>
+  <p>Play each voice and say who it suits. The DM decides whether a character is a man or a woman, young or old, slow or quick, and the game picks from your answers.</p>
+  <ul id="four"></ul>
+  <button id="done" type="button" class="big">Done</button>
+</dialog>
+
+<script src="js/web.js"></script>
+<script src="js/art.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/dm.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

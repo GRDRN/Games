@@ -2,7 +2,7 @@
 
 Free browser games at https://grdrn.github.io/Games/ (the address is case-sensitive). GitHub Pages serves the `main` branch as it is, with no build step.
 
-- **Home page:** `index.html`, `style.css` and `site.js`, styled after the LBRL and GML sites. One `<article>` per game; its `data-genre` must match a genre in the menu at the top. Each has its cover in `covers/` (`.webp` for the page, `.jpg` for link previews, both 16:9). Saint Orrin After Dark is a link only: it runs on claude.ai with the player's own Claude account. `covers/share.jpg` is the link preview for the site itself.
+- **Home page:** `index.html`, `style.css` and `site.js`, styled after the LBRL and GML sites. One `<article>` per game; its `data-genre` must match a genre in the menu at the top. Each has its cover in `covers/` (`.webp` for the page, `.jpg` for link previews, both 16:9). Saint Orrin After Dark's dungeon master answers through a small Cloudflare relay that only accepts pages on `grdrn.github.io`, so it stays silent in a local copy. `covers/share.jpg` is the link preview for the site itself.
 - **Games:** each lives in its own folder, and its address is the folder name.
 - **Saves:** they are kept in the visitor's browser for `grdrn.github.io`. Changing a game's storage keys, the repository's owner or the domain would lose everyone's progress.
 - **Old addresses:** `grdrn.github.io/lbrl/games/<game>/` sends visitors here, so keep the folder names the same.
