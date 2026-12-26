@@ -1,5 +1,5 @@
 // The race: where the deer beds, which way it runs, and how the pack works the line behind it. No drawing in here.
-import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,standOf,GAS,RAIL,BREAK,LINE} from './block.js?v=5';
+import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,standOf,GAS,RAIL,BREAK,LINE} from './block.js?v=6';
 const N=77,C=15,O=-570,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(ax,az,bx,bz)=>Math.atan2(bx-ax,-(bz-az));
 // Where deer cross the openings. The ones in front of a stand, and the ones nobody is watching.
