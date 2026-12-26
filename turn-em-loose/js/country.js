@@ -1,9 +1,9 @@
 // The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=1';
-import {TRUNK} from './world.js?v=1';
-import {boxes} from './props.js?v=1';
+import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=5';
+import {TRUNK} from './world.js?v=5';
+import {boxes} from './props.js?v=5';
 const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
 const HALF=640,G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
 // the one bridge, where the club road crosses Black Creek
@@ -39,7 +39,7 @@ export class Country{
  materials(){const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;m.depthWrite=true;
    // edges come from the pixel's own coverage, so nothing has to be drawn in order and the camera is free to move
    m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;void main(){').replace('if(c.a<.03)discard;','{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);}if(c.a<.08)discard;');return m};
-  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.uS={value:null};this.uTr={value:new THREE.Vector4(0,0,0,1)};
+  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.mN=mk([.5,1.8,20,31]);this.uS={value:null};this.uTr={value:new THREE.Vector4(0,0,0,1)};
   const base=W.mGround,m=this.mG=new THREE.MeshStandardMaterial({map:W.T.leaves,roughness:.97}),spur=SPURS.map(s=>s.gl).join('');
   m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uTr=this.uTr;s.vertexShader=s.vertexShader.replace('vMix=aMix;','vMix=aMix*vec4(1.,1.,1.,2.008);');let f=s.fragmentShader;const a=f.indexOf('vec2 q,dq,ex,ey;'),z=f.indexOf('return mix(a,b,smoothstep(.40,.60'),e=f.indexOf('}',z)+1;
    f=f.slice(0,a)+`uniform vec4 uTr;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
@@ -63,11 +63,17 @@ export class Country{
    else if(e>.4)strip(r<.55?'woods':'grass',x,z,.55+R()*.55,.3+R()*.3,1.5);
    else{if(R()<(c.swamp>.5?.2:c.pines>.5?.6:.45))continue;strip(c.swamp>.5&&R()<.6||R()<.35?'fern':'woods',x,z,.5+R()*.5,.3+R()*.3,c.swamp>.5?1.8:1.1)}}
   if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,0,0),BT*.72+4);const m=new THREE.Mesh(g,this.mB);m.position.set(x0+BT/2,this.y(x0+BT/2,z0+BT/2),z0+BT/2);m.renderOrder=.2;this.g.add(m);return m}
+ // the grass and litter right around your boots, only while you are on foot
+ sod(x,z,on,all){const S=12,R0=on?30:0,ci=Math.floor(x/S),cj=Math.floor(z/S),want=[];this.sods??=new Map();if(on)for(let i=ci-3;i<=ci+3;i++)for(let j=cj-3;j<=cj+3;j++){const d=Math.hypot((i+.5)*S-x,(j+.5)*S-z),k=i+','+j;if(d<R0+6&&!this.sods.has(k))want.push([d,i,j,k])}want.sort((a,b)=>a[0]-b[0]);for(const[,i,j,k]of all?want:want.slice(0,2))this.sods.set(k,this.sodTile(i,j,S));
+  for(const[k,m]of this.sods){const[i,j]=k.split(',');if(!on||Math.hypot((+i+.5)*S-x,(+j+.5)*S-z)>R0+16){m?.removeFromParent();m?.geometry.dispose();this.sods.delete(k)}}}
+ sodTile(i,j,S){const R=rnd(i*3301+j*50021+9),F=[],AT=this.W.atlas.strips,x0=i*S,z0=j*S;for(let n=S*S*this.dens*3.4;n>0;n--){const x=x0+R()*S,z=z0+R()*S,c=cover(x,z),r=R();if(Math.abs(x-creekX(z))<3.6||c.road>.3||onBridge(x,z,3))continue;const open=c.lane>.5||c.pond>.5,kind=c.field>.6?'hay':open||c.cut>.6?r<.4?'hay':'grass':r<.5?'litter':r<.62?'woods':r<.7?'fern':'';if(!kind||open&&fbm(x*.09+9,z*.09)<.36&&r<.5)continue;
+   const[sn,full]=kind==='litter'?[AT.litter?'litter':'woodsS',3.2]:STRIP[kind],A=AT[sn],[u,v,w,hh]=A.r,k=.3+R()*.35,win=.3+R()*.35,W=full*k*win,h=Math.min(full*k/A.asp,kind==='litter'?.12:kind==='grass'||kind==='hay'?.42:.6),o=(1-win)*R(),q=[u+w*o,v,w*win,hh];if(R()<.5){q[0]+=q[2];q[2]*=-1}F.push({p:[x,this.y(x,z)-.05,z,W],b:[h,.5,0,1],r:q,c:[(kind==='hay'?.88:kind==='litter'?.7:.9)+R()*.25,lit(x,z,c),kind==='hay'?-1:kind==='grass'?-2:0,1]})}
+  if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,0,0),S*.72+3);const m=new THREE.Mesh(g,this.mN);m.position.set(x0+S/2,this.y(x0+S/2,z0+S/2),z0+S/2);m.renderOrder=.2;this.g.add(m);return m}
  // keep brush laid down around the truck. all=true fills it in at once
  around(x,z,all){const r=this.far+BT*.7,ci=Math.floor(x/BT),cj=Math.floor(z/BT),n=Math.ceil(r/BT),want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){const d=Math.hypot((i+.5)*BT-x,(j+.5)*BT-z),k=i+','+j;if(d<r&&!this.brush.has(k))want.push([d,i,j,k])}want.sort((a,b)=>a[0]-b[0]);for(const[,i,j,k]of all?want:want.slice(0,1))this.brush.set(k,this.plantTile(i,j));
   for(const[k,m]of this.brush){const[i,j]=k.split(',');if(Math.hypot((+i+.5)*BT-x,(+j+.5)*BT-z)>r+BT){m?.removeFromParent();m?.geometry.dispose();this.brush.delete(k)}}
   for(const m of this.gt){const i=Math.hypot(m.position.x-x,m.position.z-z)<190?m.near:m.farI;if(m.geometry.index!==i)m.geometry.setIndex(i)}}
- show(v){this.g.visible=v;this.W.group.visible=!v;if(!v){for(const m of this.brush.values()){m?.removeFromParent();m?.geometry.dispose()}this.brush.clear()}}
+ show(v){this.g.visible=v;this.W.group.visible=!v;if(!v){this.sod(0,0,false);for(const m of this.brush.values()){m?.removeFromParent();m?.geometry.dispose()}this.brush.clear()}}
 }
 // planks on creosote beams with a rail each side. x runs along the road
 export function bridge(){const B=BRIDGE,L=[],R=rnd(8),ys=[-B.len-1,B.len+1].map(a=>height(B.x+B.fx*a,B.z+B.fz*a));B.y=Math.max(...ys)+.10;const wood=k=>{const v=k*(.8+R()*.4);return[.23*v,.185*v,.135*v,.9,0,0]};

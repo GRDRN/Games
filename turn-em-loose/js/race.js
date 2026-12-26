@@ -1,5 +1,5 @@
 // The race: where the deer beds, which way it runs, and how the pack works the line behind it. No drawing in here.
-import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,standOf,GAS,RAIL,BREAK,LINE} from './block.js?v=1';
+import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,standOf,GAS,RAIL,BREAK,LINE} from './block.js?v=5';
 const N=77,C=15,O=-570,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(ax,az,bx,bz)=>Math.atan2(bx-ax,-(bz-az));
 // Where deer cross the openings. The ones in front of a stand, and the ones nobody is watching.
@@ -28,7 +28,7 @@ export class Race{
   let bx,bz;for(let i=0;i<200;i++){const a=R()*6.28,r=Math.sqrt(R())*cv.r;bx=cv.x+Math.cos(a)*r;bz=cv.z+Math.sin(a)*r;if(cover(bx,bz).lane<.1&&Math.abs(bx-creekX(bz))>8&&(d=>d>90&&d<165)(Math.hypot(bx-cv.cast[0],bz-cv.cast[1])))break}
   this.bed=[bx,bz];
   // next opening it will cross: near, roughly away from the dogs, and by this morning's sign
-  let pts=[[bx,bz]],[lx,lz]=pts[0],dir=bearing(...cv.cast,lx,lz);const used=new Set(),legs=(o.wary?3:2)+(R()<.35?1:0);
+  let pts=[[bx,bz]],[lx,lz]=pts[0],dir=bearing(...cv.cast,lx,lz);const used=new Set(),elk=this.elk=o.deer[0].sp==='elk',legs=(o.wary?3:elk?3:2)+(R()<.35?1:0);
   for(let k=0;k<legs;k++){const P=CROSS.filter(c=>!used.has(c.id)).map(c=>{const mx=(c.a[0]+c.b[0])/2,mz=(c.a[1]+c.b[1])/2,d=Math.hypot(mx-lx,mz-lz);if(d<(k?130:70)||d>620)return[c,-1];return[c,(this.crossW[c.id]??1)*(1.15+Math.cos(wrap(bearing(lx,lz,mx,mz)-dir)))*Math.exp(-d/240)*(.35+R())]}).sort((a,b)=>b[1]-a[1]);if(!P.length||P[0][1]<=0)break;
    const c=P[0][0];used.add(c.id);const[u,v]=Math.hypot(c.a[0]-lx,c.a[1]-lz)<Math.hypot(c.b[0]-lx,c.b[1]-lz)?[c.a,c.b]:[c.b,c.a],j=(R()-.5)*9,ux=v[0]-u[0],uz=v[1]-u[1],ul=Math.hypot(ux,uz),jx=-uz/ul*j,jz=ux/ul*j,e=8/ul;
    pts=pts.concat(pathTo(cost,lx,lz,u[0]-ux*e*2+jx,u[1]-uz*e*2+jz).slice(1),[[u[0]+jx,u[1]+jz],[(u[0]+v[0])/2+jx,(u[1]+v[1])/2+jz],[v[0]+jx,v[1]+jz],[v[0]+ux*e*2+jx,v[1]+uz*e*2+jz]]);[lx,lz]=pts.at(-1);dir=bearing(...u,...v)}
@@ -41,7 +41,9 @@ export class Race{
   if(this.cv.id==='cut'||true){const d=standOf('deck'),m=[(d.cross[0][0]+d.cross[1][0])/2,(d.cross[0][1]+d.cross[1][1])/2];let b=1e9,bi=0;this.path.forEach((p,i)=>{const r=Math.hypot(p[0]-m[0],p[1]-m[1]);if(r<b){b=r;bi=i}});if(b<45&&!this.open.some(o=>Math.abs(o.s0-bi*2)<50))this.open.push({s0:bi*2-25,s1:bi*2+25,x:this.path[bi][0],z:this.path[bi][1],stand:'deck',brush:1})}
   this.open.sort((a,b)=>a.s0-b.s0);
   // deer: the leader runs the line, the rest string out behind
-  this.deer=o.deer.map((rec,i)=>({rec,i,lag:i*(5+R()*6),off:i?(R()-.5)*5:0,s:0,x:bx+i*2,z:bz-i*1.5,h:R()*6,v:0,st:'bed',pause:0,seen:0}));this.lead=this.deer[0];
+  this.deer=o.deer.map((rec,i)=>({rec,i,lag:i*(elk?4+R()*4:5+R()*6),off:i?(R()-.5)*(elk?9:5):0,s:0,x:bx+i*2,z:bz-i*1.5,h:R()*6,v:0,st:'bed',pause:0,seen:0}));this.lead=this.deer[0];
+  // a bull will only run so far before he turns around, in the creek if there is one, and makes the dogs respect him
+  if(elk&&o.deer[0].ant){const c=this.creeks.find(s=>s>160&&s<this.len*.8);this.standAt=[c?c-1:this.len*(.35+R()*.25)];if(R()<.4)this.standAt.push(this.standAt[0]+260+R()*160)}
   // the pack
   this.castPath=resample(round(pathTo(cost,...cv.cast,bx,bz)));if(this.castPath.length*2>1.35*Math.hypot(bx-cv.cast[0],bz-cv.cast[1]))this.castPath=resample([cv.cast,[bx,bz]]);const cl=(this.castPath.length-1)*2;
   this.dogs=o.dogs.map((d,i)=>({d,i,x:cv.cast[0]+(R()-.5)*3,z:cv.cast[1]+(R()-.5)*3,s:-i*1.2-R()*3,h:0,v:0,off:(R()-.5)*(3+i),ph:R()*9,bk:R()*3,st:'cast',tired:0}));
@@ -58,12 +60,14 @@ export class Race{
   // ---- deer
   if(this.st!=='cast'&&this.st!=='over'){const L=this.lead,g=this.gap(),jump=this.t-this.jumpT<5+(this.rush||0);this.rush=Math.max(0,(this.rush||0)-dt);
    for(const d of this.deer){if(d.st==='down'||d.st==='gone')continue;if(d.st==='hit'){this.runHit(d,dt);continue}
-    const fast=this.fast||1;let want=jump||this.scare>0?13:g<45?12.5:g<100?lerp(12.5,8.5,(g-45)/55):g<200?lerp(8.5,5.5,(g-100)/100):g<380?4.6:2.6;
+    const fast=this.fast||1;let want=jump||this.scare>0?13:g<45?12.5:g<100?lerp(12.5,8.5,(g-45)/55):g<200?lerp(8.5,5.5,(g-100)/100):g<380?4.6:2.6;if(this.elk)want=jump||this.scare>0?12:g<45?11.6:g<100?lerp(11.6,8.4,(g-45)/55):g<200?lerp(8.4,6.4,(g-100)/100):g<380?5.6:3.4; // not as quick off the mark, but an elk can trot all day
     const op=this.open.find(o=>d.s>o.s0-7&&d.s<o.s1+2);
-    if(op){if(d.s<op.s0-1&&!op['p'+d.i]&&g>75&&!jump&&!(this.scare>0)){op['p'+d.i]=1;if(d.i===0||R()<.3)d.pause=.7+R()*1.5*clamp((g-60)/120,.2,1)}want=op.brush?Math.max(want,7.5):clamp(want*1.15,6.2,12.8)} // stop at the edge, look, then go
+    if(op){if(d.s<op.s0-1&&!op['p'+d.i]&&g>75&&!jump&&!(this.scare>0)){op['p'+d.i]=1;if(d.i===0||R()<.3)d.pause=(this.elk?1.1:.7)+R()*(this.elk?2.2:1.5)*clamp((g-60)/120,.2,1)}want=op.brush?Math.max(want,7.5):clamp(want*1.15,6.2,12.8)} // stop at the edge, look, then go
     if(d.i){const lead=this.deer.find(q=>q.i<d.i&&q.st==='run');if(lead&&lead.s-d.s<d.lag*.5)want*=.7;else if(lead&&lead.s-d.s>d.lag*2)want*=1.2}
+    if(this.standAt&&d===L&&d.rec.ant&&d.s>this.standAt[0]&&!(this.scare>0)){this.standAt.shift();d.stand=48;d.met=0}
+    if(d.stand>0){d.stand-=dt;want=0;if(g<32&&!d.met){d.met=1;d.stand=9+R()*7;this.emit('stand',{deer:d})}if(this.scare>0||d.stand<=0){d.stand=0;this.rush=4}}else if(d.i&&L.stand>0&&L.s-d.s<d.lag+4)want=0;
     if(d.pause>0){d.pause-=dt;want=0}d.v+=clamp(want-d.v,-22*dt,14*dt);d.s+=d.v*dt;
-    const[x,z]=at(P,d.s),[x2,z2]=at(P,d.s+3),h=bearing(x,z,x2,z2);d.x=x+Math.cos(h)*d.off;d.z=z+Math.sin(h)*d.off;if(d.v>.3)d.h+=wrap(h-d.h)*Math.min(1,dt*6);
+    const[x,z]=at(P,d.s),[x2,z2]=at(P,d.s+3),h=bearing(x,z,x2,z2);d.x=x+Math.cos(h)*d.off;d.z=z+Math.sin(h)*d.off;if(d.stand>0)d.h+=wrap(h+Math.PI-d.h)*Math.min(1,dt*2.5);else if(d.v>.3)d.h+=wrap(h-d.h)*Math.min(1,dt*6);
     if(op&&!op.told&&d.i===0){op.told=1;this.emit('cross',{x:op.x,z:op.z,stand:op.stand,v:d.v})}
     const post=op&&op.stand&&this.posts[op.stand];if(post&&!op['n'+d.i]&&d.s>op.s0+4&&d.v>1){op['n'+d.i]=1;this.npc(d,post,op)}
     if(Math.abs(d.x)>LINE+40||Math.abs(d.z)>LINE+40||d.s>this.len-6){d.st='gone';if(!this.off&&d===L)this.runOff(d);this.emit('gone',{deer:d})}}
@@ -93,7 +97,7 @@ export class Race{
  // past the line the deer lines out, and the pack goes with it until somebody calls or the highway stops them
  runOff(d){this.off=1;const x=Math.abs(d.x)>Math.abs(d.z),n=Math.min(this.path.length-1,Math.max(2,d.s/2|0)),P=this.path.slice(0,n),[a,b]=P.at(-1);for(let i=1;i<=170;i++)P.push(x?[a+Math.sign(d.x)*i*2,b]:[a,b+Math.sign(d.z)*i*2]);this.path=P;this.len=(P.length-1)*2}
  npc(d,post,op){const R=this.R,ok=!this.bucksOnly||d.rec.sex==='buck';if(!ok){this.emit('pass',{post,deer:d,op});return}
-  const n=1+(R()*2.4|0);this.emit('npcshot',{post,deer:d,op,n});const p=post.skill*clamp(1.35-d.v/16,.35,1)*(d.rec.legend?0:1);
+  const n=1+(R()*2.4|0);this.emit('npcshot',{post,deer:d,op,n});const p=post.skill*(this.elk?.75:1)*clamp(1.35-d.v/16,.35,1)*(d.rec.legend?0:1);
   if(R()<p){d.st='hit';d.run=6+R()*45;d.by=post;d.hitS=d.s}else{this.scare=4;this.emit('npcmiss',{post,deer:d,op})}}
  // the player's shot did its work: how far it goes from here
  wound(d,run){d.st='hit';d.run=run;d.by='you';d.hitS=d.s;this.scare=3}

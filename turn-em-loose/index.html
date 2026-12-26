@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Turn 'Em Loose</title>
-<meta name="description" content="Turn 'Em Loose is a free deer hunting game about running dogs. Turn your hounds loose, follow the race by ear, drive the truck to cut the deer off and shoot on the run. Plays on phones and computers.">
+<meta name="description" content="Turn 'Em Loose is a free deer and elk hunting game about running dogs. Turn your hounds loose, follow the race by ear, drive the truck to cut the deer off and shoot on the run. Plays on phones and computers.">
 <meta property="og:title" content="Turn 'Em Loose">
 <meta property="og:description" content="Turn the hounds loose and beat the deer to the crossing. Free to play in your browser.">
 <meta property="og:image" content="https://grdrn.github.io/Games/covers/turn-em-loose.jpg">
 <link rel="icon" href="../favicon.png" type="image/png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1"></head><body>
+<link rel="stylesheet" href="style.css?v=5"></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Turn 'Em Loose</h2><i><b></b></i><p class="dim small" id="lmsg">Loading the dog box</p></div>
 <div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Turn 'Em Loose</h1><p>Drop the tailgate and let the hounds go. Listen to the race, work out where that deer will cross, and be standing there when he does.</p><div class="row"><button class="go" id="start">Go hunting</button><button id="snd">Sound on</button></div></div>
@@ -20,13 +20,15 @@
  <div id="radio" role="status"><b></b><span></span></div><div id="say" role="status"></div>
  <div id="calls"><button id="horn">Horn</button><button id="tone">Tone</button><button id="leave">Quit race</button></div>
  <button class="go" id="walk">Walk to him</button>
+ <div id="zoomw" aria-label="Scope power"><div></div><b>2x</b></div>
  <div id="act"><button id="aim">Shoulder</button><button id="fire">Fire</button></div>
  <div id="steer" aria-label="Steering wheel"><svg id="wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" fill="none" stroke="rgba(12,13,9,.55)" stroke-width="15"/><circle cx="60" cy="60" r="51" fill="none" stroke="#e9e4d4" stroke-width="8"/><path d="M12 56h33M75 56h33M60 74v34" stroke="#e9e4d4" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="58" r="16" fill="#2b2d23" stroke="#e9e4d4" stroke-width="3"/></svg></div>
+ <div id="walkz" aria-label="Walk"><div id="ring"><b></b></div></div>
  <div id="ped"><button id="brk">Brake</button><button id="gas">Gas</button></div>
  <div id="dtop"><button id="out">Get out here</button><button id="dhorn">Horn</button><button id="dtone">Tone</button></div>
  <button class="go" id="loose">Turn 'em loose</button>
 </div>
 <div class="scr" id="big"><div id="bigw"><canvas id="bmap" width="1000" height="1000" aria-label="GPS map of the block with your hounds"></canvas></div><div id="bside"><h3 id="bt"></h3><p id="bd" class="small"></p><div class="row"><button class="go" id="drive">Drive there</button><button id="bx">Close</button></div><p id="bmsg" class="small"></p><div class="row"><button id="bhorn">Horn</button><button id="btone">Tone</button></div></div></div>
 <div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body></html>

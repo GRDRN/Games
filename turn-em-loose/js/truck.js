@@ -1,8 +1,8 @@
 // The dog truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE} from './block.js?v=1';
-import {onBridge,BRIDGE} from './country.js?v=1';
-import {truckParts} from './props.js?v=1';
+import {clamp,ss,cover,LINE} from './block.js?v=5';
+import {onBridge,BRIDGE} from './country.js?v=5';
+import {truckParts} from './props.js?v=5';
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires){Object.assign(this,{C,x,z,h,tires,v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});

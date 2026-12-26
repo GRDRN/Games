@@ -3,14 +3,14 @@ export const YD=0.9144, FPS=0.3048;
 
 // Muzzle speed (fps), G1 ballistic coefficient, bullet weight (grains) and recoil (ft-lb) are typical factory-load figures.
 export const GUNS=[
- {id:'g243',name:'Kestrel 243',cal:'.243 Winchester',action:'Bolt',v:2960,bc:.405,gr:100,recoil:9,moa:1.6,weight:7.6,mag:4,cycle:1.5,price:0,look:{stock:'synthetic',barrel:.60},note:'Flat, mild and easy to shoot well. Light bullet, so pick your angle.'},
+ {id:'g243',name:'Kestrel 243',cal:'.243 Winchester',action:'Bolt',v:2960,bc:.405,gr:100,recoil:9,moa:1.6,weight:7.6,mag:4,cycle:1.5,price:0,look:{stock:'synthetic',barrel:.60},note:'Flat, mild and easy to shoot well. Light bullet, so pick your angle, and light for elk.'},
  {id:'g3030',name:'Saddler 30-30',cal:'.30-30 Winchester',action:'Lever',v:2390,bc:.193,gr:150,recoil:11,moa:2.4,weight:6.8,mag:6,cycle:.9,price:350,look:{stock:'wood',barrel:.52,lever:1},note:'The classic brush gun. Fast follow-ups, best inside 150 yards.'},
  {id:'g12',name:'Marshline Slug',cal:'12 ga sabot slug',action:'Pump',v:1900,bc:.200,gr:300,recoil:30,moa:2.8,weight:8,mag:4,cycle:1.1,price:450,look:{stock:'wood',barrel:.58,fat:1},note:'Hits like a truck, drops like a rock past 150.'},
- {id:'gml',name:'Pathfinder 50',cal:'.50 muzzleloader',action:'Single shot',v:1950,bc:.210,gr:250,recoil:24,moa:1.9,weight:7.8,mag:1,cycle:9,price:520,look:{stock:'wood',barrel:.64,fat:1},note:'One shot, then a long reload. Pays a 40% bonus on every deer.',bonus:1.4},
+ {id:'gml',name:'Pathfinder 50',cal:'.50 muzzleloader',action:'Single shot',v:1950,bc:.210,gr:250,recoil:24,moa:1.9,weight:7.8,mag:1,cycle:9,price:520,look:{stock:'wood',barrel:.64,fat:1},note:'One shot, then a long reload. Pays a 40% bonus on every animal.',bonus:1.4},
  {id:'g270',name:'Ridgeline 270',cal:'.270 Winchester',action:'Bolt',v:3060,bc:.433,gr:130,recoil:17,moa:1.3,weight:7.9,mag:4,cycle:1.5,price:850,look:{stock:'wood',barrel:.62},note:'The deer hunter’s all-rounder. Fast and flat.'},
  {id:'g308',name:'Granger 308',cal:'.308 Winchester',action:'Bolt',v:2820,bc:.415,gr:150,recoil:16,moa:1.1,weight:8.1,mag:4,cycle:1.4,price:1000,look:{stock:'synthetic',barrel:.58},note:'Short action, stiff and accurate, with plenty of punch.'},
  {id:'g65',name:'Longleaf 6.5',cal:'6.5 Creedmoor',action:'Bolt',v:2700,bc:.625,gr:143,recoil:12.5,moa:.8,weight:8.6,mag:4,cycle:1.4,price:1500,look:{stock:'chassis',barrel:.66},note:'Slick bullet that shrugs off wind. The bean-field rifle.'},
- {id:'g300',name:'Highmark 300',cal:'.300 Win. Magnum',action:'Bolt',v:2960,bc:.507,gr:180,recoil:27,moa:.9,weight:8.9,mag:3,cycle:1.6,price:2100,look:{stock:'chassis',barrel:.68},note:'Reaches across the whole valley and still hits hard. Kicks.'},
+ {id:'g300',name:'Highmark 300',cal:'.300 Win. Magnum',action:'Bolt',v:2960,bc:.507,gr:180,recoil:27,moa:.9,weight:8.9,mag:3,cycle:1.6,price:2100,look:{stock:'chassis',barrel:.68},note:'Reaches across the whole valley and still hits hard. The elk rifle. Kicks.'},
 ];
 export const LOADS=[
  {id:'sp',name:'Soft point',price:0,bc:1,moa:1,pen:1,note:'Honest deer ammo.'},
@@ -37,6 +37,7 @@ export const GEAR=[
  {id:'grunt',name:'Grunt tube',price:40,note:'Buck grunts. Curious bucks swing in to look.'},
  {id:'bleat',name:'Doe bleat can',price:40,note:'Estrus bleat. Best from pre-rut on.'},
  {id:'rattle',name:'Rattling antlers',price:80,note:'A fake fight. Loud, best in the rut, spooks young deer.'},
+ {id:'elkcall',name:'Elk bugle and cow call',price:90,note:'A cow call settles a herd and pulls bulls in. A bugle dares a big bull to come and fight. Best in early October.'},
  {id:'lure',name:'Doe-in-heat scent',price:120,note:'Bucks that cross your downwind side stop to check it instead of running, sometimes.'},
  {id:'range',name:'Laser rangefinder',price:220,note:'Reads the yards and the holdover for any deer in your scope.'},
  {id:'cams',name:'Trail cameras',price:260,note:'Shows which bucks are using each stand, and on what wind.'},
@@ -57,6 +58,8 @@ export const WX={
 };
 export const PHASES=[
  {name:'Early season',from:0,rut:.1,date:'Oct'},{name:'Pre-rut',from:3,rut:.55,date:'Oct'},{name:'Peak rut',from:5,rut:1,date:'Nov'},{name:'Late season',from:8,rut:.25,date:'Dec'}];
+// elk rut early, while the deer are still feeding: loud on opening day and over by Thanksgiving
+export const elkRut=i=>[1,.85,.6,.38,.25,.15,.12,.08,0,0][i]??0;
 export const DATES=['Oct 3','Oct 11','Oct 19','Oct 27','Nov 2','Nov 8','Nov 12','Nov 17','Nov 30','Dec 12'];
 export const HUNTS=DATES.length;
 export const phaseOf=i=>[...PHASES].reverse().find(p=>i>=p.from);
@@ -64,7 +67,8 @@ export const COMPASS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','
 export const compass=d=>COMPASS[Math.round(((d%360)+360)%360/22.5)%16];
 
 // Real-world marks to beat. Boone and Crockett all-time book and state weight records.
-export const RECORDS={typical:213.625,typicalWho:'Milo Hanson, Saskatchewan, 1993',book:170,weight:511,weightWho:'Carl Lenander Jr., Minnesota, 1926 (estimated live weight)'};
+export const RECORDS={typical:213.625,typicalWho:'Milo Hanson, Saskatchewan, 1993',book:170,weight:511,weightWho:'Carl Lenander Jr., Minnesota, 1926 (estimated live weight)',
+ elk:{typical:442.625,typicalWho:'White Mountains, Arizona, 1968',book:360}};
 
 // ---- ballistics: G1 drag, gravity and wind, SI units
 const G1=[[0,.2629],[.5,.2032],[.7,.2165],[.8,.2546],[.875,.3084],[.925,.3734],[.95,.4084],[.975,.4448],[1,.4805],[1.05,.5427],[1.1,.5883],[1.2,.6393],[1.3,.6589],[1.4,.6621],[1.5,.6573],[1.6,.6474],[1.8,.621],[2,.5934],[2.2,.5694],[2.5,.5397],[3,.5133],[3.5,.5018],[4,.5006],[5,.4988]];

@@ -1,6 +1,6 @@
 // Woods sound. Hounds carry a mile, so every bark is placed: direction, distance, delay, and the echo off the timber.
-const N=['fall','run','steps','thump','wind','morning','bawl1','bawl2','bawl3','chop1','chop2','chop3','beag1','beag2','beag3','pack','whine','pump','boom','far','shells','truck','door','horn','squelch','splash','brush'];
-export const V=['loose1','loose2','strike1','strike2','jump1','jump2','jump3','gas','beans','bridge','bend','break','deck','north','rail','you1','you2','lose1','lose2','losewater','found1','found2','hit_junior','hit_earline','hit_wade','miss_junior','miss_earline','miss_wade','pass_junior','pass_wade','over1','gone1','foul','shirt1','shirt2','good1','good2','legend','doe','load','bay'];
+const N=['fall','run','steps','thump','wind','morning','bawl1','bawl2','bawl3','chop1','chop2','chop3','beag1','beag2','beag3','pack','whine','pump','boom','rifle','bolt','far','shells','truck','door','horn','squelch','splash','brush','bugle','buglef','mew','ebark'];
+export const V=['loose1','loose2','strike1','strike2','jump1','jump2','jump3','gas','beans','bridge','bend','break','deck','north','rail','you1','you2','lose1','lose2','losewater','found1','found2','hit_junior','hit_earline','hit_wade','miss_junior','miss_earline','miss_wade','pass_junior','pass_wade','over1','gone1','foul','shirt1','shirt2','good1','good2','legend','doe','load','bay','elk1','elk2','elkstand','elkgood','elkcow','elkpass'];
 const LOOPS=['wind','morning','run','steps','pack','truck','whine'];
 export class Sound{
  constructor(){this.b={};this.on=true;this.yaw=0;this.x=this.z=0;this.loops={};this.busy=0;this.voices=0}
