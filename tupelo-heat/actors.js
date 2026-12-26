@@ -103,7 +103,7 @@ function driveStep(v, dt) {
     v.w = lerp(v.w, -turn, 1 - Math.exp(-dt * (v.hand ? 6 : 10)));
   } else { v.w *= Math.exp(-dt * .6); if (v.dead) { vf *= Math.exp(-dt * 1.6); vl *= Math.exp(-dt * 3); } }
   v.vx = vf * si - vl * co; v.vz = vf * co + vl * si; v.h += v.w * dt; v.vf = vf;
-  v.x += v.vx * dt; v.z += v.vz * dt; const gy = ground(v.x, v.z, v.y);
+  v.x += v.vx * dt; v.z += v.vz * dt; const gm = ground(v.x, v.z, v.y), wb = s.L * .3, g1 = ground(v.x + si * wb, v.z + co * wb, v.y), g2 = ground(v.x - si * wb, v.z - co * wb, v.y), gy = Math.abs(g1 - gm) + Math.abs(g2 - gm) > .7 ? gm : (g1 + g2) / 2;   // riding on both axles
   v.gy = gy;
   if (v.y > gy + .02) { v.vy -= 22 * dt; v.y += v.vy * dt; if (v.y <= gy) { if (v.vy < -9) hurtCar(v, -v.vy * 1.6, null); v.y = gy; v.vy = 0; } } else { v.vy = Math.max(0, (gy - v.y) / dt * .5); if (v.vy > 9) v.vy = 0; v.y = gy; }
   if (v.y < gy + .3) { const a = ground(v.x + si * 1.5, v.z + co * 1.5, v.y + .6), b = ground(v.x - si * 1.5, v.z - co * 1.5, v.y + .6); v.pitch = lerp(v.pitch, Math.abs(a - b) > 1.6 ? 0 : Math.atan2(b - a, 3), 1 - Math.exp(-dt * 12)); const c = ground(v.x + co, v.z - si, v.y + .6), d = ground(v.x - co, v.z + si, v.y + .6); v.tilt = lerp(v.tilt || 0, Math.abs(c - d) > 1.4 ? 0 : Math.atan2(c - d, 2), 1 - Math.exp(-dt * 12)); }

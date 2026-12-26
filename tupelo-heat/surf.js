@@ -155,17 +155,29 @@ function roadMat(deck) {                 // markings come from distance across, 
     Object.assign(s.uniforms, SURF); s.vertexShader = 'attribute vec4 aR; attribute vec3 aT; varying vec4 vR; varying vec3 vT,vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=aR; vT=aT; vW=position;');
     s.fragmentShader = SGL + `varying vec4 vR; varying vec3 vT,vW;
       float ln(float d,float w){ float a=fwidth(d)+.001; return (1.-smoothstep(w,w+a,abs(d)))*min(1.,2.*w/a+.15); }\n` + s.fragmentShader.replace('#include <map_fragment>', `
-      vec2 q=vW.xz; float u=vR.x, hw=vR.y, j=min(vR.z,vR.w), ty=floor(vT.y+.5), v=vT.x; bool cn=ty>2.5&&ty<3.5; float ly=cn?17.:2.; vec2 su=q/(cn?4.5:5.); vec3 t1=sC(ly,su), t2=sC(ly,su*.23+.37); wNm=sN(ly,su); vec3 c=mix(t1,t2,.38)*(cn?.33:ty<.5?.50:.58); float a=bn(q*.21), b=bn(q*1.3); c*=.78+.42*mix(a,b,.35);
-      float lane=abs(abs(abs(u)-hw*.5)-.78); if(ty>.5) c*=1.-.16*smoothstep(.55,0.,lane)*(.5+b); c*=1.+.12*exp(-pow((abs(u)-hw*.5)/.3,2.))*step(.5,ty)*0.; float pt=smoothstep(.62,.9,bn(vec2(u*.35+7.,v*.11)))*step(.5,ty); c*=1.-.28*pt; float seam=exp(-pow(u/.05,2.))*step(ty,.5)*.25; c*=1.-seam;
-      c=mix(c,c*vec3(.66,.62,.56),smoothstep(hw-.8,hw-.05,abs(u))*.8); wRo=clamp(wNm.b,.05,1.);
-      float oil=smoothstep(.55,.95,bn(vec2(u*1.1,v*.35)+9.))*exp(-pow((abs(u)-hw*.5)/.6,2.))*step(.5,ty); c*=1.-.35*oil; float wet=smoothstep(.66,.82,bn(q*.33+3.))*smoothstep(.35,.75,b); wRo=mix(wRo,.10,wet*.8); c*=1.-.32*wet;
-      vec3 mk=sC(12.,q/3.); float wear=smoothstep(.10,.42,mk.r); float open=smoothstep(.2,.6,j); vec3 yel=vec3(.55,.31,.045)*(.6+.5*mk.r), wh=vec3(.58)*(.6+.5*mk.r); float mm=0.; vec3 mc=wh; float dash=smoothstep(.0,.03,fract(v/12.)-.02)*(1.-smoothstep(.27,.3,fract(v/12.)));
-      if(ty>.5&&ty<2.5){ mm=open*max(ln(u-.16,.06),ln(u+.16,.06)); mc=yel; }
-      if(ty>1.5&&ty<2.5){ float w=max(open*ln(abs(u)-hw*.5,.06)*dash,open*ln(abs(u)-hw+.3,.05)*.9); if(w>mm){ mm=w; mc=wh; } }
-      if(cn){ float w=max(open*ln(u,.07)*dash,open*ln(u-hw+.35,.07)), y=open*ln(u+hw-.35,.07); mm=max(w,y); mc=y>w?yel:wh; }
-      if(vT.z>.5&&ty>.5){ float z=step(1.2,j)*step(j,3.8); float st=smoothstep(.0,.06,abs(fract(u/1.1)-.5)-.24); float w=max(z*st*step(abs(u),hw-.4),step(4.5,j)*step(j,4.95)*step(abs(u),hw-.4)); if(w>mm){ mm=w; mc=wh; } }
+      vec2 q=vW.xz; float u=vR.x, hw=vR.y, j=min(vR.z,vR.w), ty=floor(vT.y+.5), v=vT.x, fz=floor(vT.z), age=fract(vT.z)*2.5, au=abs(u); bool cn=ty>2.5&&ty<3.5, five=ty>3.5&&ty<4.5||ty>6.5, kerb=fz>3.5&&hw<50.; float zb=mod(fz,4.);
+      float ly=cn?17.:2.; vec2 su=q/(cn?4.5:3.1); vec3 t1=sC(ly,su), mn=texture(tC,vec3(.5,.5,ly),12.).rgb; mn*=mn; wNm=sN(ly,su); float gr=dot(t1,vec3(.33))/max(dot(mn,vec3(.33)),.01); float a=bn(q*.045+3.), b=bn(q*1.3);
+      vec3 c=mix(vec3(.066,.067,.070),vec3(.185,.178,.166),cn?1.15:age); c*=mix(1.,clamp(gr,.45,1.7),cn?.30:.34)*(.93+.14*a);                  // even pavement with fine grain, a little lighter and darker from place to place
+      float lw=five?3.35:ty>1.5?hw*.5:hw; float lc=five?(au<1.8?0.:au<5.15?3.47:6.82):cn?(u<-.7?-2.5:1.15):ty>1.5&&ty<2.5?(au<hw*.5?hw*.25:hw*.75):hw*.5; float ld=cn?abs(u-lc):abs(au-lc);
+      if(hw<50.){ float tr=exp(-pow((ld-.82)/.30,2.)); c*=1.+.07*tr*step(.5,ty)*(1.-.5*age); c*=1.-.13*exp(-pow(ld/.42,2.))*step(.5,ty)*(.6+.6*bn(vec2(u*.8,v*.07))); }   // tyres polish two tracks, oil darkens the middle
+      if(!cn){ float pc=step(.86,bh(floor(vec2(u*.27+40.,v*.045))))*step(.35,age)*step(hw,50.); c*=1.-.20*pc; }   // square patches on old streets
+      else { float jn=abs(fract(v/5.)-.5)*5.; c*=1.-.4*(1.-smoothstep(.012,.02+fwidth(v),2.5-jn)); }
+      wRo=clamp(.80+.2*wNm.b,.05,1.); float wet=0.;
+      if(kerb&&ty!=3.){ float g=smoothstep(hw-.47,hw-.45+fwidth(u),au)*step(.0,j); vec3 gc=sC(17.,q/3.)*vec3(.62,.60,.56)*(.85+.2*b); gc*=1.-.4*(1.-smoothstep(.01,.02+fwidth(v),abs(fract(v/3.)-.5)*3.)); c=mix(c,gc,g); c*=1.-.35*exp(-pow((au-hw+.46)/.02,2.)); }                                   // concrete gutter
+      else if(hw<50.) c=mix(c,c*vec3(.80,.75,.66),smoothstep(hw-.55,hw-.05,au+.3*b-.15)*.7);
+      vec3 mk=sC(12.,q/3.); float wear=smoothstep(.06,.30,mk.r+.12*(1.-age)); float open=smoothstep(.2,.6,j); vec3 yel=vec3(.56,.33,.045)*(.7+.4*mk.r), wh=vec3(.60)*(.7+.4*mk.r); float mm=0.; vec3 mc=wh; float da=fwidth(v)+.03, dv=fract(v/12.)*12., dash=smoothstep(0.,da,dv)*(1.-smoothstep(3.,3.+da,dv)); float edge=kerb?0.:1.;
+      if(ty>.5&&ty<2.5){ mm=open*max(ln(u-.16,.055),ln(u+.16,.055)); mc=yel; }
+      if(ty>1.5&&ty<2.5){ float w=max(open*ln(au-hw*.5,.055)*dash,open*edge*ln(au-hw+.3,.055)); if(w>mm){ mm=w; mc=wh; } }
+      if(ty>.5&&ty<1.5){ float w=open*edge*ln(au-hw+.45,.055); if(w>mm){ mm=w; mc=wh; } }
+      if(ty>5.5&&ty<6.5){ float w=max(open*ln(u,.055)*dash,edge*ln(u-hw+.45,.055)), y=edge*ln(u+hw-.45,.055); mm=max(w,y); mc=y>w?yel:wh; }
+      if(ty>4.5&&ty<5.5){ float w=ln(u-hw+.5,.055), y=ln(u+hw-.5,.055); mm=max(w,y); mc=y>w?yel:wh; }
+      if(cn){ float w=max(open*ln(u+.65,.06)*dash,ln(u-3.,.06)), y=ln(u+4.35,.06); mm=max(w,y); mc=y>w?yel:wh; }
+      float sd=vR.w<vR.z?1.:-1.;
+      if(five){ float bay=step(j,34.)*step(6.,j), ap=step(0.,u*sd); float y=max(ln(au-1.86,.055),ln(au-1.60,.055)*dash)*(1.-bay*ap); float w=max(hw>7.?ln(au-5.15,.055)*dash:edge*ln(au-hw+.45,.055),ln(au-1.8,.055)*bay*ap); y*=open; w*=open; mm=max(w,y); mc=y>w?yel:wh;
+        float s1=j-15., x1=u*sd; float ar=0.; if(j<40.){ float st=step(abs(x1-.25),.09)*step(-1.4,s1)*step(s1,.55); st=max(st,step(abs(s1+1.05-.0),.0)); float el=step(abs(s1+1.35),.10)*step(-.45,x1)*step(x1,.34); float hd=step(-1.0,x1)*step(x1,-.42)*step(abs(s1+1.35),(x1+1.0)*.62); ar=max(st,max(el,hd)); } if(ar>mm){ mm=ar; mc=wh; } }
+      if(zb>.5&&ty>.5&&hw<50.){ bool ea=vR.z<vR.w; bool on=ea?mod(zb,2.)>.5:zb>1.5; if(on){ float lim=step(au,hw-.6); float z=step(1.2,j)*step(j,3.8); float st=smoothstep(.0,.06,abs(fract(u/1.1)-.5)-.24); float w=max(z*st*lim,step(4.7,j)*step(j,5.2)*lim*(ty==6.||ty==3.?1.:step(.2,u*sd))); if(w>mm){ mm=w; mc=wh; } } }
       mm*=wear; c=mix(c,mc,mm*.92); wRo=mix(wRo,.7,mm); diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=wRo;')
-      .replace('#include <normal_fragment_maps>', '{ vec2 nx=(wNm.xy*2.-1.)*(1.-smoothstep(14.,60.,length(vViewPosition)))*(1.-.8*wet)*.45; normal=normalize(normal+(viewMatrix*vec4(nx.x,0.,-nx.y,0.)).xyz); }');
+      .replace('#include <normal_fragment_maps>', '{ vec2 nx=(wNm.xy*2.-1.)*(1.-smoothstep(10.,40.,length(vViewPosition)))*.22; normal=normalize(normal+(viewMatrix*vec4(nx.x,0.,-nx.y,0.)).xyz); }');
   };
   m.customProgramCacheKey = () => 'road' + deck; return m;
 }
