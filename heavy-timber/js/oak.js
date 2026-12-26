@@ -1,6 +1,6 @@
 // White oak ridge in real geometry: grown trees, saplings, brush, logs and loose leaves, lit and fogged like everything else.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,height,cover,fbm,creekX} from './world.js?v=7';
+import {rnd,height,cover,fbm,creekX} from './world.js?v=8';
 const D2=57.29578,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const TREE=['oakA','oakB','oakC','poleA','poleB','pineA','pineB','cedar'],RAD=[.44,.33,.56,.115,.075,.29,.21,.12],GREEN=new Set(['pineA','pineB','cedar']);
 // The floor is kept open, like a real oak ridge in late fall: leaf litter, trunks, hardly any brush below head height.
