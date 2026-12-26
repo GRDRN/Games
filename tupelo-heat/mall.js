@@ -45,7 +45,7 @@ const MB = {                              // wall colours, read from public phot
   tan: { m: 'st', c: 'd3c2a4', c2: 'c4b190', lo: '937a62', lm: 'br', tr: 'ece3cf', cop: 'b9a88a', can: 'e0d5bd' },
   brick: { m: 'br', c: 'a9715a', c2: '98634d', lo: '7d5143', lm: 'br', tr: 'e2d7c0', cop: 'cfc2a8', can: 'ded3bc' },
   grey: { m: 'st', c: 'c2bdb2', c2: 'aaa59a', lo: '7c7871', lm: 'cn', tr: 'dedad0', cop: '8d8a84', can: '6a6b6c' },
-  walm: { m: 'st', c: 'c3b59c', c2: 'b2a389', lo: '8d8171', lm: 'cn', tr: '8f877a', cop: '6f6a62' },
+  walm: { m: 'cn', c: 'c3b59c', c2: 'b2a389', lo: '8d8171', lm: 'cn', tr: '8f877a', cop: '6f6a62' },
   lowe: { m: 'cn', c: 'c9c5bb', c2: 'b8b4aa', lo: '8a8780', lm: 'cn', tr: '2c4a78', cop: '2c4a78' },
   depo: { m: 'cn', c: 'c4b49a', c2: 'b5a58b', lo: '8c7d68', lm: 'cn', tr: 'c8672a', cop: 'a89a82' },
   shed: { m: 'se', c: 'cfc9ba', c2: 'cfc9ba', lo: '8c8578', lm: 'br', tr: '3e6b4c', cop: '3e6b4c' }
@@ -95,12 +95,15 @@ const _E = (g, x) => ({ g, ...x }), MSTORES = {
   670: { B: 'tan', rear: [1, 3], k: { 2: [['EVENT ZONA', -5907, 26, 'big', { g: 8, p: 3, up: 1.8, c: '7c2a5a', pc: 'ece3cf', h: 1.4 }]] } },
   1240: { B: 'brick', rear: [14, 15, 20, 24, 31], k: { 11: [['MALCO', -163, 10.3, 'big', { g: 6.5, p: 1.8, up: 4, c: '7c2620', pc: 'd3c2a4', fg: 'f4d060', h: 1.5, gh: 4, s2: 'CINEMA GRILL' }]], 7: [['', -4699, 26, 'plain']] } }
 };
+// New big stores have clean walls: smooth stucco, painted block and flat sign panels, not the weathered plaster and concrete of downtown.
+const _mm = (m, c) => m === 'st' ? (/^[\da-f]{6}$/.test(c || '') && (v => Math.max(...v) - Math.min(...v) > 74)([0, 2, 4].map(i => parseInt(c.substr(i, 2), 16))) ? 'pn' : 'ef') : m === 'cn' ? 'bk' : m === 'tr' ? 'pn' : m;
+const _clean = u => { u.m = _mm(u.m, u.c); u.e = u.e.split('; ').map(p => /^[bn] /.test(p) ? (/ m=/.test(p) ? p.replace(/ m=(\w+)/, (_, m) => ' m=' + _mm(m, (/ c=(\w+)/.exec(p) || [])[1])) : p + ' m=pn') : /^pd /.test(p) && !/ bm=/.test(p) ? p + ' bm=pn' : p).join('; '); return u; };
 const MBC = new Set(), MPIER = [];         // which buildings belong here, and the piers a car or a person can run into
 function mFront(i, k, S) {
   const m = wallMid(i, k), B = MB[S.wb?.[k] || S.B], z = Math.abs(m.nx) > .7, tx = m.nz, tz = -m.nx, l = m.l, rear = S.rear?.includes(k), H = Math.round((D.pph[PO[i] * 2 + 1] / 5) * 10) / 10, at = c => (z ? (c - m.z1) / tz : (c - m.x1) / tx), U = [], pl = w => { if (w > .02) U.push(mPlain(w, H, B, rear)); };
   const L = (S.k[k] || []).filter(s => s[3]).map(s => ({ s, a: at(s[1]) })).sort((p, q) => p.a - q.a); let s = 0;
   for (let j = 0; j < L.length; j++) { const { s: [t, , w0, kind, o], a } = L[j], w = Math.min(w0, l - s); if (kind === 'plain' || w < 3) continue; let b = clamp(a - w / 2, s, l - w); if (b - s < 1.5) b = s; pl(b - s); let e = b + w; if (l - e < 1.2 && j === L.length - 1) e = l; const W = e - b, u = kind === 'big' ? mBig(W, H, B, { ...o, t }) : kind === 'shop' ? mShop(W, H, B, { ...o, t }) : kind === 'bays' ? mBays(W, H, B, { ...o, t }) : mGlass(W, H, B); U.push(u); if (u.pr) { const [pa, pb, pw, d] = u.pr; for (const [c, g] of [[pa, -1], [pb, 1]]) for (let q = .45; q < pw; q += .9) { const v = b + c + g * q; MPIER.push(m.x1 + tx * v + m.nx * (d - .3), m.z1 + tz * v + m.nz * (d - .3)); } } s = e; }
-  pl(l - s); return U;
+  pl(l - s); return U.map(_clean);
 }
 function mGlass(w, H, B) { const { x, y } = _mw(w, H + .6), n = Math.max(2, Math.round(w / 1.8)); return { w, H, m: B.m, c: B.c, t: B.tr, cop: B.cop, o: `s ${x(.7)} ${x(w - .7)} ${y(.5)} ${y(4.2)} g${n}x2 f=6d7072`, e: `b 0 100 0 ${y(.45)} .08 c=${B.lo} m=${B.lm}; b 0 100 ${y(4.3)} ${y(4.55)} .6 c=${B.tr}; b 0 100 ${y(H - .9)} ${y(H - .6)} .07 c=${B.tr}` }; }
 for (const i in MSTORES) { const S = MSTORES[i], M = new Map(), n = BO[+i + 1] - BO[i]; for (let k = 0; k < n; k++) M.set(k, mFront(+i, k, S)); FRONTS[i] = M; RF[i] = {}; const B = MB[S.B]; STYLE[i] = [B.m === 'br' ? 'brickp' : 'stucco', fcol(B.m === 'br' ? 'brickp' : 'stuccoP', B.c)]; MBC.add(+i); }
