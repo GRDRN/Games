@@ -2,8 +2,8 @@
 // shadows and sky light that is worked out for each 400 m square from the scanned buildings and trees.
 'use strict';
 // ---------------------------------------------------------------- material sheets (the rebuilt block uses the same ones)
-const LAY = { brick: 0, stucco: 1, asphalt: 2, walk: 3, roof: 4, tar: 5, corr: 6, paver: 7, paint: 8, galv: 9, tile: 10, sign: 11, mark: 12, grass: 13, shingle: 14, siding: 15, seam: 16, conc: 17, bark: 18, stone: 19, dirt: 20, lit: 21, gloss: 22, metal: 23, cloth: 24, pbrick: 25 };
-const SHEET = [2.03, 4, 5, 3, 6, 6, 1, 1.6, 2, 2, 1.2, 1, 3, 2.5, 1.8, 1.2, 1.6, 3, 1, 3.2, 3, 2, 2, 2, 2, 2.03];
+const LAY = { brick: 0, stucco: 1, asphalt: 2, walk: 3, roof: 4, tar: 5, corr: 6, paver: 7, paint: 8, galv: 9, tile: 10, sign: 11, mark: 12, grass: 13, shingle: 14, siding: 15, seam: 16, conc: 17, bark: 18, stone: 19, dirt: 20, lit: 21, gloss: 22, metal: 23, cloth: 24, pbrick: 25, eifs: 26, block: 27, panel: 28 };
+const SHEET = [2.03, 4, 5, 3, 6, 6, 1, 1.6, 2, 2, 1.2, 1, 3, 2.5, 1.8, 1.2, 1.6, 3, 1, 3.2, 3, 2, 2, 2, 2, 2.03, 5, 5, 5];
 const SURF = (() => {
   const I = window.SHEETS, N = 21, sheet = (a, b) => {
     const s = a.width, na = Math.round(a.height / s), c = canv(s, s, () => { }), g = c.getContext('2d', { willReadFrequently: true }), d = new Uint8Array(s * s * 4 * N);
@@ -33,8 +33,8 @@ function solidMat(pu = PHOTO, o = {}) {
       #endif
       vW=(modelMatrix*cw).xyz;`).replace('#include <color_vertex>', '').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(normal);').replace('void main() {', 'attribute float aLn;\nvoid main() { float laynum=aLn;');
     s.fragmentShader = SGL + 'varying vec3 vC,vW; varying vec2 vS; varying float vL,vR; uniform sampler2D pm; uniform float pw; uniform vec2 org;\n' + s.fragmentShader.replace('#include <map_fragment>', `
-      float ly=floor(vL+.5); bool pb=ly>24.5; if(pb) ly=0.; float lz=min(ly,20.); vec3 tx=sC(lz,vS); wNm=sN(lz,vS); wRo=clamp(wNm.b,.05,1.); wMe=0.; wEm=vec3(0.); vec3 up=abs(normalize(cross(dFdx(vW),dFdy(vW)))); vec3 tn=vC;
-      if(pb) tx=vec3(mix(.95,dot(tx,vec3(.547)),.62)); else if(ly==0.){ tx=mix(vec3(dot(tx,vec3(.333))),tx,.55); tx=mix(vec3(.6),tx,.72); }      // painted brick keeps the joints but not the brick colour
+      float ly=floor(vL+.5); bool pb=ly==25.; if(pb) ly=0.; float lz=min(ly,20.); vec3 tx=sC(lz,vS); wNm=sN(lz,vS); wRo=clamp(wNm.b,.05,1.); wMe=0.; wEm=vec3(0.); vec3 up=abs(normalize(cross(dFdx(vW),dFdy(vW)))); vec3 tn=vC;
+      if(pb) tx=vec3(mix(.95,dot(tx,vec3(.547)),.62)); else if(ly==0.){ tx=mix(vec3(dot(tx,vec3(.333))),tx,.55); tx=mix(vec3(.6),tx,.72); } else if(ly==1.) tx=mix(vec3(.72),tx,.5);      // painted brick keeps the joints but not the brick colour
       if(ly<21.){
         if(ly==14.||ly==4.||ly==5.||ly==0.||ly==17.||ly==3.){ vec3 t2=sC(lz,vS*.21+.37); tx*=.62+.38*dot(t2,vec3(.33))/(ly==14.?.36:.52); }
         if(vR>.5&&pw>.5){ vec2 q=(vW.xz-org)/${(1280).toFixed(1)}; vec3 ph=texture2D(pm,vec2(q.x,1.-q.y)).rgb; ph*=ph; float on=step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.); float pl=dot(ph,vec3(.33)); ph=mix(vec3(pl),ph,.75); tn=mix(tn,clamp(ph*(ly==14.?2.5:2.1),vec3(.035),vec3(1.25)),on*.88); }
@@ -42,7 +42,12 @@ function solidMat(pu = PHOTO, o = {}) {
         if(ly==9.||ly==16.) wMe=ly==9.?.5:.25; if(ly==6.) wMe=.3;
         if(up.y<.5){ float sk=bn(vec2((vW.x+vW.z)*3.1,vW.y*.35)); tx*=1.-.16*smoothstep(.55,.95,sk); }
         if(ly==4.||ly==5.){ float wt=smoothstep(.62,.8,bn(vW.xz*.3+3.))*smoothstep(.35,.75,b); wRo=mix(wRo,.12,wt*.7); tx*=1.-.35*wt; }
-      } else if(ly==21.){ tx=vC*.4; wEm=vC*1.6; wRo=.5; wNm=vec3(.5,.5,.5); } else if(ly==22.){ tx=vC*.5; wRo=.06; wNm=vec3(.5); } else if(ly==23.){ tx=vC*(.9+.2*bn(vW.xz*3.+vW.y)); wRo=.34; wMe=.75; wNm=vec3(.5); } else { tx=vC*(.8+.3*bn(vS*vec2(60.,60.))); wRo=.95; wNm=vec3(.5); }
+      } else if(ly==21.){ tx=vC*.4; wEm=vC*1.6; wRo=.5; wNm=vec3(.5,.5,.5); } else if(ly==22.){ tx=vC*.5; wRo=.06; wNm=vec3(.5); } else if(ly==23.){ tx=vC*(.9+.2*bn(vW.xz*3.+vW.y)); wRo=.34; wMe=.75; wNm=vec3(.5); } else if(ly>25.5){ // big-store walls, drawn here: smooth stucco with reveal joints, painted block, flat sign panel. vS is a fifth of a metre
+        vec2 m=vS*5., fw=max(fwidth(m),vec2(1e-4)), cl=ly==27.?vec2(.406,.203):vec2(4.8,2.4), q=m/cl; if(ly==27.) q.x+=.5*mod(floor(q.y),2.); vec2 d=(.5-abs(fract(q)-.5))*cl; float jw=ly==27.?.006:.011; vec2 jt=(1.-smoothstep(vec2(jw),jw+fw,d))*min(vec2(1.),jw*2./fw); float j=ly==28.?0.:max(jt.x,jt.y);
+        float nr=1.-smoothstep(.3,1.2,max(fw.x,fw.y)*70.), bl=1.-smoothstep(.25,1.,max(fw.x/cl.x,fw.y/cl.y)); tx=vC*(.97+.06*bn(vW.xz*.13+vW.y*.11));
+        if(ly<28.) tx*=1.+(bn(m*70.)-.5)*.14*nr; if(ly==27.) tx*=1.+(bh(floor(q)+3.)-.5)*.07*bl; tx*=1.-(ly==27.?.20:.34)*j;
+        wRo=ly==28.?.5:.92; wNm=vec3(.5); if(ly<28.) wNm.xy+=sign(fract(q)-.5)*jt*-.12*bl; }
+      else { tx=vC*(.8+.3*bn(vS*vec2(60.,60.))); wRo=.95; wNm=vec3(.5); }
       diffuseColor.rgb=tx;`).replace('#include <color_fragment>', '').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=wRo;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=wMe;')
       .replace('#include <normal_fragment_maps>', `{ vec3 ng=normal; vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vS),s1=dFdy(vS); vec3 T=q0*s1.y-q1*s0.y, B=q1*s0.x-q0*s1.x; float dt=s0.x*s1.y-s1.x*s0.y; T*=sign(dt); B*=sign(dt); float il=max(dot(T,T),dot(B,B)); if(il>0.){ il=inversesqrt(il); vec2 nx=wNm.xy*2.-1.; float far=1.-smoothstep(16.,80.,length(vViewPosition)); normal=normalize(ng*max(sqrt(1.-min(dot(nx,nx),.9)),.3)+(T*nx.x+B*nx.y)*il*far); } }`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=wEm;');
@@ -65,7 +70,7 @@ function packGeo(s) {
   g.setAttribute('position', new T3.Float32BufferAttribute(s.p, 3)); g.setAttribute('normal', new T3.BufferAttribute(N, 4, true)); g.setAttribute('uv', new T3.Float32BufferAttribute(s.u, 2)); g.setAttribute('aC', new T3.BufferAttribute(C, 4)); g.setAttribute('aLn', new T3.BufferAttribute(L, 1)); g.setIndex(s.i); g.computeBoundingSphere(); return g;
 }
 const MATSB = {        // old material name -> sheet, and how its texture coordinates turn into sheet units
-  brickp: ['brick', 14.4 / 2.03, 5.6 / 2.03], pbrick: ['pbrick', 14.4 / 2.03, 5.6 / 2.03], stone: ['stone', 4, 2.125], stuccoP: ['stucco', 1.25], sidep: ['siding', 2.5, 1.333], metalp: ['seam', 15, 6.25], trim: ['paint', 2.5], dark: ['paint', 2.5], cloth: ['cloth', 2.5], roof: ['shingle', 1.916, 1.916, 1], seam: ['seam', 1.136, 1.136, 1], awm: ['seam', 1.136], aws: ['shingle', 1.916], flat: ['roof', 2, 2, 1], dome: ['galv', 1], gloss: ['gloss', 1], lit: ['lit', 1], steel: ['metal', 1], galv: ['galv', 1], conc: ['conc', 4 / 3], kerb: ['walk', 1], corr: ['corr', 1], tar: ['tar', 1]
+  brickp: ['brick', 14.4 / 2.03, 5.6 / 2.03], pbrick: ['pbrick', 14.4 / 2.03, 5.6 / 2.03], stone: ['stone', 4, 2.125], stuccoP: ['stucco', 1.25], sidep: ['siding', 2.5, 1.333], metalp: ['seam', 15, 6.25], trim: ['paint', 2.5], dark: ['paint', 2.5], cloth: ['cloth', 2.5], roof: ['shingle', 1.916, 1.916, 1], seam: ['seam', 1.136, 1.136, 1], awm: ['seam', 1.136], aws: ['shingle', 1.916], flat: ['roof', 2, 2, 1], dome: ['galv', 1], gloss: ['gloss', 1], lit: ['lit', 1], steel: ['metal', 1], galv: ['galv', 1], conc: ['conc', 4 / 3], eifs: ['eifs', 1], cblock: ['block', 1], spanel: ['panel', 1], kerb: ['walk', 1], corr: ['corr', 1], tar: ['tar', 1]
 };
 // ---------------------------------------------------------------- window walls
 const WSTY = { siding: 0, sidingF: 0, ranch: 1, ranchF: 1, brick: 2, brickF: 2, stone: 4, stucco: 5, metal: 6, office: 8, glass: 9, front: 10, pane: 11, paneS: 12, apart: 13 }, WLAY = { siding: 'siding', ranch: 'brick', brick: 'brick', stone: 'stone', stucco: 'stucco', metal: 'seam', office: 'stucco' };
@@ -110,7 +115,7 @@ const wallMat = std({ roughness: 1, metalness: 1 }); wallMat.onBeforeCompile = s
   s.vertexShader = 'attribute vec4 aC,aW; varying vec3 vC,vW,vN; varying vec2 vU; varying vec4 vK; varying float vY;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vC=aC.rgb/255.; vC*=vC; vY=aC.w; vU=uv; vK=vec4(aW.xy*.01,aW.zw); vW=position; vN=objectNormal;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(normal);');
   s.fragmentShader = SGL + WALLGL + s.fragmentShader.replace('#include <map_fragment>', `
     int st=int(vY+.5); vec4 a0=A0[st],a1=A1[st]; float ly=a0.x, kd=floor(a1.w+.5), sd=floor(vK.z+.5), blk=floor(vK.w+.5); vec2 S=vK.xy, dU=dFdx(vU), dV=dFdy(vU), aw=abs(dU)+abs(dV); vec3 Ng=normalize(vN), T=vec3(-Ng.z,0.,Ng.x); vec3 V=normalize(vW-cameraPosition), r=vec3(dot(V,T),V.y,max(-dot(V,Ng),.03));
-    float tl=st==0?1.2:st==4?3.2:st==5||st==8||st==9?4.:st==6||st==7?1.6:st==10?1.2:st==11||st==12?2.:2.03; vec2 u=vU/tl+vec2(bh(vec2(sd,3.)),0.); wNm=sNg(ly,u,dU/tl,dV/tl); vec3 tx=sCg(ly,u,dU/tl,dV/tl); { vec3 t2=sC(ly,u*.19+.3); tx*=.7+.3*dot(t2,vec3(.33))/(ly==0.?.60:.72); }
+    float tl=st==0?1.2:st==4?3.2:st==5||st==8||st==9?4.:st==6||st==7?1.6:st==10?1.2:st==11||st==12?2.:2.03; vec2 u=vU/tl+vec2(bh(vec2(sd,3.)),0.); wNm=sNg(ly,u,dU/tl,dV/tl); vec3 tx=sCg(ly,u,dU/tl,dV/tl); if(ly==1.) tx=mix(vec3(.72),tx,.5); { vec3 t2=sC(ly,u*.19+.3); tx*=.7+.3*dot(t2,vec3(.33))/(ly==0.?.60:.72); }
     wRo=clamp(wNm.b,.05,1.); wMe=ly==16.?.2:0.; wEm=vec3(0.); vec3 tint=vC; if(ly==0.){ float gr=dot(tx,vec3(.33)); tx=mix(tx,vec3(gr),.2); }
     float a=bn(vW.xz*.31+vW.y*.21), b=bn(vec2(vU.x*2.6,vU.y*.45)+sd); tx*=tint*(.84+.3*a)*(1.-.16*smoothstep(.55,.95,b)); vec2 nx=wNm.xy*2.-1.; float gls=0.;
     float hs=vU.y; if(kd<5.5&&hs>-3.){ tx*=mix(.66,1.,smoothstep(-.05,.5,hs+.22*b)); if((st==0||st==1)&&hs<.28){ float c=cv(hs-.26,aw.y); vec3 bf=sC(0.,vU/2.03)*vec3(.34,.20,.15); if(st==1) bf*=1.; tx=mix(tx,bf,c); } }

@@ -2,8 +2,8 @@
 // History's Historic Resources Inventory. No photograph is used in the game: each front is a short list of parts, placed as they appear in the picture.
 'use strict';
 // Average brightness of each surface sheet, so a wall ends up the colour that was read from the photo.
-const FAVG = { brickp: [.61, .61, .6], pbrick: [.95, .95, .95], stuccoP: [.72, .72, .72], sidep: [.78, .77, .74], stone: [.68, .64, .57], trim: [.76, .76, .76], corr: [.52, .51, .51], seam: [.64, .65, .66], awm: [.64, .65, .66], aws: [.39, .37, .35], conc: [.52, .5, .45], roof: [.39, .37, .35], metalp: [.64, .65, .66] };
-const FMAT = { br: 'brickp', pb: 'pbrick', st: 'stuccoP', sd: 'sidep', sn: 'stone', tr: 'trim', co: 'corr', se: 'awm', cn: 'conc', ro: 'aws', rk: 'stone' };
+const FAVG = { brickp: [.61, .61, .6], pbrick: [.95, .95, .95], stuccoP: [.72, .72, .72], sidep: [.78, .77, .74], stone: [.68, .64, .57], trim: [.76, .76, .76], corr: [.52, .51, .51], seam: [.64, .65, .66], awm: [.64, .65, .66], aws: [.39, .37, .35], conc: [.52, .5, .45], roof: [.39, .37, .35], metalp: [.64, .65, .66], eifs: [.95, .95, .95], cblock: [.95, .95, .95], spanel: [.95, .95, .95] };
+const FMAT = { br: 'brickp', pb: 'pbrick', st: 'stuccoP', sd: 'sidep', sn: 'stone', tr: 'trim', co: 'corr', se: 'awm', cn: 'conc', ro: 'aws', rk: 'stone', ef: 'eifs', bk: 'cblock', pn: 'spanel' };
 const FUV = { brickp: [1 / 14.4, 1 / 5.6], pbrick: [1 / 14.4, 1 / 5.6], corr: [1, 1], seam: [.55, .55], awm: [.55, .55], aws: [.29, .29], conc: [.25, .25], roof: [.29, .29], cloth: [.2, .2], galv: [.4, .4] };
 const fcol = (m, h) => { const c = lin(h[0] === '#' ? h : '#' + h), a = FAVG[m] || [.8, .8, .8]; const g = c[0] * .3 + c[1] * .55 + c[2] * .15, d = m === 'brickp' ? .3 : m === 'sidep' || m === 'pbrick' ? .08 : 0, e = m === 'brickp' ? .86 : .95; return c.map((v, k) => Math.min(1, (v + (g - v) * d) * e / a[k])); };
 // Upper storeys measured by the laser scan would poke through a drawn front, so walls lying on one are left out.
