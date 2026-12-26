@@ -23,7 +23,7 @@
   const pt = (G, c) => { const d = def(c).pt.slice(); for (const m of buffs(G, c)) { d[0] += m[0]; d[1] += m[1]; } return d; };
   const has = (G, c, k) => def(c).kw.includes(k) || buffs(G, c).some(m => m[2] === k);
   const cap = s => s[0].toUpperCase() + s.slice(1);
-  const ref = c => c.buried ? `a buried ${landName(c)}` : c.name;
+  const ref = c => c.buried ? `a face-down ${landName(c)}` : c.name;
 
   // ---------- log ----------
   const log = (G, text, p) => { G.log.push({ text, p, turn: G.turn }); };
@@ -58,16 +58,17 @@
   function bury(G, c, ctrl, { tapped, open } = {}) {
     const slow = tapped || def(c).colors.length > 1 || G.bf.some(x => !x.buried && x.ctrl !== ctrl && x.name === 'Road Warden');
     const seen = open || c.zone === 'gy' || c.zone === 'stack' || c.zone === 'bf';
+    const hand = c.zone === 'hand' && c.owner === ctrl;
     put(G, c, ctrl, { buried: true, tapped: !!slow, open: seen });
-    log(G, `${they(G, ctrl, 'bury')} ${seen || you(G, ctrl) ? c.name : 'a card'} as ${/^[aeiou]/i.test(landName(c)) ? 'an' : 'a'} ${landName(c)}.`, ctrl); G.fx.push({ t: 'bury', oid: c.oid });
+    log(G, `${they(G, ctrl, hand ? 'play' : 'put')} ${seen || you(G, ctrl) ? c.name : 'a card'}${hand ? '' : ' face down'} as ${/^[aeiou]/i.test(landName(c)) ? 'an' : 'a'} ${landName(c)}.`, ctrl); G.fx.push({ t: 'bury', oid: c.oid });
     fire(G, 'onBury', ctrl, c);
   }
   function rise(G, c) {
     c.buried = false; c.open = false; c.damage = 0; c.counters = def(c).counters || 0; log(G, `${c.name} rises.`, c.ctrl); G.fx.push({ t: 'rise', oid: c.oid });
     hook(G, c, 'rises'); hook(G, c, 'comes'); fire(G, 'onOtherComes', c.ctrl, c);
   }
-  function sacrifice(G, c) { log(G, `${they(G, c.ctrl, 'sacrifice')} ${c.buried ? `${c.name}, buried as a ${landName(c)}` : c.name}.`, c.ctrl); move(G, c, 'gy'); }
-  function destroy(G, c) { log(G, `${c.buried ? `${c.name}, buried as a ${landName(c)},` : c.name} is destroyed.`, c.ctrl); move(G, c, 'gy'); }
+  function sacrifice(G, c) { log(G, `${they(G, c.ctrl, 'sacrifice')} ${c.buried ? `${c.name}, face down as a ${landName(c)}` : c.name}.`, c.ctrl); move(G, c, 'gy'); }
+  function destroy(G, c) { log(G, `${c.buried ? `${c.name}, face down as a ${landName(c)},` : c.name} is destroyed.`, c.ctrl); move(G, c, 'gy'); }
   function draw(G, p, n) {
     let k = 0; for (; n > 0; n--) { const c = G.p[p].lib[0]; if (!c) { G.p[p].empty = true; break; } move(G, c, 'hand'); k++; }
     if (k) log(G, `${they(G, p, 'draw')} ${k === 1 ? 'a card' : k + ' cards'}.`, p);
@@ -94,7 +95,7 @@
   }
   function* mayBury(G, p, src, must) {
     const H = G.p[p].hand; if (!H.length) return;
-    const k = yield { kind: 'choose', p, from: H.map(c => c.oid), min: must ? 1 : 0, max: 1, prompt: must ? 'Choose a card to bury' : 'You may bury a card', src, why: must ? 'burymust' : 'bury' }; if (k.length) bury(G, card(G, k[0]), p);
+    const k = yield { kind: 'choose', p, from: H.map(c => c.oid), min: must ? 1 : 0, max: 1, prompt: must ? 'Choose a card to play as a land' : 'You may play a card as a land', src, why: must ? 'burymust' : 'bury' }; if (k.length) bury(G, card(G, k[0]), p);
   }
   function* look(G, p, n, src) {
     const l = G.p[p].lib.slice(0, n); if (!l.length) return;
@@ -182,7 +183,7 @@
     const can = (s, skip) => { const k = s + '|' + (skip || ''); if (!memo.has(k)) memo.set(k, !!plan(G, p, cost(s), skip)); return memo.get(k); };
     const cast = (c, str, more) => { const d = def(c); if ((sorc || d.type === 'Instant') && (!d.target || ['Artifact', 'Enchantment', 'Creature'].includes(d.types[0]) || legal(G, d.target, p).length) && can(str)) out.push({ k: 'cast', c: c.oid, ...more }); };
     const bur = sorc && buriesLeft(G, p) > 0;
-    for (const c of P.hand) { cast(c, def(c).cost, { label: 'Cast' }); if (bur) out.push({ k: 'bury', c: c.oid, label: `Bury as ${landName(c)}` }); }
+    for (const c of P.hand) { cast(c, def(c).cost, { label: 'Cast' }); if (bur) out.push({ k: 'bury', c: c.oid, label: `Play as ${landName(c)}` }); }
     for (const c of P.gy) if (def(c).refrain) cast(c, def(c).refrain, { refrain: true, label: 'Cast from the graveyard' });
     for (const c of G.bf) if (c.ctrl === p) {
       if (c.buried) { if (def(c).rise && can(def(c).rise, c.oid)) out.push({ k: 'rise', c: c.oid, label: 'Rise' }); }

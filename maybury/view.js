@@ -17,14 +17,14 @@
   const frame = c => c.colors.length > 1 ? 'fM' : 'f' + (c.colors || 'C');
   const pic = f => ` style="background-image:url(art/${f}.webp)"`;
   const artOf = n => pic(CARDS[n].art);
-  const HELP = { Rise: 'While this is buried, pay this at any time to turn it face up. It can’t pay for itself.', Refrain: 'You may cast this from your graveyard for this cost. Then exile it.' };
+  const HELP = { Rise: 'While this is a land, pay this at any time to turn it face up. It can’t pay for itself.', Refrain: 'You may cast this from your graveyard for this cost. Then exile it.' };
   const strip = d => (d.colors || 'C').split('').map(k => `${sym(k)} ${E.LAND[k]}`).join(' or ');
   function card(n) {
     const c = CARDS[n], help = c.text.length < 150;
     const rules = c.text.split('\n').map(l => { const k = /^(Rise|Refrain) /.exec(l); return `<div>${k ? '<b>' + syms(esc(l)) + '</b>' + (help ? ` <i>(${HELP[k[1]]})</i>` : '') : syms(esc(l))}</div>`; }).join(''), len = c.text.length + (help && /Rise|Refrain/.test(c.text) ? 95 : 0);
-    return `<div class="card ${frame(c)}" role="img" aria-label="${esc(`${n}. Cost ${c.cost}. ${c.type}. ${c.text}. Buries as ${E.landName({ name: n })}.`)}"><div class="art"${artOf(n)}></div><div><div class="top${n.length > 18 ? ' long' : ''}">${esc(n)}</div><span class="costs">${pips(c.cost)}</span><div class="low"><div class="type${c.type.length > 26 ? ' long' : ''}">${esc(c.type)}</div>${c.pt ? `<div class="pt">${c.pt[0]}/${c.pt[1]}</div>` : ''}<div class="rules${len > 230 ? ' xs' : len > 130 ? ' s' : ''}">${rules}</div><div class="strip">Buries as ${strip(c)}</div></div></div></div>`;
+    return `<div class="card ${frame(c)}" role="img" aria-label="${esc(`${n}. Cost ${c.cost}. ${c.type}. ${c.text}. Plays as ${E.landName({ name: n })}.`)}"><div class="art"${artOf(n)}></div><div><div class="top${n.length > 18 ? ' long' : ''}">${esc(n)}</div><span class="costs">${pips(c.cost)}</span><div class="low"><div class="type${c.type.length > 26 ? ' long' : ''}">${esc(c.type)}</div>${c.pt ? `<div class="pt">${c.pt[0]}/${c.pt[1]}</div>` : ''}<div class="rules${len > 230 ? ' xs' : len > 130 ? ' s' : ''}">${rules}</div><div class="strip">Plays as ${strip(c)}</div></div></div></div>`;
   }
-  // o: { cls, pt, count, flag, act, k, cost, dis }. A buried card shows its land; its owner also sees its name.
+  // o: { cls, pt, count, flag, act, k, cost, dis }. A face-down card shows its land; its owner also sees its name.
   function tile(c, o = {}) {
     const d = CARDS[c.name], name = o.name ?? c.name;
     if (c.buried) { const L = E.landColors(c); return `<button class="tile bur ${o.cls || ''}" data-a="${o.act || ''}"${o.k ? ` data-k="${o.k}"` : ''} aria-label="${esc(E.landName(c) + (name ? ', ' + name : '') + (c.tapped ? ', tapped' : ''))}"><span class="pic"${pic('land-' + L[0])}></span>${L[1] ? `<span class="pic half2"${pic('land-' + L[1])}></span>` : ''}<span class="gl">${[...L].map(sym).join('')}</span>${name ? `<span class="nm${d.rise ? ' rises' : ''}">${esc(name)}</span>` : ''}${o.flag ? `<span class="fl">${esc(o.flag)}</span>` : ''}</button>`; }
