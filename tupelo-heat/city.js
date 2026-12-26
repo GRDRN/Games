@@ -155,7 +155,7 @@ class Signs {
 // ---------------------------------------------------------------- streets
 const DT = (x, z) => x > -640 && x < 470 && z > -430 && z < 300;      // downtown: full sidewalks
 // Every street has its own age: 0 lately repaved and dark, .4 old, pale and patched. Painted crossings only downtown and at signals.
-const streetAge = e => { let h = 7; for (const c of e.name || 'r' + (e.c < 4 ? e.c : e.i >> 3)) h = h * 31 + c.charCodeAt(0) & 65535; h = h * 40503 % 65536 / 65536; return e.c <= 3 ? .24 + h * .15 : .07 + h * .32; }, crossAt = n => nodeSig.has(n) || DT(NX[n], NZ[n]);
+const streetAge = e => { if (e.lot) return .33; let h = 7; for (const c of e.name || 'r' + (e.c < 4 ? e.c : e.i >> 3)) h = h * 31 + c.charCodeAt(0) & 65535; h = h * 40503 % 65536 / 65536; return e.c <= 3 ? .24 + h * .15 : .07 + h * .32; }, crossAt = n => nodeSig.has(n) || DT(NX[n], NZ[n]);
 const inStreet = (x, z) => { for (const [e, k] of eGrid.at(x, z)) if (e.five && !e.up && segProj(e, k, x, z).d < e.w + .5) return true; return false; };   // no tree stands in the widened streets
 function buildRoads(list, G) {
   const type = e => e.c === 6 || e.c === 7 ? 0 : e.two ? 1 : e.five ? (e.five > 3 ? 4 : 7) : e.link ? 5 : e.ow ? (e.c <= 1 ? 3 : 6) : e.c <= 3 ? 2 : e.c === 4 ? 1 : 0;
@@ -266,9 +266,10 @@ function buildChunk(cx, cz) {
   // cars where cars were parked when the laser flew over
   const cars = []; for (let k = CCO[ci]; k < CCO[ci + 1]; k++) { const x = X0 + D.cx[k] / 4, z = Z0 + D.cz[k] / 4, a = D.ca[k] / 255 * PI, h = D.cs[k] / 20; if (BLK.on && BLK.in(x, z)) { R(); R(); R(); continue; } if (inLane(x, z)) { R(); R(); R(); continue; } cars.push({ x, z, y: terra(x, z), h: Math.atan2(Math.cos(a), Math.sin(a)) + (R() < .5 ? PI : 0), ty: h > 1.72 ? pick2(R, ['pickup', 'pickup', 'suv', 'van']) : h > 1.55 ? pick2(R, ['suv', 'pickup', 'hatch']) : pick2(R, ['sedan', 'sedan', 'hatch', 'muscle', 'sport']), c: R() * 97 | 0 }); }
   if (BLK.on && key === BLK.key) cars.push(...BLK.cars());
+  if (window.MALL_ON) mallLot(key, PR, cars, grp, trunks);
   DET.place(PR, grp, cars);
   if (cars.length && window.parkedMesh) parkedMesh(cars, grp);
-  bays(cars.filter(c => !BLK.on || !BLK.in(c.x, c.z)), grp); if (BLK.on && key === BLK.key) trunks.push(...BLK.trunks);
+  bays(cars.filter(c => !c.st && (!BLK.on || !BLK.in(c.x, c.z))), grp); if (BLK.on && key === BLK.key) trunks.push(...BLK.trunks);
   let yl = 1e9, yh = -1e9; for (const [x, z] of [[0, 0], [CH, 0], [0, CH], [CH, CH], [CH / 2, CH / 2]]) { const y = terra(x0 + x, z0 + z); yl = Math.min(yl, y); yh = Math.max(yh, y); }
   grp.userData = { det: grp.userData.det || [], trees, drv: PR.drv, cx, cz, trunks, cars, lod, sph: new T3.Sphere(new T3.Vector3(x0 + CH / 2, (yl + yh) / 2, z0 + CH / 2), 330) }; if (LITE) grp.traverse(o => { const g = o.geometry; if (!g || o.isInstancedMesh) return; for (const a of [g.index, ...Object.values(g.attributes)]) if (a) a.onUpload(function () { this.array = null; }); }); return grp;
 }
