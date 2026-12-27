@@ -1,9 +1,9 @@
 // The hunting ground: terrain, photographed timber and brush, sky, light, weather and the final film-look pass.
 import * as THREE from '../lib/three.min.js?v=2';
-import {WX} from './data.js?v=13';
-import {Ridge} from './oak.js?v=13';
-import {River,land,riverCover,riverHeight,gravel} from './river.js?v=13';
-import * as Valley from './valley.js?v=13';
+import {WX} from './data.js?v=14';
+import {Ridge} from './oak.js?v=14';
+import {River,land,riverCover,riverHeight,gravel} from './river.js?v=14';
+import * as Valley from './valley.js?v=14';
 
 const V3=THREE.Vector3;
 export const rnd=s=>{let a=s|0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -40,7 +40,10 @@ export function height(x,z){
 }
 
 // haze between the eye and a surface: thin air everywhere, mist lying low, a glow towards the sun
-const FOG=`{float d=length(vFV);vec3 wd=(vFV/d)*mat3(viewMatrix);float y0=cameraPosition.y-uMistY,y1=y0+wd.y*d;
+// a machine's headlight: a warm pool on the ground ahead
+const LAMP=`if(uLamp.w>0.){vec3 l=vFV-uLamp.xyz;float r=length(l);l/=r;float c=dot(l,uLampD);gl_FragColor.rgb+=diffuseColor.rgb*vec3(1.,.93,.80)*(uLamp.w*(smoothstep(.90,.995,c)*.75+smoothstep(.70,.96,c)*.25)*max(dot(normal,-l)*.8+.2,0.)*60./(18.+r*r)*smoothstep(.6,3.,r));}`;
+const FOG=`{float d=length(vFV);
+     vec3 wd=(vFV/d)*mat3(viewMatrix);float y0=cameraPosition.y-uMistY,y1=y0+wd.y*d;
      float a=exp(-max(y0,0.)*.16),b=exp(-max(y1,0.)*.16),dy=(y1-y0)*.16;float mist=abs(dy)<.01?a:(a-b)/dy;
      float f=1.-exp(-d*(uFog.x+uFog.y*mist));float g=pow(max(dot(wd,uSun),0.),7.);
      gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogC,uFogS,g),f);}`;
@@ -60,7 +63,7 @@ export class World{
   const r=this.r=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.toneMapping=THREE.NoToneMapping;
   this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(46,1,.06,900);this.cam.rotation.order='YXZ';
-  this.u={uTime:{value:0},uWind:{value:new THREE.Vector2(.3,0)},uSun:{value:new V3(0,.2,-1)},uFogC:{value:new THREE.Color()},uFogS:{value:new THREE.Color()},uFog:{value:new THREE.Vector2(.0015,.01)},uSnow:{value:0},uSunC:{value:new THREE.Color()},uMistY:{value:0}};
+  this.u={uTime:{value:0},uWind:{value:new THREE.Vector2(.3,0)},uSun:{value:new V3(0,.2,-1)},uFogC:{value:new THREE.Color()},uFogS:{value:new THREE.Color()},uFog:{value:new THREE.Vector2(.0015,.01)},uSnow:{value:0},uSunC:{value:new THREE.Color()},uMistY:{value:0},uLamp:{value:new THREE.Vector4()},uLampD:{value:new V3(0,0,-1)}};
   this.sun=new THREE.DirectionalLight(0xffffff,3);this.sun.castShadow=true;this.sun.shadow.mapSize.set(q.shadow,q.shadow);this.sun.shadow.bias=-.0006;this.sun.shadow.normalBias=.03;this.sun.shadow.intensity=.86;this.scene.add(this.sun,this.sun.target);
   this.group=new THREE.Group();this.scene.add(this.group);
   this.focus=new V3();this.trees=null;this.shadowAt=new V3(1e9);this.wx=WX.clear;this.tod=0;
@@ -73,8 +76,8 @@ export class World{
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFV;uniform float uTime;uniform vec2 uWind;\n'+(o.vh||'')).replace('#include <fog_vertex>','vFV=mvPosition.xyz;');
    if(o.v)s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+o.v);
    if(o.vn)s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+o.vn);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFV;uniform float uTime;uniform vec3 uSun,uFogC,uFogS,uSunC;uniform vec2 uFog;uniform float uSnow,uMistY;\n'+(o.fh||''))
-    .replace('#include <fog_fragment>',FOG);
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFV;uniform float uTime;uniform vec3 uSun,uFogC,uFogS,uSunC,uLampD;uniform vec4 uLamp;uniform vec2 uFog;uniform float uSnow,uMistY;\n'+(o.fh||''))
+    .replace('#include <fog_fragment>',(m.isMeshStandardMaterial?LAMP:'')+FOG);
    if(o.f)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',o.f);
    if(o.fn)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+o.fn);
    if(o.spec!==undefined)s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n{float sk='+o.spec+';material.specularColor*=sk;material.specularF90*=sk;}');
@@ -297,10 +300,17 @@ export class World{
   this.sun.color.setRGB(1,grey?.97:.80,grey?.93:.61).multiplyScalar(w.sun*(grey?1:.95));this.sun.intensity=1;this.grade=0;
   if(grey){const L=.40+.60*ss(0,.45,k);sky.uTint.value.setRGB(1,1,1);sky.uK.value=.95*L;F.uFogC.value.setRGB(.51,.555,.58).multiplyScalar(L*.95);F.uFogS.value.copy(F.uFogC.value);F.uFog.value.set(w.fog,w.mist*(1-.65*k)).multiplyScalar(.7)}
   else{sky.uTint.value.setRGB(.90,1.0,1.16);sky.uK.value=.84;F.uFogC.value.setRGB(.306,.40,.51);F.uFogS.value.setRGB(.55,.60,.64);F.uFog.value.set(Math.max(w.fog,.0007),w.mist*.10)}
+  F.uLamp.value.w=0;this.mFinal?.uniforms.ride.value.set(0,0,0);
+  this.air0={c:F.uFogC.value.clone(),s:F.uFogS.value.clone(),f:F.uFog.value.clone()};
   this.uAmbT.value.copy(this.u.uFogC.value).multiplyScalar(w.amb*1.25);
   this.expo=w.expo*(grey?2.4:1.7);
   if(force||Math.abs((this.envT??9)-k)>.12){this.envT=k;this.envG.color.setRGB(.13,.105,.08).multiplyScalar(w.snow?4:1);const ut=this.mSky.uniforms.uTint.value,u0=ut.clone();ut.multiply(grey?new THREE.Color(1.04,1,.95):new THREE.Color(.84,1.06,.98));const e=this.pm.fromScene(this.envScene,0,1,900);ut.copy(u0);this.scene.environment=e.texture;this.envRT?.dispose();this.envRT=e;this.scene.environmentIntensity=w.amb*1.25;this.shadowAt.set(1e9,0,0)}
  }
+ // seen from the saddle: soft mist between the trees ahead, a lamp on the trail, and speed at the edges of sight. k 0 to 1, fx and fz the way you are going
+ saddle(k,v=0,lamp=null,fx=0,fz=0){const F=this.u,P=this.mFinal.uniforms,A=this.air0,s=Math.min(1,Math.abs(v)/17);if(!A)return;const g=(A.c.r+A.c.g+A.c.b)/3,t=this.rc??=new THREE.Color();
+  F.uFogC.value.copy(A.c).lerp(t.setRGB(g*1.02,g*1.10,g*1.09),k*.8);F.uFogS.value.copy(A.s).lerp(t.setRGB(.72,.74,.70),k*.7);F.uFog.value.set(A.f.x+(Math.max(A.f.x,.0042)-A.f.x)*k,A.f.y+(Math.max(A.f.y,.010)-A.f.y)*k);
+  P.ride.value.set(k*s*s,k*(.55+.45*s),0);if(!k||!lamp){F.uLamp.value.w=0;return}
+  const M=this.cam.matrixWorldInverse,p=this.rp??=new V3();p.copy(lamp).applyMatrix4(M);F.uLamp.value.set(p.x,p.y,p.z,1.05*k);F.uLampD.value.set(fx,-.13,fz).normalize().transformDirection(M);p.set(this.cam.position.x+fx*60,this.cam.position.y,this.cam.position.z+fz*60).project(this.cam);P.van.value.set(Math.max(.1,Math.min(.9,p.x*.5+.5)),Math.max(.3,Math.min(.9,p.y*.5+.5)))}
  shadowFocus(p,r){ // re-aim the shadow map at what is being looked at
   if(this.shadowAt.distanceToSquared(p)<r*r*.03&&Math.abs(this.shadowR-r)<r*.2&&!this.dyn){return}
   this.shadowAt.copy(p);this.shadowR=r;const c=this.sun.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=260;c.updateProjectionMatrix();
@@ -313,11 +323,12 @@ export class World{
   this.mBlur=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:vs,fragmentShader:'varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.2;for(int i=1;i<6;i++){float f=float(i);float w=.16*exp(-f*f*.09);c+=(texture2D(t,v+d*f).rgb+texture2D(t,v-d*f).rgb)*w;}gl_FragColor=vec4(c,1.);}'});
   this.mRay=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null},z:{value:null},sun:{value:new THREE.Vector2()},asp:{value:1},one:{value:1}},vertexShader:vs,fragmentShader:`varying vec2 v;uniform sampler2D t,z;uniform vec2 sun;uniform float asp,one;void main(){vec2 d=(sun-v)*(one>.5?.62:.10);float l=length(d);d*=min(1.,.62/max(l,.001));vec3 c=vec3(0.);float w=0.;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.;vec2 u=v+d*f;float k=1.-f*.55;
      vec3 s;if(one>.5){float o=step(.99995,texture2D(z,u).r);vec2 e=(u-sun)*vec2(asp,1.);s=min(texture2D(t,u).rgb,vec3(1.4))*o*(.25+exp(-dot(e,e)*5.));}else s=texture2D(t,u).rgb;c+=s*k;w+=k;}gl_FragColor=vec4(c/w,1.);}`});
-  this.mFinal=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,defines:{TAPS:this.q.taps},uniforms:{ry:{value:null},rk:{value:0},grade:{value:0},t:{value:null},b:{value:null},z:{value:null},res:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2()},focus:{value:60},coc:{value:0},expo:{value:1},scope:{value:0},asp:{value:1},sway:{value:new THREE.Vector2()},time:{value:0},flash:{value:0},night:{value:0},rad:{value:.46}},vertexShader:vs,
+  this.mFinal=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,defines:{TAPS:this.q.taps},uniforms:{ry:{value:null},rk:{value:0},grade:{value:0},t:{value:null},b:{value:null},z:{value:null},res:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2()},focus:{value:60},coc:{value:0},expo:{value:1},scope:{value:0},asp:{value:1},sway:{value:new THREE.Vector2()},time:{value:0},flash:{value:0},night:{value:0},rad:{value:.46},ride:{value:new V3()},van:{value:new THREE.Vector2(.5,.6)}},vertexShader:vs,
    fragmentShader:`varying vec2 v;uniform sampler2D t,b,z,ry;uniform float rk,grade;uniform vec2 res,nf,sway;uniform float focus,coc,expo,scope,asp,time,flash,night,rad;
     float lin(float d){return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
     float cc(float d){return clamp(abs(1./focus-1./d)*coc,0.,1.);}
-    vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+    uniform vec3 ride;uniform vec2 van;vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+    float g0(vec2 p){return fract(sin(dot(p*res,vec2(12.9898,78.233)))*43758.5453)-.5;}
     void main(){vec2 u=v;vec2 q=(v-.5)*vec2(asp,1.);float r=length(q)/rad;if(scope>.5&&asp<1.)r=length(q/asp)/rad;
      if(scope>.5){u=.5+(v-.5)*(1.+.035*r*r);}
      vec3 c;
@@ -327,12 +338,14 @@ export class World{
       c=s/w;}else
      #endif
      c=texture2D(t,u).rgb;
+     // riding: the woods stream past at the edges of sight, while the trail ahead and the bars stay sharp
+     if(ride.x>0.){vec2 e=(u-van)*vec2(asp,1.);float l=length(e),k=ride.x*smoothstep(.36,1.15,l);if(k>.004&&lin(texture2D(z,u).r)>1.45){vec3 s=c;float w=1.;for(int i=1;i<7;i++){vec2 o=u-(u-van)*k*.10*(float(i)-3.5+g0(v))/3.;float f=step(1.45,lin(texture2D(z,o).r));s+=min(texture2D(t,o).rgb,vec3(4.))*f;w+=f;}c=s/w;}}
      if(scope>.5){vec2 e=(u-.5)*.0016*r*r;c.r=mix(c.r,texture2D(t,u+e).r,.8);c.b=mix(c.b,texture2D(t,u-e).b,.8);}
      c+=texture2D(b,u).rgb*.10;if(rk>0.)c+=texture2D(ry,u).rgb*rk;c*=expo;c=aces(c);
      float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.04);c=mix(c,c*c*(3.-2.*c),.42);
      c*=mix(vec3(.955,1.005,.985),vec3(1.03,1.,.95),smoothstep(.1,.8,l));
      if(grade>0.){float m=dot(c,vec3(.3,.59,.11));vec3 w=mix(vec3(m),c,.66)*mix(vec3(1.02,.98,.93),vec3(1.05,.99,.89),smoothstep(0.,.7,m));c=mix(c,mix(w,w*w*(3.-2.*w),.30),grade);}
-     float vg=scope>.5?1.:1.-.30*smoothstep(.45,1.15,length((v-.5)*vec2(min(asp,1.6),1.))*1.35);c*=vg;
+     float vg=scope>.5?1.:1.-.30*smoothstep(.45,1.15,length((v-.5)*vec2(min(asp,1.6),1.))*1.35);c*=vg;if(ride.y>0.){vec2 e=(v-van)*vec2(min(asp,1.8)*.85,1.);if(lin(texture2D(z,v).r)>1.45)c*=1.-ride.y*.55*smoothstep(.22,1.,length(e));else c*=1./mix(1.,vg,.8);}
      if(scope>.5)c=mix(c,smoothstep(.02,.84,c),.38);
      if(night>.5){l=pow(l,.75)*1.25;c=vec3(l*.95,l,l*.97);}
      c=pow(max(c,0.),vec3(1./2.2));float g=fract(sin(dot(v*res+fract(time)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.016*(1.-l*.5);

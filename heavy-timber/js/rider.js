@@ -1,7 +1,7 @@
 // You, on the ATV and at the wheel of the side by side. The body and clothes are the seated people made for Turn 'Em Loose.
 // A mesh file holds place (16 bit), picture spot (16 bit), direction and one weight: above zero goes with the head, below with the arms.
 import * as THREE from '../lib/three.min.js?v=2';
-const RIDE={atv:{f:'atv',piv:[.5,.79,0],ax:[-.289,.957,0],z:0},utv:{f:'sxs',piv:[.33,1.10,0],ax:[-.581,.814,0],z:-.35}},K={};
+const RIDE={atv:{f:'atv',piv:[.5,.79,0],ax:[-.289,.957,0],z:0},bike:{f:'dirt',piv:[.378,.93,0],ax:[-.454,.891,0],z:0},utv:{f:'sxs',piv:[.33,1.10,0],ax:[-.581,.814,0],z:-.35}},K={};
 export const loadRider=(W,k)=>K[k]??=load(W,k).catch(e=>{K[k]=null;throw e});
 async function load(W,k){const R=RIDE[k],n='rider-'+R.f,[j,map,nm]=await Promise.all([fetch(`assets/${n}.json`).then(r=>r.json()),W.tex(`assets/${n}.webp`),W.tex(`assets/${n}-n.webp`,{linear:1})]),b=Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer;let o=0;
  const take=(A,c)=>{const a=new A(b,o,c);o+=c*A.BYTES_PER_ELEMENT;return a},p=take(Uint16Array,j.n*3),P=Float32Array.from(p,(v,i)=>j.min[i%3]+v/65535*j.size[i%3]),uv=take(Uint16Array,j.n*2),nh=take(Int8Array,j.n*4),g=new THREE.BufferGeometry(),N=new Int8Array(j.n*4),L=new Uint8Array(j.n*2);
