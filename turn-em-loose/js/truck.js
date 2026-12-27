@@ -1,12 +1,12 @@
 // The machine under your hands, truck or four-wheeler: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE,posted} from './block.js?v=22';
-import {onBridge,BRIDGE} from './country.js?v=22';
-import {RIGS,rigParts} from './rigs.js?v=22';
+import {clamp,ss,cover,LINE,posted} from './block.js?v=23';
+import {onBridge,BRIDGE} from './country.js?v=23';
+import {RIGS,rigParts} from './rigs.js?v=23';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
- constructor(C,x,z,h,tires,rig='truck'){Object.assign(this,{C,x,z,h,rig,K:RIGS[rig],tires:tires&&rig==='truck',v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
-  const parts=this.parts=rigParts(rig),{body,wheels,mat,steer}=parts;this.mat=mat;this.bars=steer;this.root=new THREE.Group();this.root.rotation.order='YXZ';this.body=new THREE.Group();this.body.add(body);this.root.add(this.body);this.wheels=wheels.map((m,i)=>{const s=new THREE.Group();s.position.copy(m.at);s.add(m.mesh);this.root.add(s);return{s,m:m.mesh,front:m.at.x>0}});this.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.renderOrder=o.material.transparent?3:-.5;if(o.material.transparent)o.castShadow=false;o.frustumCulled=false}});this.pose(1)}
+ constructor(C,x,z,h,tires,rig='truck'){Object.assign(this,{C,x,z,h,rig,K:RIGS[rig],tires:tires&&rig==='truck',v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,lean:0,air:0,up:0,on:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
+  const parts=this.parts=rigParts(rig),{body,wheels,mat,steer}=parts;this.mat=mat;this.bars=steer;this.root=new THREE.Group();this.root.rotation.order='YXZ';this.body=new THREE.Group();this.body.add(body);this.root.add(this.body);this.wheels=wheels.map((m,i)=>{const s=new THREE.Group();s.position.copy(m.at);s.add(m.mesh);(m.host||this.root).add(s);return{s,m:m.mesh,front:!m.host&&m.at.x>0}});this.root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.renderOrder=o.material.transparent?3:-.5;if(o.material.transparent)o.castShadow=false;o.frustumCulled=false}});this.pose(1)}
  fwd(){return[Math.sin(this.h),-Math.cos(this.h)]}
  // steer -1 left to 1 right, gas and brake 0 to 1. stop: something is in the way
  step(dt,{steer=0,gas=0,brake=0,stop=0}){const c=cover(this.x,this.z),off=this.tires?1.35:1,[fx,fz]=this.fwd(),br=onBridge(this.x,this.z,3);
@@ -15,11 +15,12 @@ export class Truck{
   if(gas>0&&this.v>=-.3)a=K.gas*gas*(this.tires?1.12:1)*(1-clamp(this.v/top)**2);else if(gas>0)a=8;
   if(brake>0)a-=this.v>.25?13*brake:stop?0:3.2*brake*(1+Math.min(0,this.v)/4.5);
   if(!gas&&!brake)a-=Math.sign(this.v)*Math.min(Math.abs(this.v)/dt,1.3+Math.abs(this.v)*.06);if(this.v>top)a-=Math.min(7,(this.v-top)*2.2);
+  if(this.air)a=-.4;
   // a light machine feels the hills
-  if(K.hill&&(Math.abs(this.v)>.3||gas))a-=9.8*Math.sin(this.pitch)*K.hill;
+  if(K.hill&&!this.air&&(Math.abs(this.v)>.3||gas))a-=9.8*Math.sin(this.pitch)*K.hill;
   if(stop&&this.v<.4&&this.v>=0){this.v=0;a=0}const v0=this.v;this.v=Math.max(-4.5,this.v+a*dt);if(v0>.25&&this.v<0&&brake)this.v=0;this.acc+=((this.v-v0)/dt-this.acc)*Math.min(1,dt*6);
   // the wheel turns fast enough to dodge a tree and tightens up with speed, so it holds the road
-  this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*K.turn,dt*K.turn);const sp=Math.abs(this.v),d=this.steer*(K.lock-.54*ss(1,15,sp)-.095*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/K.wb;const lim=(surf==='road'||surf==='bridge'?K.lat[0]:K.lat[1])/Math.max(sp,2);yr=clamp(yr,-lim,lim);this.yr=yr;this.h=wrap(this.h+yr*dt);
+  this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*K.turn,dt*K.turn);const sp=Math.abs(this.v),d=this.steer*(K.lock-.54*ss(1,15,sp)-.095*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/K.wb;const lim=(surf==='road'||surf==='bridge'?K.lat[0]:K.lat[1])/Math.max(sp,2);yr=clamp(yr,-lim,lim);if(this.air)yr*=.35;this.yr=yr;if(K.two&&sp>2)this.delta=Math.atan(yr*K.wb/this.v)*1.6;this.h=wrap(this.h+yr*dt);
   const[gx,gz]=this.fwd(),ox=this.x,oz=this.z,oh=this.h;this.x+=gx*this.v*dt;this.z+=gz*this.v*dt;this.spin+=this.v*dt/K.wheel;
   // trees: circles down the length of the machine
   const HR=K.hit[0];for(const o of K.hit[1]){const px=this.x+gx*o,pz=this.z+gz*o;for(const t of this.C.close(px,pz,HR)){if(t.small){this.C.flatten(t);this.v*=K.ford?.965:.93;this.ev.push(['brush',.5]);continue}
@@ -33,11 +34,17 @@ export class Truck{
   if(posted(this.x,this.z)&&!posted(ox,oz)){this.x=ox-gx*Math.sign(this.v)*.05;this.z=oz-gz*Math.sign(this.v)*.05;if(Math.abs(this.v)>.6)this.ev.push(['posted',1]);this.v*=-.08}
   this.shake=Math.max(0,this.shake-dt*2.5);this.pose(dt)}
  pose(dt){const[gx,gz]=this.fwd(),C=this.C,K=this.K,AX=K.ax,at=(o,s)=>C.y(this.x+gx*o-gz*s,this.z+gz*o+gx*s),a=at(AX[0],-K.tr),b=at(AX[0],K.tr),c=at(AX[1],-K.tr),d=at(AX[1],K.tr),y=(a+b+c+d)/4,p=Math.atan2((a+b-c-d)/2,K.wb),r=Math.atan2((b+d-a-c)/2,K.tr*2),k=Math.min(1,dt*15),y0=this.y;
-  this.y+=(y-this.y)*k;this.pitch+=(p-this.pitch)*k;this.roll+=(r-this.roll)*k;
+  // over a sharp rise a bike flies: the ground falls away faster than it can drop
+  const fly=K.two&&dt<.5&&this.v>5?this.y+this.up*dt-4.9*dt*dt:-1e9;
+  if(fly>y+.012){this.y=fly;this.up-=9.8*dt;this.air+=dt;this.pitch+=(p*.6-this.pitch)*Math.min(1,dt*1.5)}
+  else{if(this.air>.12){const n=Math.max(0,(y-this.y)/Math.max(dt,.005)-this.up);this.ev.push(['land',Math.min(8,Math.abs(this.up)+n*.1)]);this.bobV-=Math.min(1.6,Math.abs(this.up)*.28);this.shake=Math.max(this.shake,Math.min(.6,Math.abs(this.up)/9))}this.air=0;
+   this.y+=(y-this.y)*k;this.up=dt>0&&dt<.5?(this.y-y0)/dt:0;this.pitch+=(p-this.pitch)*k}this.roll+=(r-this.roll)*k;
   // springs: the body lags the wheels, squats on the gas, dips on the brake and leans in a turn
   const vy=dt<.5?(this.y-y0)/dt:0,jolt=clamp((vy-this.vy)*.55,-.6,.6);this.vy=vy;this.bobV+=(-this.bob*95-this.bobV*8)*Math.min(dt,.05)-jolt*.5;this.bob=clamp(this.bob+this.bobV*Math.min(dt,.05),-.09,.09);const q=Math.min(1,dt*6);this.dp+=(clamp(this.acc*.0065*K.rock,-.07,.05)-this.dp)*q;this.dr+=(clamp(this.yr*this.v*.009*K.rock,-.09,.09)-this.dr)*q;
-  this.root.position.set(this.x,this.y,this.z);this.root.rotation.set(-this.roll,Math.PI/2-this.h,this.pitch);this.body.position.y=this.bob;this.body.rotation.set(-this.dr,0,this.dp);
+  // two wheels lean into the turn, rest on a foot when stopped and on the stand when parked
+  if(K.two){const s=Math.abs(this.v),w=clamp(s/3),L=clamp(Math.atan(this.yr*this.v/9.8),-.72,.72)*w-(1-w)*(this.on?.07:.2);this.lean+=(L-this.lean)*(dt>=.5?1:Math.min(1,dt*9));this.dr=0}
+  this.root.position.set(this.x,this.y,this.z);this.root.rotation.set(K.two?this.lean-this.roll*.2:-this.roll,Math.PI/2-this.h,this.pitch);this.body.position.y=this.bob;this.body.rotation.set(-this.dr,0,this.dp);
   for(const w of this.wheels){w.s.rotation.y=w.front?-(this.delta||0):0;w.m.rotation.z=-this.spin}{const a=Math.max(-.44,Math.min(.44,-(this.delta||0)));this.bars?.(a);this.parts.sit?.(dt,a)}this.mat.brake.value=this.brake>0&&this.v>-.2?1:0}
- mount(v){this.parts.mount?.(v)}
+ mount(v){this.on=v?1:0;this.parts.mount?.(v)}
  dispose(){this.root.removeFromParent();this.parts.drop?.()}
 }

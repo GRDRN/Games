@@ -1,7 +1,7 @@
 // Things people brought to the woods: the dog truck and the climbing stands and gates made of boards.
 import * as THREE from '../lib/three.min.js?v=1';
-import {height} from './block.js?v=22';
-import {loadPickup,pickupParts,parked} from './pickup.js?v=22';
+import {height} from './block.js?v=23';
+import {loadPickup,pickupParts,parked} from './pickup.js?v=23';
 const uBrake={value:0};let mat,W;
 export async function loadProps(world){W=world;await loadPickup(world);
  mat=W.atm(new THREE.MeshStandardMaterial({roughness:1,metalness:1}),{key:'prop',uniforms:{uBrake},vh:'attribute vec4 aCol,aM;varying vec4 vCo,vMa;varying vec3 vM;',v:'vCo=aCol;vMa=aM;vM=position;',fh:'varying vec4 vCo,vMa;varying vec3 vM;float hh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float nn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}float dirt;uniform float uBrake;',

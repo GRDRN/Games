@@ -14,7 +14,7 @@
 <script>if(matchMedia('(display-mode:fullscreen)').matches)document.documentElement.classList.add('app')</script><style>.app #fsbtn{display:none!important}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22"></head><body>
+<link rel="stylesheet" href="style.css?v=23"></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Turn 'Em Loose</h2><i><b></b></i><p class="dim small" id="lmsg">Loading the dog box</p></div>
 <div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Turn 'Em Loose</h1><p>Drop the tailgate and let the hounds go. Listen to the race, work out where that deer will cross, and be standing there when he does.</p><div class="row"><button class="go" id="start">Go hunting</button><button id="snd">Sound on</button></div></div>
@@ -28,15 +28,15 @@
  <button class="go" id="walk">Walk to him</button>
  <div id="zoomw" aria-label="Scope power"><div></div><b>2x</b></div>
  <div id="act"><button id="aim">Shoulder</button><button id="fire">Fire</button></div>
- <div id="steer" aria-label="Steering wheel"><svg id="wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" fill="none" stroke="rgba(12,13,9,.55)" stroke-width="15"/><circle cx="60" cy="60" r="51" fill="none" stroke="#e9e4d4" stroke-width="8"/><path d="M12 56h33M75 56h33M60 74v34" stroke="#e9e4d4" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="58" r="16" fill="#2b2d23" stroke="#e9e4d4" stroke-width="3"/></svg></div>
+ <div id="steer" aria-label="Steering wheel"><svg id="wheel" viewBox="0 0 120 120" aria-hidden="true"><g class="round"><circle cx="60" cy="60" r="51" fill="none" stroke="rgba(12,13,9,.55)" stroke-width="15"/><circle cx="60" cy="60" r="51" fill="none" stroke="#e9e4d4" stroke-width="8"/><path d="M12 56h33M75 56h33M60 74v34" stroke="#e9e4d4" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="58" r="16" fill="#2b2d23" stroke="#e9e4d4" stroke-width="3"/></g><g class="hbar"><circle cx="60" cy="60" r="51" fill="rgba(12,13,9,.38)" stroke="rgba(233,228,212,.55)" stroke-width="3"/><path d="M17 66L38 60L50 50H70L82 60L103 66" fill="none" stroke="#e9e4d4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 67L30 62M107 67L90 62" stroke="#2b2d23" stroke-width="13" stroke-linecap="round"/><path d="M13 67L30 62M107 67L90 62" stroke="#e9e4d4" stroke-width="3" stroke-linecap="round"/><rect x="50" y="41" width="20" height="15" rx="3" fill="#2b2d23" stroke="#e9e4d4" stroke-width="3"/></g></svg></div>
  <div id="walkz" aria-label="Walk"><div id="ring"><b></b></div></div>
  <div id="ped"><button id="brk">Brake</button><button id="gas">Gas</button></div>
- <div id="dtop"><button id="out">Get out here</button><button id="dhorn">Horn</button><button id="dtone">Tone</button></div>
+ <div id="dtop"><button id="out">Get out here</button><button id="dhorn">Horn</button><button id="dview">View</button><button id="dtone">Tone</button></div>
  <button class="go" id="loose">Turn 'em loose</button>
 </div>
 <div class="scr" id="big"><div id="bigw"><canvas id="bmap" width="1000" height="1000" aria-label="GPS map of the block with your hounds"></canvas></div><div id="bside"><h3 id="bt"></h3><p id="bd" class="small"></p><div class="row"><button class="go" id="drive">Drive there</button><button id="bx">Close</button></div><p id="bmsg" class="small"></p><div class="row"><button id="bhorn">Horn</button><button id="btone">Tone</button></div></div></div>
 <div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/main.js?v=22"></script>
+<script type="module" src="js/main.js?v=23"></script>
 <style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show,#big.show"></script>
 </body></html>
