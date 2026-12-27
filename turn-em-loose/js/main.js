@@ -1,19 +1,20 @@
 // Turn 'Em Loose: the hunter's side. Clubhouse, tailgate, stand, shotgun, truck, and calling the dogs home.
 import * as THREE from '../lib/three.min.js?v=1';
-import {Wild} from './wild.js?v=18';
-import {rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,LANDKEY,park,RADIOS,TITLE,LABELS,NOFORD} from './block.js?v=18';
-import {World,WX,TRUNK} from './world.js?v=18';
-import {Tracks} from './tracks.js?v=18';import {Blood,HIT} from './blood.js?v=18';
-import {loadBigfoot,Bigfoot} from './bigfoot.js?v=18';
-import {loadDeer,loadElk,Deer,score} from './deer.js?v=18';
-import {loadHound,Hound} from './hound.js?v=18';
-import {loadProps,put} from './props.js?v=18';
-import {Country,BRIDGE,onBridge} from './country.js?v=18';
-import {Truck} from './truck.js?v=18';
-import {buildRifle} from './rifle.js?v=18';
-import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=18';
-import {Sound} from './audio.js?v=18';
-import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=18';
+import {Wild} from './wild.js?v=19';
+import {rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,LANDKEY,park,RADIOS,TITLE,LABELS,NOFORD} from './block.js?v=19';
+import {World,WX,TRUNK} from './world.js?v=19';
+import {Tracks} from './tracks.js?v=19';import {Blood,HIT} from './blood.js?v=19';
+import {loadBigfoot,Bigfoot} from './bigfoot.js?v=19';
+import {loadDeer,loadElk,Deer,score} from './deer.js?v=19';
+import {loadHound,Hound} from './hound.js?v=19';
+import {loadProps,put} from './props.js?v=19';
+import {Person,loadPeople} from './people.js?v=19';
+import {Country,BRIDGE,onBridge} from './country.js?v=19';
+import {Truck} from './truck.js?v=19';
+import {buildRifle} from './rifle.js?v=19';
+import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=19';
+import {Sound} from './audio.js?v=19';
+import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=19';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,R2D=57.29578,YD=.9144,usd=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US'),pick=a=>a[Math.random()*a.length|0],on=(e,v)=>e.classList.toggle('on',v);
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2200,grass:3400,far:360,grassFar:170,taps:0,msaa:4,dpr:1.35,hair:9000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:200,taps:16,msaa:4,dpr:1.5,hair:22000,brush:.17,brushFar:125};
@@ -70,13 +71,14 @@ function startRace(cv,st,dogs){
  for(const d of H.race.deer){const v=d.rec.sp==='bigfoot'?new Bigfoot():new Deer(d.rec);v.sim=d;d.view=v;if(d.rec.ant)d.sc=score(d.rec.ant);W.scene.add(v.root);v.root.visible=false;H.deer.push(v)}
  mode='release';$('hud').classList.add('rel');$('loose').style.display='';show('hud');$('radio').style.opacity=0;H.rel={t:0,go:0};tailgate(H.dogs,cv.cast[0],cv.cast[1],bearing(...cv.cast,cv.x,cv.z),m.wx);S.x=cv.cast[0];S.z=cv.cast[1];if(H.race.deer[0].rec.legend)sv.legMiss=0}
 // truck, dogs and a look down into the cover; used for the title too
+let ROY=null;
 function tailgate(dogs,x,z,h,wx,low){const F=(f,r)=>[x+Math.sin(h)*f+Math.cos(h)*r,z-Math.cos(h)*f+Math.sin(h)*r],[ex,ez]=F(-7.4,0);TG={F,h,x:ex,z:ez};
- W.lowSun=low?.15:0;W.extra=(a,b,g,spot)=>{put('truck',...F(.3,low?-1.5:-2.5),h+2.2,g,spot);put('man',...F(low?1.9:1.9,low?2.5:3.7),h+3.5,g,spot)};
+ W.lowSun=low?.15:0;W.extra=(a,b,g,spot)=>{put('truck',...F(.3,low?-1.5:-2.5),h+2.2,g,spot);(ROY??=new Person('royce')).at(...F(low?1.9:1.6,low?1.85:2.9),h+3.9,g,spot)};
  W.setFocus(ex,ez,h*R2D,95,(t,d)=>d<17);W.extra=null;W.setWeather(wx,low?h+.5:h-1.05);W.setTime(.4,true);
  dogs.forEach((d,i)=>{const[a,b]=F(-2.9+(i*7%3)*.55-(i>5?1.2:0),(low&&innerWidth>innerHeight?-1.9:-2.3)+i*.82-(i>5?4.2:0));d.x=a;d.z=b;d.y=height(a,b);d.h=h+[1.4,3.9,2.8,2.4,5,.7,3.3,1.9][i%8];d.v=0;d.sit=i%3===1?1:0;d.wag=.9;d.root.visible=true;for(let k=0;k<12;k++)d.pose(.03)});tgCam()}
 function tgCam(){const p=innerWidth<innerHeight,{F,h,x,z}=TG,gy=height(x,z),[lx,lz]=F(0,p?-.1:.3);cam.position.set(x,gy+1.3,z);cam.fov=p?46:36;cam.up.set(0,1,0);const rel=mode==='release',[tx,tz]=F(0,p?-.1:rel?.3:-2.6);cam.lookAt(tx,height(lx,lz)+(p?(rel?.95:.2):rel?.95:.62),tz);cam.updateProjectionMatrix();rifle.visible=false;const q=W.mFinal.uniforms;q.scope.value=0;q.coc.value=0;W.shadowAt.set(1e9,0,0);W.shadowFocus(new V3(lx,height(lx,lz),lz),9)}
 function letGo(){if(H.rel.go)return;S.start();H.rel.go=1;$('loose').style.display='none';radio(pick(['loose1','loose2']),3);S.play('door',{gain:.8});S.play('whine',{gain:.5});if(H.race.dogs.length>2)sv.races=(sv.races||0);for(const d of H.dogs){d.sit=0;d.go=.25+Math.random()*1.1}}
-function release(dt){const r=H.rel;r.t+=dt;if(!r.go&&S.c)S.set('whine',.28);for(const d of H.dogs){if(r.go){d.go-=dt;if(d.go<0){d.sit=0;const[gx,gz]=d.thru?TG.F(40,(d.sim.i-1.5)*5):TG.F(.6,1.25+(d.sim.i%3)*.45);if(!d.thru&&Math.hypot(gx-d.x,gz-d.z)<1.3)d.thru=1;const w=wrap(bearing(d.x,d.z,gx,gz)-d.h);d.h+=w*Math.min(1,dt*5);d.v=Math.min(7+d.sim.i*.15,d.v+dt*7);d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt}}d.y=height(d.x,d.z);d.lookY=Math.sin(r.t*.7+d.sim.ph)*.6*(d.v<.2);d.wag=1;d.pose(dt)}
+function release(dt){const r=H.rel;ROY?.pose(dt);r.t+=dt;if(!r.go&&S.c)S.set('whine',.28);for(const d of H.dogs){if(r.go){d.go-=dt;if(d.go<0){d.sit=0;const[gx,gz]=d.thru?TG.F(40,(d.sim.i-1.5)*5):TG.F(.6,1.25+(d.sim.i%3)*.45);if(!d.thru&&Math.hypot(gx-d.x,gz-d.z)<1.3)d.thru=1;const w=wrap(bearing(d.x,d.z,gx,gz)-d.h);d.h+=w*Math.min(1,dt*5);d.v=Math.min(7+d.sim.i*.15,d.v+dt*7);d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt}}d.y=height(d.x,d.z);d.lookY=Math.sin(r.t*.7+d.sim.ph)*.6*(d.v<.2);d.wag=1;d.pose(dt)}
  if(r.go){r.go+=dt;S.set('whine',Math.max(0,.3-r.go*.12));W.r.shadowMap.needsUpdate=true;if(r.go>5.2&&!r.cut){r.cut=1;fade(()=>{S.set('whine',0);H.race.hold=1;mount(stand.id);say(`Dogs are hunting. Get to ${stand.to}.${phone?'':' W gas, S brake, A and D steer.'}`,6)})}}}
 
 // ---------- on a stand
@@ -90,11 +92,15 @@ const facing=s=>bearing(s.x,s.z,(s.cross[0][0]+s.cross[1][0])/2,(s.cross[0][1]+s
 // straight onto a stand, for the tests
 function takeStand(s){if(H.tr)dismount();afoot(s.x,s.z,s.cross?facing(s):0)}
 // the other hunters, standing where they posted
-function folk(){if(H.men)return;H.men=[];for(const id in H.P){const s=standOf(id),m=new THREE.Group();put('man',s.x,s.z,s.yaw/R2D,m);C.g.add(m);H.men.push({m,id,x:s.x,z:s.z})}}
+function folk(){if(H.men)return;H.men=[];for(const id in H.P){const s=standOf(id),m=new THREE.Group();const h=s.yaw/R2D,v=new Person(H.P[id].id,H.men.length+1).at(s.x,s.z,h,m);C.g.add(m);H.men.push({m,v,h,id,x:s.x,z:s.z})}}
+// they breathe, glance about, and look your way when you come near
+function people(dt,x,z){for(const p of H.nm?[...H.men,H.nm]:H.men){if(p!==H.nm)p.m.visible=!!H.P[p.id]||!!p.stay;const L=Math.hypot(p.x-x,p.z-z);if(L>150||!p.m.visible)continue;const w=wrap(bearing(p.x,p.z,x,z)-p.h);p.v.pose(dt,L<24&&Math.abs(w)<1.9?w:null)}}
+// whoever had the stand steps back out of your line of fire and keeps you company
+function aside(q,s){if(!q)return;const b=facing(s)+Math.PI;let best=null;for(const[a,d]of[[.75,5.5],[-.75,5.5],[.35,6.5],[-.35,6.5],[1.1,6.5],[-1.1,6.5],[0,8]]){const x=s.x+Math.sin(b+a)*d,z=s.z-Math.cos(b+a)*d;if(C.close(x,z,2).some(t=>Math.hypot(t.x-x,t.z-z)<t.r+.8)||H.parked&&Math.hypot(H.parked.x-x,H.parked.z-z)<4.5||cover(x,z).creek>.3)continue;best=[x,z];break}if(!best)return;q.stay=1;[q.x,q.z]=best;q.h=facing(s)+(Math.random()-.5)*.5;q.v.at(q.x,q.z,q.h)}
 // which stand you are on, if any. Whoever was posted there moves over
 function whereAmI(quiet){const s=STANDS.map(s=>[s,Math.hypot(s.x-FT.x,s.z-FT.z)]).sort((a,b)=>a[1]-b[1])[0];const n=s[1]<26?s[0]:null;if(n?n.id===stand.id:stand.free){if(stand.free){stand.x=FT.x;stand.z=FT.z}return}
- stand=n||wild();if(!n)return;const p=H.P[n.id];delete H.P[n.id];if(H.mark===n.id)H.mark=null;if(p)say(`${p.name} moves over for you at ${n.to}.`,3);else if(!quiet)say(`${n.name}. Get set.`,2.5);
- if(n.next&&Math.hypot(n.next[0]-FT.x,n.next[1]-FT.z)>60){H.nm?.m.removeFromParent();const m=new THREE.Group(),b=bearing(n.x,n.z,...n.next);put('man',n.next[0],n.next[1],b+3,m);C.g.add(m);H.nm={m,x:n.next[0],z:n.next[1]}}}
+ stand=n||wild();if(!n)return;const p=H.P[n.id];delete H.P[n.id];if(H.mark===n.id)H.mark=null;if(p){say(`${p.name} moves over for you at ${n.to}.`,3);aside(H.men.find(q=>q.id===n.id),n)}else if(!quiet)say(`${n.name}. Get set.`,2.5);
+ if(n.next&&Math.hypot(n.next[0]-FT.x,n.next[1]-FT.z)>60){H.nm?.m.removeFromParent();const m=new THREE.Group(),b=bearing(n.x,n.z,...n.next);H.nm?.v.drop();const v=new Person('royce',5).at(n.next[0],n.next[1],b+3,m);C.g.add(m);H.nm={m,v,h:b+3,x:n.next[0],z:n.next[1]}}}
 const truckAt=()=>Math.hypot(H.parked.x-FT.x,H.parked.z-FT.z);
 function walk(dt){const K=keys,run=K.ShiftLeft||K.ShiftRight,kx=(K.KeyD?1:0)-(K.KeyA?1:0),ky=(K.KeyW?1:0)-(K.KeyS?1:0),kl=Math.hypot(kx,ky)||1;let sx=FT.sx||kx/kl*(run?1:.6),sy=FT.sy||ky/kl*(run?1:.6);const l=Math.min(1,Math.hypot(sx,sy));if(bigOn)sx=sy=0;
  const c=cover(FT.x,FT.z),br=onBridge(FT.x,FT.z,1),wet=c.creek>.45&&!br,top=(l>.88?6.2:l*4.4)*(shoulder?.38:1)*(wet?.42:c.swamp>.5?.68:c.cut>.5?.74:c.timber>.5?.88:1)*(sy<-.3?.7:1),s=Math.sin(yaw),q=Math.cos(yaw),n=l>.06?top/Math.max(.001,Math.hypot(sx,sy)):0,k=Math.min(1,dt*9);
@@ -104,14 +110,14 @@ function walk(dt){const K=keys,run=K.ShiftLeft||K.ShiftRight,kx=(K.KeyD?1:0)-(K.
  if(br&&Math.abs(br.b)>2.3){const m=(Math.abs(br.b)-2.3)*Math.sign(br.b);FT.x+=BRIDGE.fz*m;FT.z-=BRIDGE.fx*m}
  const M=Math.max(LINE-3,H?.past||0);if(Math.abs(FT.x)>M||Math.abs(FT.z)>M){FT.x=clamp(FT.x,-M,M);FT.z=clamp(FT.z,-M,M);if(!(FT.lw>t)){FT.lw=t+5;say('That’s the line. Posted land past here.',3)}}
  FT.v=Math.hypot(FT.x-ox,FT.z-oz)/Math.max(dt,1e-4);FT.bob+=FT.v*dt*1.9;FT.y+=(C.y(FT.x,FT.z)-FT.y)*Math.min(1,dt*12);S.x=FT.x;S.z=FT.z;S.set('steps',FT.v>.4&&!wet&&!snowy()?clamp(FT.v/6)*.5+.1:0);S.set('crunch',FT.v>.4&&!wet&&snowy()?clamp(FT.v/6)*.45+.12:0);if(wet&&FT.v>.5&&(FT.splash-=dt)<0){FT.splash=1.1;S.play('splash',{gain:.3})}
- if(FT.v>.05){C.around(FT.x,FT.z);C.sod(FT.x,FT.z,true)}W.uEye.value.copy(cam.position);W.uEye.value.y=2;W.u.uMistY.value=FT.y-1;for(const p of H.men)p.m.visible=!!H.P[p.id];if((FT.wt=(FT.wt||0)-dt)<0){FT.wt=.25;whereAmI()}}
+ if(FT.v>.05){C.around(FT.x,FT.z);C.sod(FT.x,FT.z,true)}W.uEye.value.copy(cam.position);W.uEye.value.y=2;W.u.uMistY.value=FT.y-1;people(dt,FT.x,FT.z);if((FT.wt=(FT.wt||0)-dt)<0){FT.wt=.25;whereAmI()}}
 // the first trunk in the way of a shot
 function trunk(o,d,far){for(let q=2;q<far;q+=5){let b=far;for(const t of C.close(o.x+d.x*q,o.z+d.z*q,3.2)){if(t.small)continue;const dx=t.x-o.x,dz=t.z-o.z,k=dx*d.x+dz*d.z;if(k>1&&k<b&&Math.abs(dx*d.z-dz*d.x)<t.r*.8&&o.y+d.y*k<C.y(t.x,t.z)+9)b=k}if(b<far)return b}return far}
 const ray=()=>new V3(0,0,-1).applyQuaternion(cam.quaternion),alive=d=>d.sim.st==='run'||d.sim.st==='hit';
 // what the gun is covering: nearest deer to the line, a dog in the way, a person down the lane
 function covering(){const a=cam.position,d=ray();let best=null,ba=.10;for(const o of H.deer){if(!alive(o)||!o.root.visible)continue;const v=o.vital.sub(a),l=v.length(),e=Math.acos(clamp(v.dot(d)/l,-1,1));if(l<reach()+15&&e<ba){ba=e;best={o,l}}}
  const far=best?best.l+3:rifled()?120:60;let dog=null;for(const h of H.dogs){if(!h.root.visible)continue;const v=new V3(h.x,h.y+.45*h.scale,h.z).sub(a),l=v.dot(d);if(l>0&&l<far&&v.addScaledVector(d,-l).length()<(rifled()?.95:1.15+l*choke().s*1.6)){dog=h;break}}
- return{deer:best?.o,l:best?.l??42,dog,man:[...H.men.filter(p=>H.P[p.id]),H.nm].some(p=>{if(!p)return 0;const L=Math.hypot(p.x-a.x,p.z-a.z);return L<(rifled()?300:200)&&Math.abs(wrap(bearing(a.x,a.z,p.x,p.z)-yaw))<clamp((rifled()?4:9)/L,.012,.3)&&clearTo(p.x,p.z)})}}
+ return{deer:best?.o,l:best?.l??42,dog,man:[...H.men.filter(p=>p.m.visible),H.nm].some(p=>{if(!p)return 0;const L=Math.hypot(p.x-a.x,p.z-a.z);return L<(rifled()?300:200)&&Math.abs(wrap(bearing(a.x,a.z,p.x,p.z)-yaw))<clamp((rifled()?4:9)/L,.012,.3)&&clearTo(p.x,p.z)})}}
 const g1=()=>{let s=0;for(let i=0;i<5;i++)s+=Math.random()-.5;return s*1.55};
 function fire(){if(mode!=='hunt'||cyc>0||bigOn)return;S.start();if(shells){return}if(mag<=0){reload();return}
  const cv=covering();if(cv.dog){say('Dog in the way. Hold up.',1.6);return}
@@ -154,7 +160,7 @@ function mount(mark){C.work(1e9);mode='drive';H.mark=mark||null;const T=H.truck;
  W.lowSun=0;W.setWeather(H.m.wx,2.1);W.setTime(.45,true);cam.up.set(0,1,0);rifle.visible=false;Object.assign(DR,{gas:0,brake:0,steer:0,out:0,ox:0,oy:0,idle:9,cy:T.h,cp:0,near:null});$('hud').classList.remove('rel');$('hud').classList.add('drv');show('hud');$('dtone').style.display=$('btone').style.display=sv.gear.tone?'':'none';$('walk').style.display='none';S.play('door',{gain:.4,delay:.2});chase(1)}
 function dismount(){const q=H.tr;H.truck={x:q.x,z:q.z,h:q.h};H.parked=q;H.tr=null;H.race.hold=0;$('hud').classList.remove('drv')}
 // put the woods away: before a picture, and when the race is over
-function clearField(){if(H.tr)dismount();H.parked?.dispose();H.parked=null;for(const p of[...H.men||[],H.nm])p?.m.removeFromParent();H.men=null;H.nm=null;C.show(false);BL.m.visible=false}
+function clearField(){if(H.tr)dismount();H.parked?.dispose();H.parked=null;for(const p of[...H.men||[],H.nm])if(p){p.m.removeFromParent();p.v.drop()}H.men=null;H.nm=null;C.show(false);BL.m.visible=false}
 const nearStand=()=>{const q=H.tr;return STANDS.map(s=>[s,Math.hypot(s.x-q.x,s.z-q.z)]).sort((a,b)=>a[1]-b[1]).find(e=>e[1]<24)?.[0]};
 // step out beside the driver's door, facing the crossing if there is a stand here
 function getOut(){mode='wait';S.play('door',{gain:.5});fade(()=>{if(!H)return;const s=nearStand(),q=H.tr;dismount();const[a,b]=q.fwd(),free=[[1,-2.1],[1,2.1],[-1.5,-2.1],[-1.5,2.1],[-4,0]].map(([f,r])=>[q.x+a*f-b*r,q.z+b*f+a*r]).filter(([x,z])=>[...C.close(x,z,.5)].every(t=>t.small)&&cover(x,z).creek<.4)[0]||[q.x-b*-2.1,q.z+a*-2.1];
@@ -172,7 +178,7 @@ function driveTick(dt){t+=dt;const q=H.tr,K=keys,left=K.ArrowLeft||K.KeyA?1:0,ri
  const[a,b]=[Math.sin(DR.cy),-Math.cos(DR.cy)],sp=new V3(q.x+a*20,q.y,q.z+b*20);W.shadowFocus(sp,phone?34:42);if(!phone||frame%2)W.r.shadowMap.needsUpdate=true;
  // sand off the back wheels, thin enough to see through
  if(q.v>5&&(snowy()||q.surf==='road'||q.surf==='field')&&(DR.dt=(DR.dt||0)-dt)<0){DR.dt=.05;for(const e of[-.8,.8])puff(q.x-a*2-b*e,q.y+.15,q.z-b*2+a*e,q.v)}
- if(H.race.hold&&H.t>80)H.race.hold=0;runRace(dt);if(!H||mode!=='drive')return;views(dt);for(const p of H.men)p.m.visible=!!H.P[p.id];
+ if(H.race.hold&&H.t>80)H.race.hold=0;runRace(dt);if(!H||mode!=='drive')return;views(dt);people(dt,H.tr.x,H.tr.z);
  DR.near=nearStand();if(DR.out&&Math.abs(q.v)<.3){getOut();return}
  if((H.ht=(H.ht||0)-dt)<0){H.ht=.2;const o=$('out');o.textContent=DR.near?`Get out, ${DR.near.name}`:'Get out here';o.classList.toggle('go',!!DR.near);$('cond').textContent=`${Math.round(Math.abs(q.v)*2.237)} mph\n${H.race.st==='run'&&!H.race.ended?H.race.dogs.some(d=>d.st==='bay')?'Dogs baying':H.race.check>0?'Dogs checked':'Dogs running':H.race.st==='cast'?'Dogs hunting':'Race over'}`;miniDraw()}
  $('wheel').style.transform=`rotate(${(Math.sign(q.steer)*Math.pow(Math.abs(q.steer),.8)*200).toFixed(1)}deg)`}
@@ -464,14 +470,14 @@ document.addEventListener('visibilitychange',()=>{if(S.c)document.hidden?S.c.sus
 let last=0,slow=0,frames=0;
 function tick(dt){frame++;for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t);if(p.t>1){p.m.removeFromParent();p.m.geometry.dispose();p.dead=1}}dust=dust.filter(p=>!p.dead);
  if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;if(radT>0&&(radT-=dt)<=0){$('radio').style.opacity=0;radP=0}
- W.u.uWind.value.set(.10,.06);if(mode==='hunt')hunt(dt);else if(mode==='drive')driveTick(dt);else if(mode==='release')release(dt);else if(mode==='title')for(const d of titleDogs){d.t0=(d.t0||0)+dt;d.lookY=Math.sin(d.t0*.31+d.ph0)*.7;d.wag=.55+.4*Math.sin(d.t0*.2+d.ph0);d.pose(dt)}
+ W.u.uWind.value.set(.10,.06);if(mode==='hunt')hunt(dt);else if(mode==='drive')driveTick(dt);else if(mode==='release')release(dt);else if(mode==='title'){ROY?.pose(dt);for(const d of titleDogs){d.t0=(d.t0||0)+dt;d.lookY=Math.sin(d.t0*.31+d.ph0)*.7;d.wag=.55+.4*Math.sin(d.t0*.2+d.ph0);d.pose(dt)}}
  if(H){S.yaw=mode==='hunt'?yaw:H.tr?DR.cy+DR.ox:0;if((H.at=(H.at||0)-dt)<0&&mode!=='card'){H.at=.2;S.ambient(H.mph,H.race,H.race.deer.filter(d=>d.st==='run'||d.st==='hit'),mode==='drive')}}
  if(H&&(mode==='hunt'||mode==='drive'))wildTick(dt);if(bigOn&&(mode==='hunt'||mode==='drive')&&frame%8===0)bigDraw();puffs(dt);tracks();if(C&&!C.ready&&!window.__manual)C.work(mode==='camp'?40:mode==='hunt'?3:7)}
 function draw(dt){if(!bigOn)W.render(dt);overlay()}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);if((mode==='camp'||mode==='card')&&now-last<(mode==='card'?200:120))return;last=now;tick(dt);if(mode!=='load'&&mode!=='camp'&&mode!=='card')draw(dt);
  if((mode==='hunt'||mode==='drive')&&!bigOn){frames++;slow+=dt;if(frames===50){const f=slow/50;frames=slow=0;if(f>.030&&Q.dpr>.75){Q.dpr=Math.max(.75,Math.min(Q.dpr,devicePixelRatio||1)*.84);size()}}}}
-(async()=>{let n=0;const tk=()=>{$('load').querySelector('b').style.width=(++n/18*100)+'%'};
- try{await W.load(tk);await Promise.all([loadDeer(W,tk),loadHound(W).then(tk),ELKS&&loadElk(W,tk),loadProps(W).then(tk)]);S.mute(sv.mute);$('snd').textContent=sv.mute?'Sound off':'Sound on';C=new Country(W,Q);TR=new Tracks(W,C,phone?7000:12000);BL=new Blood(W,C);cold();makePuffs();mode='title';size();title();show('title');let back;try{back=sessionStorage.getItem(LANDKEY);sessionStorage.setItem(LANDKEY,'')}catch{}if(back)toCampFirst();loadBigfoot(W).then(()=>{bfReady=true},()=>{});{const w=new Wild(W,C,phone,LAND==='valley');w.sound=(n,a)=>S.at(n,a,n==='wings'?22:16,{max:.7});w.load().then(()=>WL=w,()=>{})}if(!window.__manual)requestAnimationFrame(loop)}
+(async()=>{let n=0;const tk=()=>{$('load').querySelector('b').style.width=(++n/19*100)+'%'};
+ try{await W.load(tk);await Promise.all([loadDeer(W,tk),loadHound(W).then(tk),ELKS&&loadElk(W,tk),loadProps(W).then(tk),loadPeople(W).then(tk)]);S.mute(sv.mute);$('snd').textContent=sv.mute?'Sound off':'Sound on';C=new Country(W,Q);TR=new Tracks(W,C,phone?7000:12000);BL=new Blood(W,C);cold();makePuffs();mode='title';size();title();show('title');let back;try{back=sessionStorage.getItem(LANDKEY);sessionStorage.setItem(LANDKEY,'')}catch{}if(back)toCampFirst();loadBigfoot(W).then(()=>{bfReady=true},()=>{});{const w=new Wild(W,C,phone,LAND==='valley');w.sound=(n,a)=>S.at(n,a,n==='wings'?22:16,{max:.7});w.load().then(()=>WL=w,()=>{})}if(!window.__manual)requestAnimationFrame(loop)}
  catch(e){$('lmsg').textContent=/WebGL/i.test(e.message)?'This browser can’t start 3D graphics. Try Chrome with hardware acceleration on.':'Something failed to load. Check your connection and reload.';console.error(e)}
  window.__see=clearTo;window.__tl={get WL(){return WL},saveCode,readCode,get BL(){return BL},bleedFrom,onTrail,tagIt,hitBig,walkBtn,downed,get bf(){return bfReady},photo,place,W,DR,FT,afoot,truckAt,mount,board,getOut,nearStand,get C(){return C},Q,
   // for the tests: ride to a stand without steering
