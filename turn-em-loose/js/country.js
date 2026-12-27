@@ -1,13 +1,13 @@
 // The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS} from './block.js?v=15';
-import {TRUNK} from './world.js?v=15';
-import {boxes} from './props.js?v=15';
+import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS,GLROAD,GLLANES,POLES} from './block.js?v=16';
+import {TRUNK} from './world.js?v=16';
+import {boxes} from './props.js?v=16';
 const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
 const HALF=640,G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
 // the one bridge, where the club road crosses Black Creek
-export const BRIDGE=(()=>{let x=265;for(let i=0;i<30;i++)x=creekX(roadZ(x));const z=roadZ(x),s=(roadZ(x+1)-roadZ(x-1))/2,l=Math.hypot(1,s);return{x,z,fx:1/l,fz:s/l,len:9,half:2.7}})();
+export const BRIDGE=(()=>{let x=creekX(roadZ(0));for(let i=0;i<30;i++)x=creekX(roadZ(x));const z=roadZ(x),s=(roadZ(x+1)-roadZ(x-1))/2,l=Math.hypot(1,s);return{x,z,fx:1/l,fz:s/l,len:9,half:2.7}})();
 export const onBridge=(x,z,m=0)=>{const dx=x-BRIDGE.x,dz=z-BRIDGE.z,a=dx*BRIDGE.fx+dz*BRIDGE.fz,b=-dx*BRIDGE.fz+dz*BRIDGE.fx;return Math.abs(a)<BRIDGE.len+m&&Math.abs(b)<BRIDGE.half?{a,b}:null};
 const instanced=F=>{const g=new THREE.InstancedBufferGeometry(),pq=new THREE.PlaneGeometry(1,1);g.index=pq.index;g.setAttribute('position',pq.attributes.position);g.setAttribute('uv',pq.attributes.uv);g.instanceCount=F.length;for(const[n,k]of[['iPos','p'],['iB','b'],['iR','r'],['iC','c']]){const a=new Float32Array(F.length*4);F.forEach((f,i)=>a.set(f[k],i*4));g.setAttribute(n,new THREE.InstancedBufferAttribute(a,4))}return g};
 const lit=(x,z,c)=>1-.66*c.timber*ss(.34,.58,fbm(x*.06+3,z*.06+8));
@@ -35,7 +35,13 @@ export class Country{
   this.tt=L.map((F,i)=>{if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,8,0),TILE*.72+9);const m=new THREE.Mesh(g,this.mT);m.position.set((i%TN+.5)*TILE-HALF,0,((i/TN|0)+.5)*TILE-HALF);m.customDepthMaterial=W.mForestD;m.castShadow=true;this.g.add(m);return m});yield;
   {const P=[],A=[],I=[],n=8;let j=0;for(let z=-HALF;z<=HALF;z+=4,j++){const cx=creekX(z),h=waterY(z);for(let i=0;i<=n;i++){const x=cx+(i/n*2-1)*7;P.push(x,h,z);A.push(h-height(x,z),0);if(j&&i){const a=j*(n+1)+i,b=a-n-1;I.push(b-1,a-1,b,b,a-1,a)}}}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(A,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(I);const m=new THREE.Mesh(g,W.mWater);m.renderOrder=1;m.receiveShadow=true;this.g.add(m)}
-  this.g.add(bridge(),gate(1),gate(-1))}
+  this.g.add(bridge(),gate(1),gate(-1));if(POLES)this.power()}
+ // a power line up the right of way: creosote poles, a crossarm, and three wires that sag between them
+ power(){const L=[],w=[],R=rnd(21),top=10.6,P=[];for(let x=POLES.x0;x<HALF;x+=POLES.step)P.push([x,this.y(x,POLES.z)]);
+  P.forEach(([x,y],i)=>{const z=POLES.z,v=.8+R()*.4,c=[.17*v,.125*v,.09*v,.95,0,0],g=[.42,.45,.46,.4,0,0],X=x;L.push([[X,y+top/2-.4,z],[.30,top+.8,.30],c],[[X,y+top-.6,z],[.12,.14,2.6],c],[[X,y+top-1.5,z+.3],[.42,.8,.42],i%4===2?g:c]);
+   this.cells.set(Math.floor(x/8)+','+Math.floor(z/8),[...(this.cells.get(Math.floor(x/8)+','+Math.floor(z/8))||[]),{x,z,r:.17,small:false,pole:1}]);
+   const n=P[i+1];if(n)for(const[o,h]of[[-1.2,top-.45],[0,top+.12],[1.2,top-.45]])for(let k=0;k<14;k++)for(const t of[k/14,(k+1)/14])w.push(x+(n[0]-x)*t,y+h+(n[1]-y)*t-5.2*t*(1-t),z+o)});
+  this.g.add(boxes(L));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(w,3));this.g.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x14161a,transparent:true,opacity:.6})))}
  materials(){const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;m.depthWrite=true;
    // edges come from the pixel's own coverage, so nothing has to be drawn in order and the camera is free to move
    m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;void main(){').replace('if(c.a<.03)discard;','{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);}if(c.a<.08)discard;');return m};
@@ -45,7 +51,7 @@ export class Country{
    f=f.slice(0,a)+`uniform vec4 uTr;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
     vec3 lay(sampler2D t,float k,float seed){vec3 a=texture2D(t,gP*k*.8+seed).rgb,b=texture2D(t,mat2(.8,.6,-.6,.8)*gP*k*.43+seed*3.).rgb;return mix(a,b,smoothstep(.35,.65,vn(gP*.23+seed)+dot(b-a,vec3(.33))));}
     float rut(float d,float h,float g){return 1.-smoothstep(h*.6,h*1.3,abs(abs(d)-g));}
-    float bare(vec2 p,float w){float rz=abs(p.y-(345.+22.*sin(p.x*.0085+.4))),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));r=max(r,rut(p.x+35.,.4,.85)*step(p.y,340.)*.78);r=max(r,rut(p.y+483.,.4,.85)*.62);r=max(r,rut(p.y+115.,.4,.85)*step(p.x,-36.)*.58);${spur}return r;}
+    float bare(vec2 p,float w){float rz=abs(p.y-(${GLROAD})),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));${GLLANES}${spur}return r;}
     `+f.slice(e);
    f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/1280.+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.3-bare(P,0.)*.42');s.fragmentShader=f;this.src=f};
   m.customProgramCacheKey=()=>'country';m.fog=false}
