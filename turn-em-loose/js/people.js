@@ -1,7 +1,7 @@
 // The people in the woods: Royce, Big Wade, Junior and Miss Earline, each with their own body, clothes and gun.
 // A mesh file holds place (16 bit), picture spot (16 bit), direction and how far a point goes with the head.
 import * as THREE from '../lib/three.min.js?v=1';
-import {height} from './block.js?v=19';
+import {height} from './block.js?v=20';
 export const WHOS=['royce','wade','junior','earline'];
 const K={};
 export async function loadPeople(W){await Promise.all(WHOS.map(async n=>{

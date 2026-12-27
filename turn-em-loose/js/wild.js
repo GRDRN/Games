@@ -2,8 +2,8 @@
 // A few groups are kept within a couple of hundred metres of you. They come in where you are not looking, feed, look up,
 // drift along, and get out of there when you, the truck, the dogs or a gun come too close.
 import * as THREE from '../lib/three.min.js?v=1';
-import {cover,height,clamp,creekD,LINE} from './block.js?v=19';
-import {loadCritter,Critter} from './critter.js?v=19';
+import {cover,height,clamp,creekD,LINE} from './block.js?v=20';
+import {loadCritter,Critter} from './critter.js?v=20';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),R=Math.random,V3=THREE.Vector3;
 // near: how close you get before they go. seen: how far off they look up. r, y: the part a shot can hit, for a grown one
 const KIND={
