@@ -1,6 +1,6 @@
 // The hunting ground: 1,100 metres of pine country on Black Creek. x runs east, z runs south, metres.
-import {hash,noise,fbm,ss,lerp,clamp} from './util.js?v=17';
-export const LINE=520; // past this in any direction is somebody else's land
+import {hash,noise,fbm,ss,lerp,clamp} from './util.js?v=18';
+export const LINE=520,HALF=640; // past this in any direction is somebody else's land
 export const creekX=z=>230+42*Math.sin(z*.0115)+.10*z;
 export const roadZ=x=>345+22*Math.sin(x*.0085+.4);
 export const GAS=-40,BREAK=-112,RAIL=-486;
@@ -30,9 +30,9 @@ export function cover(x,z){
  const open=Math.max(lane,beans,pond,cut);
  const pines=(1-ss(-3,3,inPines(x,z)))*(1-lane),swamp=(1-ss(-6,6,bay(x,z)+w*.6))*(1-lane);
  return{spur,field:beans,cut:cut*(1-lane),lane,road,creek,pond,pines,swamp,meadow:pond,timber:Math.max(0,1-Math.max(open,ss(.4,.9,creek)))}}
-export function height(x,z){
+export function height(x,z,k){
  let h=(fbm(x*.0052+3,z*.0052)-.5)*15+(fbm(x*.028,z*.028)-.5)*1.5;
- const c=cover(x,z),low=ss(150,20,Math.abs(x-creekX(z)));h=lerp(h,-3.2+(h*.12),low*.9);
+ const c=k||cover(x,z),low=ss(150,20,Math.abs(x-creekX(z)));h=lerp(h,-3.2+(h*.12),low*.9);
  const flat=Math.max(c.field*.9,c.lane*.55,c.pond*.95);h=lerp(h,flatH(x,z),flat);
  h-=1.15*(1-ss(1.4,5.4,Math.abs(x-creekX(z)))); // the creek bed
  h+=(noise(x*.4,z*.4)-.5)*.14*(1-c.field*.5)-(c.road>.4?.07*c.road:0)+(c.cut>.5?(noise(x*.22+9,z*.22)-.5)*.5*c.cut:0);
@@ -48,7 +48,7 @@ export const STANDS=[
  {id:'bridge',name:'Creek bridge',x:0,z:0,yaw:0,cross:[[214,316],[300,322]],next:null,to:'the bridge',desc:'On the road where it crosses Black Creek. They hit the water in front of you and the dogs lose time there.'},
  {id:'bend',name:'Road bend',x:-268,z:0,yaw:270,cross:[[-304,312],[-306,378]],next:[-430,0],to:'the road bend',desc:'Club road between the plantation and the south woods. Tight and fast. Easy for the truck to reach.'},
  {id:'break',name:'Firebreak',x:-236,z:BREAK+2,yaw:270,cross:[[-272,-86],[-274,-140]],next:[-420,BREAK+3],to:'the firebreak',desc:'Plowed strip between the plantation and the cutover. Everything using that corner crosses it.'},
- {id:'deck',name:'Log deck',x:-104,z:-166,yaw:318,cross:[[-60,-206],[-186,-196]],next:null,to:'the log deck',desc:'Old loading deck over the cutover. Deer show as they bound the brush, then vanish, then show again.'},
+ {id:'deck',name:'Log deck',x:-104,z:-166,yaw:318,cross:[[-60,-206],[-186,-196]],next:null,to:'the log deck',desc:'Old loading deck over the cutover. Deer show as they bound the brush, then vanish, then show again.',brush:1},
  {id:'north',name:'North gas line',x:-34,z:-408,yaw:180,cross:[[-10,-366],[-74,-370]],next:[-42,-236],to:'the north gas line',desc:'Top end of the gas line, between the cutover and the oak hill.'},
  {id:'rail',name:'Old railroad',x:92,z:RAIL+2,yaw:90,cross:[[130,-508],[128,-462]],next:[282,RAIL-3],to:'the old railroad',desc:'Grown-up rail bed by the highway. Last chance to turn a race before the dogs hit the pavement.'}];
 for(const s of STANDS){if(s.id==='bridge'){s.x=creekX(352)+7;s.z=roadZ(s.x)-6.5;s.yaw=352}if(s.id==='bend'){s.z=roadZ(s.x)+5;s.next[1]=roadZ(-430)+7}}
@@ -68,4 +68,14 @@ export const PINEBOX=[-522,-66,-90,312],hardwood=(x,z)=>x>-20&&x<170&&z<60?.16:0
 export const parkLine=(id,x)=>id==='bay'?spz(x):id==='cut'?BREAK-3:roadZ(x);
 // the club road and the lanes, for the ground shader
 export const GLROAD='345.+22.*sin(p.x*.0085+.4)',GLLANES='r=max(r,rut(p.x+35.,.4,.85)*step(p.y,340.)*.78);r=max(r,rut(p.y+483.,.4,.85)*.62);r=max(r,rut(p.y+115.,.4,.85)*step(p.x,-36.)*.58);';
-export const RADIOS={},POLES=null,TITLE=[-46,277,0];
+export const RADIOS={},POLES=null,TITLE=[-46,277,0],PINEROW=[4.4,3.1],LABELS=[];
+export const creekD=(x,z)=>Math.abs(x-creekX(z));
+// the creek as a line of [x, z, water height]
+export const CREEKLINES=[{name:'Black Creek',L:Array.from({length:321},(_,i)=>{const z=i*4-HALF;return[creekX(z),z,waterY(z)]})}];
+// metres to the middle of the nearest road or two-track
+export const roadD=(x,z)=>Math.min(Math.abs(z-roadZ(x)),...SPURS.map(s=>s.d(x,z)));
+export const roadMap=null,GATES=[1,-1].map(s=>[s*(LINE-4),roadZ(s*(LINE-4)),Math.PI/2,s]);
+// the truck waits on the nearest road, pointed the way you need to go
+export function park(cv,st){const x=cv.cast[0],w=cv.id==='bay'||cv.id!=='cut'&&st.id==='bend',f=x=>parkLine(cv.id,x),e=x+(w?-3:3);return{x,z:f(x),h:Math.atan2(e-x,-(f(e)-f(x)))}}
+export const BRIDGEAT=(()=>{let x=creekX(roadZ(0));for(let i=0;i<30;i++)x=creekX(roadZ(x));const z=roadZ(x),s=(roadZ(x+1)-roadZ(x-1))/2,l=Math.hypot(1,s);return{x,z,fx:1/l,fz:s/l,len:9,half:2.7}})();
+export const NOFORD='Too deep to ford. The club road has the bridge.';
