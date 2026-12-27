@@ -1,9 +1,9 @@
 // The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,fbm,ss,lerp,cover,height,creekD,waterStrip,roadMap,LINE,HALF,GATES,BRIDGEAT,SPURS,GLROAD,GLLANES,POLES,PENS} from './block.js?v=20';
-import {TRUNK} from './world.js?v=20';
-import {boxes} from './props.js?v=20';
+import {rnd,fbm,ss,lerp,cover,height,creekD,waterStrip,roadMap,LINE,HALF,GATES,BRIDGEAT,SPURS,GLROAD,GLLANES,POLES,PENS} from './block.js?v=21';
+import {TRUNK} from './world.js?v=21';
+import {boxes} from './props.js?v=21';
 const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
 const G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
 // the one bridge, if the land has one
@@ -58,18 +58,19 @@ export class Country{
    this.cells.set(Math.floor(x/8)+','+Math.floor(z/8),[...(this.cells.get(Math.floor(x/8)+','+Math.floor(z/8))||[]),{x,z,r:.17,small:false,pole:1}]);
    const n=P[i+1];if(n)for(const[o,h]of[[-1.2,top-.45],[0,top+.12],[1.2,top-.45]])for(let k=0;k<14;k++)for(const t of[k/14,(k+1)/14])w.push(x+(n[0]-x)*t,y+h+(n[1]-y)*t-5.2*t*(1-t),z+o)});
   this.g.add(boxes(L));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(w,3));this.g.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x14161a,transparent:true,opacity:.6})))}
- materials(){const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;m.depthWrite=true;
+ materials(){this.uMe={value:new THREE.Vector4(0,0,-1,0)};const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uMe:this.uMe,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;m.depthWrite=true;
+   // uMe: where your machine is from the camera, so what grows between the two thins out
    // edges come from the pixel's own coverage, so nothing has to be drawn in order and the camera is free to move
-   m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;void main(){').replace('if(c.a<.03)discard;','{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);}if(c.a<.08)discard;');return m};
-  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.mN=mk([.5,1.8,20,31]);this.uS={value:null};this.uR={value:null};if(roadMap){const{D,N:n}=roadMap(),t=this.uR.value=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true}this.uTr={value:new THREE.Vector4(0,0,0,1)};
+   m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade,uMe;void main(){').replace('if(c.a<.03)discard;','{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);float t=dot(vFV,uMe.xyz)/dot(uMe.xyz,uMe.xyz);c.a*=1.-uMe.w*(1.-smoothstep(.9,1.05,t))*smoothstep(1.9,.8,length(vFV-uMe.xyz*t));}if(c.a<.08)discard;');return m};
+  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.mN=mk([.5,1.8,20,31]);this.uS={value:null};this.uR={value:null};if(roadMap){const{D,N:n}=roadMap(),t=this.uR.value=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true}this.uTr={value:new THREE.Vector4(0,0,0,1)};this.uTs={value:new THREE.Vector2(2.1,.6)};
   const base=W.mGround,m=this.mG=new THREE.MeshStandardMaterial({map:W.T.leaves,roughness:.97}),spur=SPURS.map(s=>s.gl).join('');
-  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uRoad=this.uR;s.uniforms.uTr=this.uTr;s.vertexShader=s.vertexShader.replace('vMix=aMix;','vMix=aMix*vec4(1.,1.,1.,2.008);');let f=s.fragmentShader;const a=f.indexOf('vec2 q,dq,ex,ey;'),z=f.indexOf('return mix(a,b,smoothstep(.40,.60'),e=f.indexOf('}',z)+1;
-   f=f.slice(0,a)+`uniform vec4 uTr;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
+  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uRoad=this.uR;s.uniforms.uTr=this.uTr;s.uniforms.uTs=this.uTs;s.vertexShader=s.vertexShader.replace('vMix=aMix;','vMix=aMix*vec4(1.,1.,1.,2.008);');let f=s.fragmentShader;const a=f.indexOf('vec2 q,dq,ex,ey;'),z=f.indexOf('return mix(a,b,smoothstep(.40,.60'),e=f.indexOf('}',z)+1;
+   f=f.slice(0,a)+`uniform vec4 uTr;uniform vec2 uTs;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
     vec3 lay(sampler2D t,float k,float seed){vec3 a=texture2D(t,gP*k*.8+seed).rgb,b=texture2D(t,mat2(.8,.6,-.6,.8)*gP*k*.43+seed*3.).rgb;return mix(a,b,smoothstep(.35,.65,vn(gP*.23+seed)+dot(b-a,vec3(.33))));}
     float rut(float d,float h,float g){return 1.-smoothstep(h*.6,h*1.3,abs(abs(d)-g));}
     ${roadMap?`uniform sampler2D uRoad;float bare(vec2 p,float w){vec4 t=texture2D(uRoad,p/${(HALF*2).toFixed(1)}+.5);float d=length((t.rg-.5)*16.06),g=(1.-smoothstep(2.6,3.9,d+w))*(.74+.26*rut(d,.5,1.1)),q=rut(d,.4,.85)*.8;return max(mix(q,g,t.b),t.a*.8);}`:`float bare(vec2 p,float w){float rz=abs(p.y-(${GLROAD})),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));${GLLANES}${spur}return r;}`}
     `+f.slice(e);
-   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/'+(HALF*2).toFixed(1)+'+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.3-bare(P,0.)*.42');s.fragmentShader=f;this.src=f};
+   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/'+(HALF*2).toFixed(1)+'+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(uTs.x+1.,uTs.x,q.x)*smoothstep(uTs.y+.9,uTs.y,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.3-bare(P,0.)*.42');s.fragmentShader=f;this.src=f};
   m.customProgramCacheKey=()=>'country';m.fog=false}
  // ground under a wheel: the same triangles that are drawn, or the bridge deck
  y(x,z){const u=Math.min(N-1.001,Math.max(0,(x+HALF)/G)),v=Math.min(N-1.001,Math.max(0,(z+HALF)/G)),i=u|0,j=v|0,a=u-i,b=v-j,H=this.H,k=j*N+i,h=a+b<1?H[k]+(H[k+1]-H[k])*a+(H[k+N]-H[k])*b:H[k+N+1]+(H[k+N]-H[k+N+1])*(1-a)+(H[k+1]-H[k+N+1])*(1-b);const o=onBridge(x,z,2.5);return o?Math.max(h,lerp(BRIDGE.y,h,ss(BRIDGE.len,BRIDGE.len+2.5,Math.abs(o.a)))):h}
