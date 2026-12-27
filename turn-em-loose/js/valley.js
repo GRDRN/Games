@@ -1,8 +1,8 @@
 // Peaceful Valley: the ridges west of Cardsville in southwest Itawamba County, Mississippi, at real size.
 // x runs east, z runs south, metres, from 34.1655 N, 88.4500 W. Hills, roads, logging trails, creeks, pines and cutover
 // all lie where they do in the public maps and aerial photos. Stands and casts are our own picks on that ground.
-import {noise,fbm,ss,lerp,clamp} from './util.js?v=18';
-import {S,K,GROUND,ROADS,DECKS,CREEKS,LAND as PLOTS} from './valleydata.js?v=18';
+import {noise,fbm,ss,lerp,clamp} from './util.js?v=19';
+import {S,K,GROUND,ROADS,DECKS,CREEKS,LAND as PLOTS} from './valleydata.js?v=19';
 export const LINE=800,HALF=880;
 const G=(()=>{const u=Uint8Array.from(atob(GROUND),c=>c.charCodeAt(0));return Float32Array.from(new Int16Array(u.buffer),v=>v/100)})();
 // the same hills with the bumps taken out, which is how a road grader leaves them

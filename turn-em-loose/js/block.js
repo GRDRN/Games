@@ -1,8 +1,8 @@
 // Which piece of ground is under the game. Black Creek and Peaceful Valley answer the same questions, and
 // everything that has to know where things are (woods, deer, hounds, map) asks here. The land is picked once, when the page loads.
-import * as creek from './blackcreek.js?v=18';
-import * as valley from './valley.js?v=18';
-export * from './util.js?v=18';
+import * as creek from './blackcreek.js?v=19';
+import * as valley from './valley.js?v=19';
+export * from './util.js?v=19';
 export const LANDKEY='turn-em-loose-land';
 let pick=null;try{pick=localStorage.getItem(LANDKEY)}catch{}
 export const LAND=(new URLSearchParams(location.search).get('land')||pick)==='creek'?'creek':'valley';
