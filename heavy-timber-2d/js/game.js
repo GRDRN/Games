@@ -1,9 +1,9 @@
 // Heavy Timber 2D. A side-on hunt in detailed pixel art with moving light, water reflections and weighty hits.
-import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=12';
-import {Sound} from './sound.js?v=12';
-import {solve} from './ballistics.js?v=12';
-import * as C from './camp.js?v=12';
-import * as F from './shotcam.js?v=12';
+import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=13';
+import {Sound} from './sound.js?v=13';
+import {solve} from './ballistics.js?v=13';
+import * as C from './camp.js?v=13';
+import * as F from './shotcam.js?v=13';
 const $=i=>document.getElementById(i),cv=$('c'),hv=$('h'),X=cv.getContext('2d',{alpha:false}),S=new Sound(),R=Math.random,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ease=x=>x*x*(3-2*x),KEY='heavy-timber-16';
 const H=224,ZOOM=9,ZERO=250,SPAN=1100; // every layer is painted twice: for the open view, and with finer detail for the scope
 // A stand is its painted layers [how fast each slides, where it hangs], which of them go behind each lane, and where deer walk:
@@ -15,7 +15,7 @@ function open(name,p,face,yd,ys,more){return{name,...more,face,to:'to the deer',
 function DEPTH(y){return lerp(.65,1,clamp((y-150)/50))}
 const STANDS={
  // the featured place, first on the menu. wild: hogs, turkeys and rabbits live here and elk don't. near: a fourth line close by, for rabbits only
- valley:open('Peaceful Valley','v',2.3,[380,240,120],[131,141],{wild:1,near:[{f:1,y:197,ppm:19,yd:60}]}),
+ valley:open('Peaceful Valley','v',2.3,[340,230,120],[131,142],{wild:1,near:[{f:1,y:197,ppm:19,yd:60}]}),
  river:{name:'River Crossing',face:0,to:'to the river',water:1,layers:{sky:[.05,0],mtn:[.18,24],far:[.34,22],bank:[.65,0],shore:[1,164],fore:[1.3,-12]},more:['water','glint0','glint1'],back:[['mtn','far','bank'],[],[],['shore']],fore:'fore',
   lanes:spots([340,200,110],.30,[129,154,172])},
  ridge:{name:'Oak Ridge',face:1.6,to:'to the deer',layers:{sky:[.05,0],rmtn:[.18,24],rfar:[.34,22],rbank:[.65,0],rmid:[.82,20],rshore:[1,164],rfore:[1.3,-12]},more:[],back:[['rmtn','rfar','rbank'],[],['rmid'],['rshore']],fore:'rfore',trees:'rmid',
@@ -40,7 +40,7 @@ let W=398,k=4,img={},info={},mode='load',t=0,cam=0,aim={x:199,y:120},scope=0,sco
  real=0,stop=0,slow=0,punch=0,white=0,muzzle=0,hits=[],pop=null,intro=null;
 const slot=()=>KEY+(site==='river'?'':'-'+site),readBest=()=>{try{best=+localStorage.getItem(slot())||0}catch{best=0}};readBest();
 
-const load=n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(img[n]=i);i.onerror=()=>no(Error("missing "+n));i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:6}`});
+const load=n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(img[n]=i);i.onerror=()=>no(Error("missing "+n));i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:/^v/.test(n)?7:6}`});
 const BIG=!matchMedia('(pointer:coarse)').matches; // computers also get the finest sheets for the nearest deer
 const sheets=q=>[...Object.keys(q.layers),...q.more].flatMap(n=>n===q.fore?[n]:[n,n+'z']);
 // change stands on the title screen, fetching its paintings the first time
@@ -52,11 +52,11 @@ const locals=()=>ST.wild?fauna():elkIn||herds();
 let wildIn=false;async function fauna(){if(wildIn)return;try{await Promise.all([['hog',16,26,38,48,76],['turkey',16,26,38,48,76],['rabbit',16,26,48,76,120]].flatMap(([n,...z])=>[meta(n),...z.map(q=>load(n+q))]));wildIn=true}catch{}}
 // elk arrive after the title is up, so the first screen is no slower for them. None walk out until their pictures are in
 let elkIn=false,elkBad=false;async function herds(){elkBad=false;try{await Promise.all(ELK.flatMap(n=>[meta(n),...[16,26,38,48,76].map(z=>load(n+z))]));elkIn=true;if(mode==='title'&&C.S.game==='elk')closeup('royal')}catch{elkBad=true}}
-const meta=async n=>info[n]=await(await fetch(`assets/${n}.json?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:6}`)).json();
+const meta=async n=>info[n]=await(await fetch(`assets/${n}.json?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:/^v/.test(n)?7:6}`)).json();
 // the rifle in hand; its sheet arrives when it is first carried
 let held='g270';async function rifle(){const id=C.S.gun;if(!img[id])await Promise.all([meta(id),load(id)]);held=id}
 // close-up sheets are large, so they load as an animal arrives and only two kinds stay in memory
-const fine=k=>KIND[k].elk||k==='hog'?[110,160]:k==='turkey'?[120,190]:BIG?[190,300]:[190],near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of fine(kind)){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:6}`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
+const fine=k=>KIND[k].elk||k==='hog'?[110,160]:k==='turkey'?[120,190]:BIG?[190,300]:[190],near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of fine(kind)){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:/^v/.test(n)?7:6}`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
  while(near.length>(ST.wild?3:2)){const o=near.findIndex(q=>!deer.some(d=>d.kind===q&&!d.paid));if(o<0||o===near.length-1)break;const[q]=near.splice(o,1);for(const z of fine(q))delete img[q+z]}}
 // on a slow device the picture first drops to one screen pixel per art pixel, then loses the glow and sun shafts
 let easy=0,pace=16,calm=0;
