@@ -1,12 +1,12 @@
 // A clear mountain river in full daylight: shallow blue water over cobbles, boulders, spruce slopes, snow peaks up the valley.
 // The stand looks straight up the river. u runs up the valley from the stand, v to the right of it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,noise,height,cover} from './world.js?v=8';
+import {rnd,fbm,noise,height,cover} from './world.js?v=9';
 export const land={river:false};
 const X0=-168,Z0=-22,YAW=284/57.29578,FX=Math.sin(YAW),FZ=-Math.cos(YAW),RX=Math.cos(YAW),RZ=Math.sin(YAW);
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 export const toUV=(x,z)=>[(x-X0)*FX+(z-Z0)*FZ,(x-X0)*RX+(z-Z0)*RZ],toXZ=(u,v)=>[X0+u*FX+v*RX,Z0+u*FZ+v*RZ];
-const mid=u=>1.5+8*Math.sin(u*.026-.2)+44*ss(270,430,u),half=u=>13.5+3*Math.sin(u*.055+1.2)+2*ss(20,60,u)+9*ss(90,300,u);
+export const mid=u=>1.5+8*Math.sin(u*.026-.2)+44*ss(270,430,u),half=u=>13.5+3*Math.sin(u*.055+1.2)+2*ss(20,60,u)+9*ss(90,300,u);
 // distance past the water's edge; negative out in the river
 const edge=(u,v)=>Math.abs(v-mid(u))-half(u)+(noise(u*.23+50,v*.23+50)-.5)*3.2;
 const bar=(u,v)=>1-ss(.55,1,Math.hypot((u-1)/7.4,(v-.5)/6.2)+(noise(u*.4,v*.4)-.5)*.35); // the gravel bar you sit on
@@ -27,7 +27,7 @@ export const toRiver=(x,z)=>{const[u,v]=toUV(x,z),c=mid(u),h=half(u)*.72;return 
 export const ashore=(x,z)=>{if(!land.river)return[x,z];let[u,v]=toUV(x,z);const s=Math.sign(v-mid(u))||1;for(let i=0;i<40&&edge(u,v)<8;i++)v+=s;return toXZ(u,v)};
 
 // a boulder: a ball with flats knocked off it, softened by a little noise
-function boulder(seed,detail){const R=rnd(seed),g=new THREE.IcosahedronGeometry(1,detail),p=g.attributes.position,cuts=[];for(let i=0;i<15;i++){const a=R()*6.283,y=R()*1.7-.7,s=Math.sqrt(Math.max(0,1-y*y));cuts.push([Math.cos(a)*s,y,Math.sin(a)*s,.52+R()*.36])}
+export function boulder(seed,detail){const R=rnd(seed),g=new THREE.IcosahedronGeometry(1,detail),p=g.attributes.position,cuts=[];for(let i=0;i<15;i++){const a=R()*6.283,y=R()*1.7-.7,s=Math.sqrt(Math.max(0,1-y*y));cuts.push([Math.cos(a)*s,y,Math.sin(a)*s,.52+R()*.36])}
  const n3=(x,y,z,k)=>noise(x*k+seed*7+z*k*.7,y*k+z*k*.9)-.5;
  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);for(let r=0;r<2;r++)for(const[a,b,c,d]of cuts){const o=x*a+y*b+z*c-d;if(o>0){x-=a*o*.93;y-=b*o*.93;z-=c*o*.93}}const l=Math.hypot(x,y,z),m=1+n3(x,y,z,1.7)*.20+n3(x,y,z,4.5)*.07+n3(x,y,z,11)*.028;p.setXYZ(i,x*m*1.25,y*m*.85,z*m*1.05)}
  // weld for smooth light over the worn parts

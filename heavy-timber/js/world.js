@@ -1,8 +1,8 @@
 // The hunting ground: terrain, photographed timber and brush, sky, light, weather and the final film-look pass.
 import * as THREE from '../lib/three.min.js?v=2';
-import {WX} from './data.js?v=8';
-import {Ridge} from './oak.js?v=8';
-import {River,land,riverCover,riverHeight,gravel} from './river.js?v=8';
+import {WX} from './data.js?v=9';
+import {Ridge} from './oak.js?v=9';
+import {River,land,riverCover,riverHeight,gravel} from './river.js?v=9';
 
 const V3=THREE.Vector3;
 export const rnd=s=>{let a=s|0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -46,10 +46,10 @@ const FOG=`{float d=length(vFV);vec3 wd=(vFV/d)*mat3(viewMatrix);float y0=camera
 
 // The forest is photographs. A hunter never leaves the stand, so a flat picture turned to that one spot
 // has no wrong side. Real height in metres, trunk radius a bullet can hit, by kind.
-const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,3.4,18,6.2,8.5];
+export const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,3.4,18,6.2,8.5];
 export const TRUNK=[.34,.30,.24,.42,.03,.27,.8,.3];
 const SHADE=190; // metres of ground covered by the contact-shade map
-const STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6],litter:['litter',1.25]};
+export const STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6],litter:['litter',1.25]};
 
 // which trees a hunter would have cut to open up shooting lanes
 const shoot=(t,d,dx,dz,open)=>{if(open.timber<.5)return d<62;const lane=Math.abs(Math.sin(Math.atan2(dx,dz)*4.5));return d<13||d<30&&t.t<.72||d<75&&(lane<.42||t.t<.35)};
@@ -258,14 +258,14 @@ export class World{
   const N=1024,cv=this.shadeCv??=Object.assign(document.createElement('canvas'),{width:N,height:N}),g=cv.getContext('2d'),k=N/SHADE;g.globalCompositeOperation='source-over';g.fillStyle='#fff';g.fillRect(0,0,N,N);
   return(dx,dz,r,a)=>{if(dx===undefined){this.shadeT?.dispose();const t=this.shadeT=new THREE.CanvasTexture(cv);t.anisotropy=this.q.aniso;return t}
    const X=N/2+dx*k,Y=N/2+dz*k,q=r*k;if(X<-q||Y<-q||X>N+q||Y>N+q)return;const f=g.createRadialGradient(X,Y,0,X,Y,q);f.addColorStop(0,`rgba(0,0,0,${a})`);f.addColorStop(.5,`rgba(0,0,0,${a*.55})`);f.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=f;g.fillRect(X-q,Y-q,q*2,q*2)}}
- props(x,z,R){
+ props(x,z,R,gate=3){
   const g=this.group,wood=this.wood??=this.atm(new THREE.MeshStandardMaterial({map:this.T.bark,roughness:1,color:0x8d857a}),{key:'prop'});
   // hay bales in the field, fence along its south side
   if(!this.hay){this.hay=this.atm(new THREE.MeshStandardMaterial({map:this.T.grass,roughness:1,color:0xe8cf9a}),{key:'prop'})}
   const bg=new THREE.CylinderGeometry(.78,.78,1.3,22,1);bg.rotateZ(Math.PI/2);
   for(const[bx,bz,a]of[[-58,-128,.4],[34,-140,1.2],[66,-84,2.2],[-82,-74,.9],[12,-170,.2],[-46,-236,.7],[50,-268,1.7],[-6,-306,.3]]){if(Math.hypot(bx-x,bz-z)>380)continue;const m=new THREE.Mesh(bg,this.hay);m.userData.own=1;m.position.set(bx,height(bx,bz)+.7,bz);m.rotation.y=a;m.castShadow=m.receiveShadow=true;g.add(m)}
   const pr=new THREE.CylinderGeometry(.065,.075,1.5,6);
-  const ps=[];for(let px=-108;px<=108;px+=4){const pz=2+(fbm(px*.03,0)-.5)*6;if(Math.hypot(px-x,pz-z)<230&&Math.abs(px+12)>3)ps.push([px,pz])}
+  const ps=[];for(let px=-108;px<=108;px+=4){const pz=2+(fbm(px*.03,0)-.5)*6;if(Math.hypot(px-x,pz-z)<230&&Math.abs(px+12)>gate)ps.push([px,pz])}
   if(ps.length){const im=new THREE.InstancedMesh(pr,wood,ps.length),M=new THREE.Matrix4();ps.forEach(([px,pz],i)=>{M.makeRotationZ((hash(px,3)-.5)*.14);M.setPosition(px,height(px,pz)+.6,pz);im.setMatrixAt(i,M)});im.castShadow=true;im.frustumCulled=false;im.userData.own=1;g.add(im);
    const lp=[];for(const hh of[.45,.8,1.15])for(let i=1;i<ps.length;i++){const a=ps[i-1],b=ps[i];if(b[0]-a[0]>5)continue;lp.push(a[0],height(...a)+hh,a[1],b[0],height(...b)+hh,b[1])}const L=new THREE.BufferGeometry();L.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));const lm=new THREE.LineSegments(L,this.atm(new THREE.LineBasicMaterial({color:0x1d1b19}),{key:'wire'}));lm.userData.own=1;g.add(lm)}
  }

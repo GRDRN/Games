@@ -1,8 +1,8 @@
 // The herd and the hunt: who shows up, what they smell, hear and see, and what a bullet does.
-import {floats,land,toRiver} from './river.js?v=8';
-import {Deer,growAntlers,score} from './deer.js?v=8';
-import {rnd,cover,height} from './world.js?v=8';
-import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=8';
+import {floats,land,toRiver} from './river.js?v=9';
+import {Deer,growAntlers,score} from './deer.js?v=9';
+import {rnd,cover,height} from './world.js?v=9';
+import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=9';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),pick=(a,R)=>a[Math.min(a.length-1,R()*a.length|0)];
 const COL=['Split Brow','Longshanks','Crab Claw','Old Tines','The Drifter','Patches','High Rack','Kicker','Two-Step','Ridge Runner','Chocolate','Broadside','Slipper','Hook','Wide Load','Sticker','Tall Boy','Ghost Eight','The Deacon','Ladder'];
 
@@ -29,7 +29,7 @@ export function scentAt(H,x,z){const dx=x-H.x,dz=z-H.z,d=Math.hypot(dx,dz),b=Mat
 export class Hunt{
  constructor(o){ // {save, stand, evening, wx, windFrom(deg), mph, temp, scene, sound, R}
   Object.assign(this,o);const s=this.stand;this.x=s.x;this.z=s.z;this.h=s.h;this.yaw=s.yaw/57.29578;this.R=rnd(o.seed);this.deer=[];this.t=0;this.min=0;this.len=170;this.base=o.evening?15*60+5:6*60+38;this.rate=.42;
-  this.baseWind=(o.windFrom+180)/57.29578;this.windTo=this.baseWind;this.baseMph=o.mph;this.elk=o.save.quarry==='elk';this.scent=scentLevel(o.save.gear)*(1-.0);this.motion=0;this.log=[];this.rut=phaseOf(o.save.hunt).rut;this.erut=elkRut(o.save.hunt);this.farT=3+this.R()*8;this.spooked=0;this.seen=new Set();this.calls=[];this.look={yaw:this.yaw,half:.68};this.plan();this.next=0}
+  this.baseWind=(o.windFrom+180)/57.29578;this.windTo=this.baseWind;this.baseMph=o.mph;this.elk=o.save.quarry==='elk';this.scent=scentLevel(o.save.gear)*(1-.0);this.motion=0;this.log=[];this.rut=phaseOf(o.save.hunt).rut;this.erut=elkRut(o.save.hunt);this.farT=3+this.R()*8;this.spooked=0;this.seen=new Set();this.calls=[];this.reach=1e9;this.foot=0;this.look={yaw:this.yaw,half:.68};this.plan();this.next=0}
  get clock(){const m=Math.floor(this.base+this.min),h=Math.floor(m/60);return`${(h+11)%12+1}:${String(m%60).padStart(2,'0')} ${h<12?'AM':'PM'}`}
  get light(){return clamp(this.min/this.len)}
  plan(){ // timetable of visits, in game minutes: only the animal picked at camp
@@ -54,6 +54,7 @@ export class Hunt{
  polar(r,a){return[this.x+Math.sin(a)*r,this.z-Math.cos(a)*r]}
  spot(rmin,rmax,arc,test){const R=this.R;let best;for(let i=0;i<40;i++){const p=this.polar(rmin+R()*(rmax-rmin),this.yaw+(R()-.5)*arc);if(test(cover(...p)))return p;best??=p}return best}
  spawn(v){
+  if(this.foot)return this.spawnWild(v);
   const R=this.R,E=!!v.elk,gap0=E?6.5:4,[f0,f1]=this.stand.far,arc=this.stand.arc/57.3,first=this.t<14;
   // they start back in the timber where you can't see them, or past the edge of the picture, then step out and cross
   const home=this.yaw,V=this.look,lim=arc*.46;let side=R()<.5?-1:1,open=[],r=0;
@@ -64,14 +65,24 @@ export class Hunt{
   const start=cover0(side),out=cover0(-side),n=1+(R()*2.4|0),L=side>0?[...open].reverse():open,way=[];
   for(let i=0;i<n;i++){const b=L[Math.min(L.length-1,(i+.15+R()*.6)/n*L.length|0)];let p=this.polar(r*(.95+R()*.1),home+b);if(!this.open(...p))p=this.polar(r,home+b);way.push(land.river&&i?toRiver(...p):p)}
   way.push(out);
-  const h=Math.atan2(way[0][0]-start[0],-(way[0][1]-start[1]));let lead=null;const team=[];
-  const put=(rec,k)=>{let p=[start[0]-Math.sin(h)*k*gap0+(R()-.5)*3,start[1]+Math.cos(h)*k*gap0+(R()-.5)*3];for(let i=0;i<60&&!this.hidden(...p)&&this.sees(...p,(E?8:5)/r);i++)p=[p[0]+Math.cos(home)*side*3,p[1]+Math.sin(home)*side*3];const d=this.add(rec,...p,h);d.way=way.map(p=>[p[0]+(k?(R()-.5)*9:0),p[1]+(k?(R()-.5)*9:0)]);d.want=(.68+R()*.2)*(E?1.35:1);d.lead=lead;team.push(d);return d};
+  return this.troop(v,start,way,(q,h,k)=>{let p=[q[0]-Math.sin(h)*k*gap0+(R()-.5)*3,q[1]+Math.cos(h)*k*gap0+(R()-.5)*3];for(let i=0;i<60&&!this.hidden(...p)&&this.sees(...p,(E?8:5)/r);i++)p=[p[0]+Math.cos(home)*side*3,p[1]+Math.sin(home)*side*3];return p})}
+ // everyone who came on this visit, strung out behind the first
+ troop(v,start,way,line){
+  const R=this.R,E=!!v.elk,h=Math.atan2(way[0][0]-start[0],-(way[0][1]-start[1]));let lead=null;const team=[];
+  const put=(rec,k)=>{const d=this.add(rec,...line(start,h,k),h);d.way=way.map(p=>[p[0]+(k?(R()-.5)*9:0),p[1]+(k?(R()-.5)*9:0)]);d.want=(.68+R()*.2)*(E?1.35:1);d.lead=lead;team.push(d);return d};
   let k=0;for(let i=0;i<(v.does||0);i++){const age=1+(R()*(E?9:5)|0),d=put(E?{sp:'elk',sex:'doe',age,weight:Math.round(410+Math.min(age,4)*22+R()*45),seed:(R()*1e9)|0}:{sex:'doe',age,weight:Math.round(105+Math.min(age,4)*11+R()*18),seed:(R()*1e9)|0},k++);lead??=d}
   for(let i=0;i<(v.fawns||0);i++)put(E?{sp:'elk',sex:'doe',age:.5,weight:Math.round(205+R()*50),seed:(R()*1e9)|0}:{sex:'doe',age:.5,weight:Math.round(62+R()*18),seed:(R()*1e9)|0},k++);
   for(const b of v.bucks){const d=put(buckRecord(b),k?k+2+R()*3:0);k++;if(lead&&(E||this.rut>.5)){d.chase=lead;d.want*=E?1.15:1.35}else d.lead=null}
   return team}
+ // while you are out on foot they come and go about their own business: out of the timber, across an opening, back into it
+ spawnWild(v){
+  const R=this.R,E=!!v.elk,L=this.reach,inside=(x,z)=>Math.abs(x)<L-25&&Math.abs(z)<L-25,dry=c=>c.creek<.3,near=cover(this.x,this.z).timber>.5?48:105;let to=null,best=-1e9;
+  for(let i=0;i<70;i++){const p=this.polar(near+R()*(near<60?85:170),R()*6.283),c=cover(...p);if(!inside(...p)||!dry(c))continue;const s=(c.timber<.4?near<60?8:30:0)+(this.los(...p)?28:0)+(this.hidden(...p)?-12:0)+R()*16;if(s>best){best=s;to=p}}to??=this.polar(150,this.look.yaw);
+  const wood=(from,k)=>{let b=null,bs=-1e9;for(let i=0;i<60;i++){const a=R()*6.283,r=(E?30:20)+R()*50,p=[from[0]+Math.sin(a)*r,from[1]-Math.cos(a)*r],c=cover(...p),d=Math.hypot(p[0]-this.x,p[1]-this.z);if(!inside(...p)||!dry(c)||d<95)continue;const s=c.timber*40+(this.hidden(...p)?30:0)+(this.sees(...p,.1)?0:18)+(k?-24*Math.max(0,Math.cos(a-k)):0)+R()*10;if(s>bs){bs=s;b=[p,a]}}return b||[from,0]};
+  const[start,a0]=wood(to,0),[out]=wood(to,a0||.01),way=[to];for(let i=0;i<20&&way.length<2;i++){const a=R()*6.283,r=15+R()*25,p=[to[0]+Math.sin(a)*r,to[1]-Math.cos(a)*r],c=cover(...p);if(inside(...p)&&(c.timber<.4||near<60)&&dry(c)&&this.los(...p)&&Math.hypot(p[0]-this.x,p[1]-this.z)>near*.8)way.push(p)}way.push(out);
+  return this.troop(v,start,way,(p,h,k)=>[p[0]-Math.sin(h)*k*(E?6.5:4),p[1]+Math.cos(h)*k*(E?6.5:4)])}
  // a clear line from the hunter's eye to a deer's chest, over the lie of the land
- los(x,z){const e=height(this.x,this.z)+this.h+1,y=height(x,z)+.5,n=Math.hypot(x-this.x,z-this.z)/9|0;for(let i=3;i<n;i++){const k=i/n;if(height(this.x+(x-this.x)*k,this.z+(z-this.z)*k)>e+(y-e)*k)return false}return true}
+ los(x,z){const e=height(this.x,this.z)+this.h+1,y=height(x,z)+(this.foot?.85:.5),n=Math.hypot(x-this.x,z-this.z)/(this.foot?4:9)|0;for(let i=this.foot?1:3;i<n;i++){const k=i/n;if(height(this.x+(x-this.x)*k,this.z+(z-this.z)*k)>e+(y-e)*k)return false}return true}
  open(x,z){return cover(x,z).timber<.4&&this.los(x,z)&&this.clear(x,z)}
  // no trunk or boulder standing in that line
  clear(x,z){const dx=x-this.x,dz=z-this.z,d=Math.hypot(dx,dz),ux=dx/d,uz=dz/d,e=height(this.x,this.z)+this.h+1,y=height(x,z)+.6;
@@ -83,7 +94,7 @@ export class Hunt{
  noise(L,x=this.x,z=this.z){ // loudness in dB at one metre
   for(const d of this.deer){if(d.dead||d.st==='flee')continue;const r=Math.max(1,Math.hypot(d.x-x,d.z-z)),e=L-20*Math.log10(r)-(20+this.mph*1.6)-r*.02;if(e>0){d.nerv+=e/34*(d.rec.age>3?1.2:.85);d.earAt=1;if(d.nerv>.25&&d.st!=='alert')this.toAlert(d)}}}
  toAlert(d){d.back=d.st==='alert'?d.back:d.st;d.st='alert';d.tm=2.5+this.R()*4;d.ata=0}
- flee(d,hard=true){if(d.st==='flee'||d.dead||d.hit)return;if(d.st!=='x')this.spooked++;d.st='flee';const R=this.R,a=Math.atan2(d.x-this.x,-(d.z-this.z));let best=null,bs=-1e9;for(let i=0;i<14;i++){const b=a+(R()-.5)*2.6,p=[d.x+Math.sin(b)*(60+R()*90),d.z-Math.cos(b)*(60+R()*90)],c=cover(...p),s=c.timber*40+Math.hypot(p[0]-this.x,p[1]-this.z)*.35-Math.abs(wrap(b-d.h))*12;if(s>bs){bs=s;best=p}}
+ flee(d,hard=true){if(d.st==='flee'||d.dead||d.hit)return;if(d.st!=='x')this.spooked++;d.st='flee';const R=this.R,a=Math.atan2(d.x-this.x,-(d.z-this.z));let best=null,bs=-1e9;for(let i=0;i<14;i++){const b=a+(R()-.5)*2.6,p=[d.x+Math.sin(b)*(60+R()*90),d.z-Math.cos(b)*(60+R()*90)],c=cover(...p),s=c.timber*40+Math.hypot(p[0]-this.x,p[1]-this.z)*.35-Math.abs(wrap(b-d.h))*12-(Math.max(Math.abs(p[0]),Math.abs(p[1]))>this.reach-10?300:0);if(s>bs){bs=s;best=p}}
   d.goal=best;d.want=hard?9+R()*3:4;d.flagW=d.rec.sex==='doe'||R()<.5?1:.2}
  blow(d){this.sound?.blow?.(d);this.log.push('blow');for(const o of this.deer)if(o!==d&&Math.hypot(o.x-d.x,o.z-d.z)<110){if(d.elk&&o.elk&&!o.dead&&!o.hit){o.nerv+=2;continue}o.nerv+=.55;if(o.st!=='flee'&&!o.dead)this.toAlert(o)}this.flee(d)}
  call(kind){ // grunt | bleat | rattle | stop | mew | bugle
@@ -106,7 +117,7 @@ export class Hunt{
  curious(d){d.st='come';const a=Math.atan2(d.x-this.x,-(d.z-this.z)),down=wrap(this.windTo-a),r=this.stand.far[0]+this.R()*45;d.goal=this.polar(r,a+clamp(down,-.55,.55)*.7);d.want=d.elk?1.55:1.1;d.lead=null}
  update(dt,time=1){
   this.t+=dt;this.min+=dt*this.rate*time;const T=this.t,w=Math.sin(T*.043)*.5+Math.sin(T*.11+2)*.3+Math.sin(T*.37)*.2;this.windTo=this.baseWind+w*(.10+.55/(this.baseMph+1.5));this.mph=Math.max(.2,this.baseMph*(1+.35*Math.sin(T*.17+1)+.2*Math.sin(T*.61)));
-  while(this.next<this.visits.length&&this.visits[this.next].t<=this.min&&this.deer.filter(d=>!d.dead).length<9)this.spawn(this.visits[this.next++]);
+  while(time>0&&this.next<this.visits.length&&this.visits[this.next].t<=this.min&&this.deer.filter(d=>!d.dead).length<9)this.spawn(this.visits[this.next++]);
   // a bull sounding off somewhere out of sight, while there is one still to come
   if(this.elk&&this.erut>.05&&this.min>this.farT){this.farT=this.min+(9+this.R()*16)/(.4+this.erut);if(this.visits.slice(this.next).some(v=>v.elk&&v.bucks.length)&&!this.deer.some(d=>d.st==='bugle')){this.sound?.play?.('bugle-far',{gain:.35+this.R()*.3,pan:(this.R()-.5)*1.4});this.heard=1}}
   this.motion*=Math.exp(-dt*3);
@@ -114,11 +125,11 @@ export class Hunt{
   for(let i=this.deer.length;i--;){const d=this.deer[i];if(d.gone){d.dispose();this.deer.splice(i,1)}}}
  brain(d,dt){
   const R=this.R,k=(x,to,r)=>x+(to-x)*Math.min(1,dt*r);
-  if(d.dead){d.dead=Math.min(1,d.dead+dt*1.15);d.v=k(d.v,0,3);d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt;d.y=height(d.x,d.z);d.y+=(floats(d.x,d.z,d.y)-d.y)*d.dead;d.flag=k(d.flag,0,4);d.graze=k(d.graze,0,4);d.lookY=k(d.lookY,0,3);d.bugle=k(d.bugle,0,5);if(d.dead<1||d.v>.02)d.pose(dt);return}
+  if(d.dead){d.dead=Math.min(1,d.dead+dt*1.15);d.bed=Math.min(d.bed,1-d.dead);d.v=k(d.v,0,3);d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt;d.y=height(d.x,d.z);d.y+=(floats(d.x,d.z,d.y)-d.y)*d.dead;d.flag=k(d.flag,0,4);d.graze=k(d.graze,0,4);d.lookY=k(d.lookY,0,3);d.bugle=k(d.bugle,0,5);if(d.dead<1||d.v>.02)d.pose(dt);return}
   const dx=d.x-this.x,dz=d.z-this.z,dist=Math.hypot(dx,dz),toMe=wrap(Math.atan2(-dx,dz)-d.h);if((d.hq=(d.hq??0)-dt)<0){d.hq=.3;d.hid=this.hidden(d.x,d.z)}d.unseen=!d.hid&&this.sees(d.x,d.z)?0:(d.unseen||0)+dt;let speed=0,goal=null,graze=0,browse=0,alert=0,bugle=0,look=0,lookP=0,flag=0,turn=1.8;
   // ---- senses
   if(!d.hit&&d.st!=='flee'){let s=scentAt(this,d.x,d.z)*(d.rec.age>3?1.15:.9);if(this.save.gear.lure&&d.rec.sex==='buck'&&this.rut>.3)s*=.55;d.smell=s;if(s>.03)d.nerv+=s*dt*.30;
-   const headUp=1-.7*Math.max(d.graze,d.browse),face=Math.abs(toMe)<2.3?1:.25,see=this.motion*headUp*face*clamp(1.15-dist/85)*(1-this.stand.cover*.7)*(this.h>3?.6:1);d.nerv+=see*dt*1.5;
+   const headUp=1-.7*Math.max(d.graze,d.browse),face=Math.abs(toMe)<2.3?1:.25,see=this.motion*headUp*face*(this.foot?d.hid?0:clamp(1.15-dist/130):clamp(1.15-dist/85)*(this.h>3?.6:1))*(1-this.stand.cover*.7);d.nerv+=see*dt*1.5;
    d.nerv=Math.max(0,d.nerv-dt*.022);const lim=d.rec.legend?.62:d.rec.age>3?.75:1;
    if(d.nerv>lim){R()<.65?this.blow(d):this.flee(d);d.why=s>.12?'wind':see>.05?'saw':'heard'}else if(d.nerv>.36&&d.st!=='alert'&&d.st!=='halt'&&R()<dt*.9)this.toAlert(d)}
   // ---- a bull in the rut stops, stretches out his neck and bugles
@@ -138,7 +149,7 @@ export class Hunt{
   if(d.hid&&speed>.3&&speed<(d.elk?2:1.5)&&!d.hit)speed*=1.8; // no dawdling while nobody can see it
   if(d.stomp>0)d.stomp-=dt;
   // ---- steering, with trunks to dodge
-  let hT=d.h;if(goal){hT=Math.atan2(goal[0]-d.x,-(goal[1]-d.z));if((d.nT=(d.nT||0)-dt)<0){d.nT=.12;d.av=0;const la=2+d.v*.6;for(const t of this.near||[]){const ax=t.x-d.x,az=t.z-d.z;if(Math.abs(ax)>9||Math.abs(az)>9)continue;const f=ax*Math.sin(d.h)-az*Math.cos(d.h),l=ax*Math.cos(d.h)+az*Math.sin(d.h);if(f>0&&f<la+(t.r||0)&&Math.abs(l)<.4+(t.r||.35))d.av=l>0?-.7:.7}}hT+=d.av||0}
+  let hT=d.h;if(goal){hT=Math.atan2(goal[0]-d.x,-(goal[1]-d.z));if((d.nT=(d.nT||0)-dt)<0){d.nT=.12;d.av=0;const la=2+d.v*.6;for(const t of this.close?this.close(d.x,d.z,9):this.near||[]){const ax=t.x-d.x,az=t.z-d.z;if(Math.abs(ax)>9||Math.abs(az)>9)continue;const f=ax*Math.sin(d.h)-az*Math.cos(d.h),l=ax*Math.cos(d.h)+az*Math.sin(d.h);if(f>0&&f<la+(t.r||0)&&Math.abs(l)<.4+(t.r||.35))d.av=l>0?-.7:.7}}hT+=d.av||0}
   const dh=wrap(hT-d.h);d.h+=clamp(dh,-dt*turn,dt*turn)*(speed>0?1:0);const slow=Math.abs(dh)>1&&speed<3?.35:1;d.v=k(d.v,speed*slow,speed>5?2.6:2.4);if(d.v<.03)d.v=0;
   d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt;d.y=height(d.x,d.z);const e=.45*d.scale,sl=Math.atan2(height(d.x+Math.sin(d.h)*e,d.z-Math.cos(d.h)*e)-height(d.x-Math.sin(d.h)*e,d.z+Math.cos(d.h)*e),2*e);d.pitch=k(d.pitch,sl*.8,6);d.roll=k(d.roll,clamp(-dh*d.v*.035,-.2,.2),4);
   if(d.v>.8*(d.elk?1.4:1))graze=browse=0;d.bugle=k(d.bugle,bugle,2.6);if(d.bugle<.002)d.bugle=0;d.graze=k(d.graze,graze,2.2);d.browse=k(d.browse,browse,2.2);d.alert=k(d.alert,alert,5);d.lookY=k(d.lookY,-look,3.5);d.flag=k(d.flag,flag,6);d.pin=k(d.pin||0,d.st==='flee'||d.hit?1:0,5);
@@ -164,11 +175,18 @@ export class Hunt{
   else S('Flesh wound',99,0,'White belly hair and a drop or two of blood.',30,.04,.04);
   if(d.elk&&!r.drop){r.sec*=1.5;if(r.good<3)r.wait*=1.5} // half again as tough as a whitetail
   if(!exit&&r.good>=1&&!r.drop)r.now*=.9,r.sec*=1.12;
-  d.hit=r;r.dist=shot.dist;d.nerv=0;if(r.drop){d.dead=.001;d.v*=.5;d.side=R()<.5?1:-1;return r}
+  d.hit=r;r.dist=shot.dist;this.fate(d,r);d.nerv=0;if(r.drop){d.dead=.001;d.v*=.5;d.side=R()<.5?1:-1;return r}
   // reaction tells you where it hit: heart kick, hunched gut walk, stumble
   const goal=()=>{d.st='flee0';d.hit=null;this.flee(d);d.hit=r};goal();d.want=r.good===3?10.5+R()*2:r.good===2?9.5:has('paunch')||has('liver')?2.0:8;d.flagW=r.good>=2?0:has('paunch')||has('liver')?0:.7;d.hunchW=has('paunch')||has('liver')?1:0;if(r.good===3&&!has('shoulder'))d.kick=.45;if(r.limp)d.limp=d.B?pick(['FL','FR'],R):0;return r}
  hurt(d,dt){const r=d.hit;r.t=(r.t||0)+dt;d.hunch+=((d.hunchW||0)-d.hunch)*Math.min(1,dt*4);
   if(r.good===3){if(r.t>r.sec*.75)d.want=Math.max(3.5,d.want-dt*5);if(r.t>r.sec){d.dead=.001;d.side=this.R()<.5?1:-1;return}}
-  if(d.goal&&Math.hypot(d.goal[0]-d.x,d.goal[1]-d.z)<4){if(r.good<3&&(d.unseen>1||r.t>45)||cover(d.x,d.z).timber>.9&&r.t>r.sec*.6){if(r.good===3){d.dead=.001}else{d.gone=1;d.left=1;this.lost=[...(this.lost||[]),d]}}else{const keep=[d.want,d.flagW];d.st='x';d.hit=null;this.flee(d);d.hit=r;[d.want,d.flagW]=keep}}}
+  else{const dist=Math.hypot(d.x-this.x,d.z-this.z);
+   if(r.down){d.want=0;d.goal=null;d.flagW=0;d.bed+=(1-d.bed)*Math.min(1,dt*1.6);if(this.min>=r.dies){d.dead=.001;d.side=this.R()<.5?1:-1;return}
+    if(this.foot&&dist<34&&d.bed>.9){r.down=0;r.bumped=(r.bumped||0)+1;r.ran=0;r.leg=70+this.R()*50;d.st='x';d.hit=null;this.flee(d);d.hit=r;d.want=r.dies<1e8?4.5:8;d.flagW=0}return}
+   d.bed*=Math.exp(-dt*5);r.ran=(r.ran||0)+d.v*dt;
+   if(r.ran>r.leg&&(cover(d.x,d.z).timber>.5||r.ran>r.leg*1.8)&&!(cover(d.x,d.z).creek>.3)){if(r.dies<1e8||r.lives===0){r.down=1;return}r.quit=1;if(d.unseen>2){d.gone=1;return}}}
+  if(d.goal&&Math.hypot(d.goal[0]-d.x,d.goal[1]-d.z)<4){if(r.good===3&&cover(d.x,d.z).timber>.9&&r.t>r.sec*.6)d.dead=.001;else{const keep=[d.want,d.flagW];d.st='x';d.hit=null;this.flee(d);d.hit=r;[d.want,d.flagW]=keep}}}
+ // how long it will last, in minutes on the clock, and how far it goes before it lies down. Settled when the bullet lands
+ fate(d,r){const R=this.R,u=R();r.at=this.min;r.dies=u<r.now?this.min+3+R()*4:u<r.later?this.min+r.wait*(.6+.4*R()):1e9;r.leg=(r.label==='One lung'||r.label==='Liver'?85+R()*50:r.label==='Gut shot'?110+R()*50:150+R()*60)*(d.elk?1.2:1)}
 }
 export {score};

@@ -41,12 +41,28 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;
 #turret{left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);display:none;gap:6px;align-items:center;font:600 16px "Barlow Condensed"}
 #rng{left:50%;bottom:calc(16px + var(--sb));transform:translateX(-50%);font:600 19px/1.2 "Barlow Condensed";text-align:center;text-shadow:0 1px 5px #000}
 #trackb{left:50%;bottom:calc(74px + var(--sb));transform:translateX(-50%);display:none;pointer-events:auto}
+#stb.go,#truckb.go,#out.go{font-size:18px;padding:9px 16px}
+/* on the ground and behind the wheel */
+#tr{flex-wrap:wrap;justify-content:flex-end;max-width:min(52vw,460px)}#truckb,#callb,#walkz,#steer,#ped,#dtop{display:none}#hud.foot #truckb,#hud.foot #callb{display:block}
+#hud.foot #tl canvas{width:120px;height:120px}#hud.foot #say,#hud.drv #say{top:calc(66px + var(--st))}#hud.foot #tl{border-radius:62px 8px 8px 62px}
+#walkz{pointer-events:auto;touch-action:none;left:calc(14px + var(--sl));bottom:calc(10px + var(--sb));width:144px;height:144px;border-radius:50%}#hud.foot #walkz{display:block}#ring{position:absolute;left:12px;top:12px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(242,244,241,.42);background:rgba(17,24,22,.2)}#ring b{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(242,244,241,.62);box-shadow:0 1px 5px rgba(0,0,0,.4)}
+#hud.foot #calls{display:none;left:auto;bottom:auto;right:calc(14px + var(--sr));top:calc(62px + var(--st))}#hud.foot #calls.open:not(.hide){display:grid}
+#steer{pointer-events:auto;touch-action:none;left:0;bottom:0;width:44%;height:58%;align-items:flex-end;padding:0 0 calc(16px + var(--sb)) calc(26px + var(--sl))}#wheel{width:128px;height:128px;opacity:.86;filter:drop-shadow(0 1px 5px rgba(0,0,0,.5))}
+#ped{right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));gap:12px;align-items:flex-end}#ped button{font-size:20px;border-width:2px}#gas{width:92px;height:138px;background:rgba(26,34,32,.72);border-color:rgba(242,244,241,.6)}#brk{width:92px;height:92px}#ped button.on{background:rgba(242,244,241,.88);color:#16201d;text-shadow:none}#dtop{right:calc(14px + var(--sr));top:calc(10px + var(--st))}
+#hud.drv #steer,#hud.drv #ped,#hud.drv #dtop{display:flex}#hud.drv #walkz,#hud.drv #act,#hud.drv #tr,#hud.drv #calls,#hud.drv #trackb,#hud.drv #rng,#hud.drv #zoomw,#hud.drv #turret{display:none!important}
+#fade{position:fixed;inset:0;background:#0d1311;opacity:0;pointer-events:none;transition:opacity .28s;z-index:3}#fade.on{opacity:1}
+@media(pointer:fine){#hud.drv #steer,#hud.drv #ped,#hud.foot #walkz{display:none}}
 /* cards */
 body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align-items:center;justify-content:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));z-index:5}#card>div{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:20px;width:min(980px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y}#card h2{font-size:clamp(26px,4.4vw,40px)}#card .big{font:700 clamp(40px,8vw,68px)/1 "Zilla Slab"}#card img,#card canvas{width:100%;border-radius:5px;display:block}
 .meter{position:relative;height:26px;margin:22px 0 26px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 6px no-repeat}.meter b{position:absolute;left:0;top:10px;height:6px;background:var(--blaze)}.meter u{position:absolute;top:4px;bottom:4px;width:2px;background:var(--ink);text-decoration:none}.meter u span{position:absolute;top:20px;font:500 13px Barlow;color:var(--dim);white-space:nowrap;transform:translateX(-50%)}.meter u:last-child span{transform:translateX(-86%)}.meter u:nth-child(2) span{top:-20px}
 @media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}#say{width:88vw;top:calc(100px + var(--st))}#calls{bottom:calc(128px + var(--sb))}#fire{width:88px;height:88px}#rng{bottom:calc(122px + var(--sb));right:calc(16px + var(--sr));left:auto;transform:none;text-align:right}#turret{bottom:calc(70px + var(--sb));left:14px;transform:none}#calls.hide{display:none}}
+<<<<<<< index.html
 @media(max-height:430px){#tl canvas{width:62px;height:62px}#calls button{min-height:40px}#card>div{padding:14px}#map{max-height:none}}
 #home{position:absolute;left:calc(28px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}
+=======
+@media(max-width:720px){#tr{max-width:48vw}#hud.foot #tl canvas{width:104px;height:104px}#hud.foot #say,#hud.drv #say{top:calc(130px + var(--st))}#hud.foot #calls{bottom:auto;top:calc(116px + var(--st))}#hud.foot #trackb{bottom:calc(172px + var(--sb))}#hud.foot #rng{bottom:calc(172px + var(--sb))}#wheel{width:116px;height:116px}#steer{width:48%;height:44%;padding-left:calc(16px + var(--sl))}#gas,#brk{width:78px}#ped{gap:9px}}
+@media(max-height:430px){#walkz{width:124px;height:124px;bottom:calc(4px + var(--sb))}#ring{left:10px;top:10px;width:104px;height:104px}#ring b{left:27px;top:27px;width:46px;height:46px}#hud.foot #tl canvas{width:104px;height:104px}#tl canvas{width:62px;height:62px}#calls button{min-height:40px}#card>div{padding:14px}#map{max-height:none}}
+>>>>>>> /tmp/th.html
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Heavy Timber</h2><i><b></b></i><p class="dim small" id="lmsg">Walking in before daylight</p></div>
@@ -54,15 +70,23 @@ body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align
 <div class="scr" id="camp"><header><h2 id="date"></h2><span class="m" id="money"></span><nav id="tabs"></nav></header><div id="body"></div></div>
 <div class="scr" id="hud">
  <div id="tl"><canvas id="rose" width="152" height="152"></canvas><div><span id="clock"></span><small id="cond"></small></div></div>
- <div id="tr"><button id="wait">Wait</button><button id="leave">Head in</button></div>
+ <div id="tr"><button id="stb">Climb down</button><button id="truckb">Truck</button><button id="callb">Calls</button><button id="wait">Wait</button><button id="leave">Head in</button></div>
  <div id="say" role="status"></div><div id="rng"></div><button class="go" id="trackb">Go find it</button>
  <div id="calls"></div>
  <div id="turret"><button id="tdn">Down</button><span id="tval"></span><button id="tup">Up</button></div>
  <div id="zoomw"><div></div><b>4x</b></div>
+ <div id="steer" aria-label="Steering wheel"><svg id="wheel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="51" fill="none" stroke="rgba(13,19,17,.55)" stroke-width="15"/><circle cx="60" cy="60" r="51" fill="none" stroke="#e6ebe7" stroke-width="8"/><path d="M12 56h33M75 56h33M60 74v34" stroke="#e6ebe7" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="58" r="16" fill="#25302c" stroke="#e6ebe7" stroke-width="3"/></svg></div>
+ <div id="walkz" aria-label="Walk"><div id="ring"><b></b></div></div>
+ <div id="ped"><button id="brk">Brake</button><button id="gas">Gas</button></div><div id="dtop"><button id="out">Get out</button></div>
  <div id="act"><button id="scope">Scope</button><button id="fire">Fire</button><button id="breath">Breath</button></div>
 </div>
+<<<<<<< index.html
 <div class="scr" id="card"><div></div></div>
-<script type="module" src="js/game.js?v=8"></script>
+<script type="module" src="js/game.js?v=9"></script>
+=======
+<div class="scr" id="card"><div></div></div><div id="fade"></div>
+<script type="module" src="js/game.js"></script>
+>>>>>>> /tmp/th.html
 <style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show"></script>
 </body></html>
