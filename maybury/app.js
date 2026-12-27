@@ -16,13 +16,18 @@
   const colorsOf = d => [...'WUBRG'].filter(c => d.main.some(([n]) => CARDS[n] && CARDS[n].colors.includes(c))).join('');
 
   // ---------- match ----------
+  // A match is best of three. S.score counts the games each side has won; a drawn game counts for neither.
+  const matchOver = s => Math.max(...s.score) > 1;
   function begin() {
     const mine = ready(deckOf(pref.mine)) ? pref.mine : 'cinder', l = KEYS.filter(k => k !== mine), f = pref.foe === 'random' ? l[Math.floor(Math.random() * l.length)] : pref.foe;
-    S = { mine, foe: f, phase: 'game', setup: { seed: Math.floor(Math.random() * 2 ** 31), names: ['You', DECKS[f].who], lists: [deckOf(mine).main, DECKS[f].main].map(x => x.map(y => y.slice())), first: Math.random() < .5 ? 0 : 1 } };
+    S = { mine, foe: f, score: [0, 0], game: 1, phase: 'game', setup: { seed: Math.floor(Math.random() * 2 ** 31), names: ['You', DECKS[f].who], lists: [deckOf(mine).main, DECKS[f].main].map(x => x.map(y => y.slice())), first: Math.random() < .5 ? 0 : 1 } };
     page = 'match'; M = E.start(S.setup); reset(); next();
   }
+  function nextGame(first) { S = { ...S, game: S.game + 1, phase: 'game', last: null, setup: { ...S.setup, seed: Math.floor(Math.random() * 2 ** 31), first } }; M = E.start(S.setup); reset(); next(); }
+  // A duel saved before matches were best of three carries on as the first game of one.
+  const upgrade = s => s.score ? s : { ...s, game: 1, score: s.phase === 'over' ? [ME, AI].map(p => s.last.w === p ? 2 : 0) : [0, 0] };
   function reset() { sel = []; pairs = []; picked = null; view = null; endTurn = -1; shown = -1; if (M) lastLife = G().p.map(P => P.life); }
-  function gameOver() { if (S.phase !== 'game') return; const w = G().winner; S.phase = 'over'; S.last = { w, why: G().why }; if (w === ME) { const k = S.mine + '>' + S.foe; pref.wins[k] = (pref.wins[k] || 0) + 1; keep(); } save(); }
+  function gameOver() { if (S.phase !== 'game') return; const w = G().winner; S.phase = 'over'; S.last = { w, why: G().why }; if (w === ME || w === AI) S.score = S.score.map((n, p) => n + (p === w)); if (w === ME && matchOver(S)) { const k = S.mine + '>' + S.foe; pref.wins[k] = (pref.wins[k] || 0) + 1; keep(); } save(); }
 
   // ---------- the flow of questions ----------
   // Would stopping here give the player something worth doing?
@@ -64,7 +69,7 @@
   // Back to the player's previous decision
   function undo() {
     const old = M.answers.slice(); if (!old.length) return; clearTimeout(timer); auto = false;
-    if (S.phase === 'over') { if (S.last.w === ME) { pref.wins[S.mine + '>' + S.foe]--; keep(); } S.phase = 'game'; }
+    if (S.phase === 'over') { if (S.last.w === ME && matchOver(S)) { pref.wins[S.mine + '>' + S.foe]--; keep(); } S.score = S.score.map((n, p) => n - (p === S.last.w)); S.phase = 'game'; }
     const R = E.start(S.setup), at = [], was = M;
     for (let i = 0; i < old.length; i++) { M = R; const q = R.req; if (q.p === ME && (q.kind !== 'priority' ? !(q.kind === 'attack' && !old[i].length) : (old[i] && old[i].k !== 'pass') || (stops(q) && !G().stack.length))) at.push(i); R.answer(old[i]); }
     if (!at.length) { M = was; return; }
@@ -94,20 +99,26 @@
   function bar(p) {
     const g = G(), P = g.p[p], hurt = P.life < lastLife[p], pool = P.pool.map((n, i) => sym(E.COLORS[i]).repeat(n)).join('');
     const heap = z => { const top = P[z][P[z].length - 1]; return `<button class="pile" data-a="zone:${p}:${z}" data-pile="${p}:${z}"><span class="pc"${top ? E.artOf(top.name) : ''}><b>${P[z].length}</b></span>${z === 'gy' ? 'Grave' : 'Exile'}</button>`; };
-    return `<div class="bar ${p === ME ? 'me' : 'opp'}${g.active === p ? ' live' : ''}"><button class="who${targetable('p' + p) ? ' tgt' : ''}" data-a="face:${p}"><span class="ava" style="background-image:url(art/face-${p === ME ? 'you' : S.foe}.webp)"><span class="life${hurt ? ' hurt' : ''}" aria-label="Life">${P.life}</span></span><span class="tx"><b>${esc(g.names[p])}</b>${pool ? `<span class="pool">${pool}</span>` : p === AI ? `<span class="backs" aria-label="${P.hand.length} cards in hand">${P.hand.map((_, i) => `<i style="rotate:${(i - (P.hand.length - 1) / 2) * 6}deg"></i>`).join('')}<em>${P.hand.length}</em></span>` : `<span class="soft">${!g.turn ? 'Opening hand' : g.active === ME ? E.buriesLeft(g, ME) > 0 ? 'You can play a land' : 'Land played' : 'Their turn'}</span>`}</span></button>
+    return `<div class="bar ${p === ME ? 'me' : 'opp'}${g.active === p ? ' live' : ''}"><button class="who${targetable('p' + p) ? ' tgt' : ''}" data-a="face:${p}"><span class="ava" style="background-image:url(art/face-${p === ME ? 'you' : S.foe}.webp)"><span class="life${hurt ? ' hurt' : ''}" aria-label="Life">${P.life}</span></span><span class="tx"><b>${esc(g.names[p])}</b><span class="won" role="img" aria-label="Games won: ${S.score[p]} of 2">${[1, 2].map(n => `<i class="${S.score[p] >= n ? 'on' : ''}"></i>`).join('')}</span>${pool ? `<span class="pool">${pool}</span>` : p === AI ? `<span class="backs" aria-label="${P.hand.length} cards in hand">${P.hand.map((_, i) => `<i style="rotate:${(i - (P.hand.length - 1) / 2) * 6}deg"></i>`).join('')}<em>${P.hand.length}</em></span>` : `<span class="soft">${!g.turn ? 'Opening hand' : g.active === ME ? E.buriesLeft(g, ME) > 0 ? 'You can play a land' : 'Land played' : 'Their turn'}</span>`}</span></button>
     ${heap('gy')}${P.exile.length ? heap('exile') : `<span data-pile="${p}:exile"></span>`}<span class="pile" data-pile="${p}:lib"><span class="pc back"><b>${P.lib.length}</b></span>Library</span>${p === AI ? '<button class="gear" data-a="menu" aria-label="Menu"><i></i><i></i><i></i></button>' : ''}</div>`;
   }
   const PIPS = ['upkeep', 'draw', 'main1', 'attack', 'main2', 'end'];
   const whose = g => g.active === ME ? 'Your' : 'Their';
   function stackHTML() {
     const g = G(), at = PIPS.indexOf(['begincombat', 'block', 'damage'].includes(g.step) ? 'attack' : g.step === 'cleanup' ? 'end' : g.step);
-    if (!g.stack.length) return `<span class="pips" aria-hidden="true">${PIPS.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</span><span>${g.turn ? `Turn ${g.turn}. ${whose(g)} ${STEP[g.step].toLowerCase()}` : STEP.mulligan}</span>`;
+    if (!g.stack.length || S.phase === 'over') return `<span class="pips" aria-hidden="true">${PIPS.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('')}</span><span>${g.turn ? `Turn ${g.turn}. ${whose(g)} ${STEP[g.step].toLowerCase()}` : STEP.mulligan}</span>`;
     return `<div class="stk">${g.stack.slice().reverse().map(s => `<button class="${s.ctrl === AI ? 'opp' : ''}${targetable(s.sid) ? ' tgt' : ''}" data-a="stack:${s.sid}" data-k="${stage.key(s)}"><span class="pic"${E.artOf(s.name)}></span><span><b>${esc(s.name)}</b>${s.target ? `, targeting ${esc(E.nameOf(g, s.target))}` : ''}${s.text ? `<br><span class="soft">${syms(esc(s.text))}</span>` : ''}</span></button>`).join('')}</div>`;
   }
   const B = (a, t, cls = '') => `<button data-a="${a}" class="${cls}">${t}</button>`;
   function askHTML() {
     const q = M.req, g = G(), top = g.stack[g.stack.length - 1];
-    if (S.phase === 'over') return `<p><b>${S.last.w === ME ? 'You win.' : S.last.w === AI ? `${esc(foe().who)} wins.` : 'A draw.'}</b> ${esc(S.last.why)}</p><div class="btns">${B('undo', 'Undo', 'quiet')}${B('quit', 'Decks')}${B('again', 'Play again', 'main')}</div>`;
+    if (S.phase === 'over') {
+      const w = S.last.w, [a, b] = S.score, done = matchOver(S), who = w === ME ? 'You win' : `${esc(foe().who)} wins`, tally = `${Math.max(a, b)} to ${Math.min(a, b)}`;
+      const head = done ? `${who} the match, ${tally}.` : w === ME || w === AI ? `${who} game ${S.game}.` : `Game ${S.game} is a draw.`;
+      // The loser chooses who starts the next game. The computer always plays first; after a draw the same side starts again.
+      const go = done ? B('quit', 'Decks') + B('again', 'New match', 'main') : w === AI ? B('next:1', 'Draw first') + B('next:0', 'Play first', 'main') : B('next:' + (w === ME ? AI : S.setup.first), 'Next game', 'main');
+      return `<p><b>${head}</b> ${esc(S.last.why)}${done ? '' : a === b ? ` The match is tied ${tally}.` : ` ${a > b ? 'You lead' : 'They lead'} ${tally}.`}</p><div class="btns">${B('undo', 'Undo', 'quiet')}${go}</div>`;
+    }
     if (auto) return `<p>${esc(top.name)}${top.card ? '' : ': ' + esc((top.text || '').toLowerCase())}.</p>`;
     if (!q || q.p !== ME) return `<p class="soft">${esc(foe().who)} is thinking.</p>`;
     if (q.kind === 'priority') {
@@ -120,14 +131,14 @@
     if (q.kind === 'target') return `<p>${esc(q.prompt)}. ${inPiles(q) ? '' : `Tap it on the table${q.options.some(o => String(o)[0] === 'p') ? ', or tap a player' : ''}.`}</p><div class="btns">${q.cancel ? B('cancel', 'Cancel') : ''}${inPiles(q) ? B('open', 'Choose', 'main') : ''}</div>`;
     if (q.kind === 'attack') return `<p>Tap the creatures that attack.</p><div class="btns">${B('all', 'All')}${B('attack', sel.length ? `Attack with ${sel.length}` : 'No attack', 'main')}</div>`;
     if (q.kind === 'block') return `<p>${picked ? 'Now tap the attacker it blocks.' : 'Tap one of your creatures, then the attacker it blocks.'}</p><div class="btns">${B('block', pairs.length ? `Block with ${pairs.length}` : 'No blocks', 'main')}</div>`;
-    if (q.kind === 'mulligan') return `<p>${g.active === ME ? 'You play first.' : 'They play first.'} ${q.count ? `If you keep, ${q.count} go${q.count > 1 ? '' : 'es'} to the bottom.` : 'Keep this hand?'}</p><div class="btns">${B('mull', 'Mulligan')}${B('keep', 'Keep', 'main')}</div>`;
+    if (q.kind === 'mulligan') return `<p>Game ${S.game}. ${g.active === ME ? 'You play first.' : 'They play first.'} ${q.count ? `If you keep, ${q.count} go${q.count > 1 ? '' : 'es'} to the bottom.` : 'Keep this hand?'}</p><div class="btns">${B('mull', 'Mulligan')}${B('keep', 'Keep', 'main')}</div>`;
     return `<p>${esc(q.prompt)}</p><div class="btns">${B('open', 'Choose', 'main')}</div>`;
   }
   const inPiles = q => q.options.some(o => typeof o === 'number' && !find(G(), o));
   function render() {
     if (page !== 'match' || !S) return ({ front, cards: gallery, build: builder }[page] || front)();
     const g = G(), q = M.req, scroll = $('.field') && $('.field').scrollTop, old = stage.before();
-    app.innerHTML = `<div class="table${g.stack.length ? ' busy' : ''}"><svg id="lines" aria-hidden="true"></svg>${bar(AI)}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: asked('priority') && q.actions.some(a => a.c === c.oid && a.k === 'cast') ? 'can' : '' })).join('')}</div></div>`;
+    app.innerHTML = `<div class="table${S.phase === 'over' ? '' : g.stack.length ? ' busy' : ''}"><svg id="lines" aria-hidden="true"></svg>${bar(AI)}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: asked('priority') && q.actions.some(a => a.c === c.oid && a.k === 'cast') ? 'can' : '' })).join('')}</div></div>`;
     layout(); if (scroll) $('.field').scrollTop = scroll;
     stage.after(g, old, pref.fast); lastLife = g.p.map(P => P.life);
     if (S.phase === 'game' && q && q.p === ME && !view && shown !== M.answers.length && (['choose', 'damageorder'].includes(q.kind) || (q.kind === 'target' && inPiles(q)))) { view = 'q'; shown = M.answers.length; }
@@ -143,14 +154,14 @@
 
   // ---------- sheets ----------
   const panel = (title, body, foot) => { sheet.hidden = false; sheet.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2></header><div class="body">${body}</div><footer>${foot}</footer></div>`; };
-  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked.</li></ul>`;
+  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
   function drawSheet() {
     if (!view) { sheet.hidden = true; sheet.innerHTML = ''; return; } if (view === 'q') return question();
     const [k, a, b] = view.split(':'); if (k === 'card') return zoom(a, +b);
     if (k === 'zone') { const l = G().p[a][b].slice().reverse(); return panel(`${+a === ME ? 'Your' : 'Their'} ${b === 'gy' ? 'graveyard' : 'exile'}`, l.length ? `<div class="grid">${l.map(c => tileHTML(c, { act: `peek:${c.name}:${+a === ME ? c.oid : 0}`, cost: true, cls: asked('priority') && M.req.actions.some(x => x.c === c.oid) ? 'can' : '' })).join('')}</div>` : '<p>No cards here.</p>', B('close', 'Close', 'main')); }
     if (k === 'log') { panel('Game log', `<div class="log">${G().log.map(l => l.head ? `<b>${esc(l.text)}</b>` : `<span>${esc(l.text)}</span>`).join('')}</div>`, B('close', 'Close', 'main')); return $('.panel .body').scrollTo(0, 1e6); }
     if (k === 'rules') return panel('How it plays', RULES, B('close', 'Close', 'main'));
-    if (k === 'menu') { const sw = (id, t) => `<label class="sw"><input type="checkbox" id="o-${id}" ${pref[id] ? 'checked' : ''}>${t}</label>`; return panel('Menu', `<p>${esc(deckOf(S.mine) ? deckOf(S.mine).name : 'Your deck')} against ${esc(foe().name)}.</p>${sw('full', 'Stop at every step of every turn')}${sw('hold', 'Let me respond to my own spells')}${sw('fast', 'Faster opponent')}${sw('music', 'Music')}${sw('sound', 'Sound effects')}<p class="soft">Lands are tapped for you, saving cards that could rise. Tap a land yourself to choose.</p><div class="go">${B('rules', 'How it plays')}${B('log', 'Game log')}${S.phase === 'game' ? B('concede', 'Concede') : ''}${B('quit', 'Leave the table')}</div>`, B('close', 'Back to the table', 'main')); }
+    if (k === 'menu') { const sw = (id, t) => `<label class="sw"><input type="checkbox" id="o-${id}" ${pref[id] ? 'checked' : ''}>${t}</label>`; return panel('Menu', `<p>${esc(deckOf(S.mine) ? deckOf(S.mine).name : 'Your deck')} against ${esc(foe().name)}. Game ${S.game}, best of three. You have won ${S.score[ME]} and they have won ${S.score[AI]}.</p>${sw('full', 'Stop at every step of every turn')}${sw('hold', 'Let me respond to my own spells')}${sw('fast', 'Faster opponent')}${sw('music', 'Music')}${sw('sound', 'Sound effects')}<p class="soft">Lands are tapped for you, saving cards that could rise. Tap a land yourself to choose.</p><div class="go">${B('rules', 'How it plays')}${B('log', 'Game log')}${S.phase === 'game' ? B('concede', 'Concede this game') : ''}${B('quit', 'Leave the table')}</div>`, B('close', 'Back to the table', 'main')); }
   }
   function zoom(name, oid) {
     const q = M && page === 'match' && M.req, c = oid && M && cardBy(oid), acts = c && asked('priority') ? q.actions.map((a, i) => ({ a, i })).filter(x => x.a.c === oid) : [];
@@ -174,9 +185,9 @@
   const shown81 = () => ALL.filter(n => { const c = CARDS[n].colors; return filter === 'all' || (filter === 'M' ? c.length > 1 : filter === 'C' ? !c : c === filter); });
   const tabs = () => `<div class="tabs">${[['all', 'All'], ...[...'WUBRG'].map(c => [c, sym(c)]), ['M', 'Two colors'], ['C', 'Artifacts']].map(([k, t]) => `<button data-a="filter:${k}" class="${filter === k ? 'on' : ''}" aria-label="${k}">${t}</button>`).join('')}</div>`;
   function front() {
-    offTable(); const s = read(KEY), live = s && (s.phase === 'game'), won = k => KEYS.filter(f => pref.wins[k + '>' + f] > 0).length;
+    offTable(); const s = read(KEY), live = s && (s.phase === 'game' || (s.score && !matchOver(s))), won = k => KEYS.filter(f => pref.wins[k + '>' + f] > 0).length;
     const pick = (k, side) => { const d = deckOf(k), n = won(k), ok = ready(d); return `<button class="deck${pref[side] === k ? ' on' : ''}" data-a="${side}:${k}"><span class="face" style="background-image:url(art/${DECKS[k] ? 'face-' + k : d.main.length ? CARDS[d.main[0][0]].art : 'back'}.webp)"></span><span><b>${esc(side === 'foe' ? d.who : d.name)}</b><span class="cl">${[...colorsOf(d)].map(sym).join('')}</span><small>${side === 'foe' ? esc(d.name) : ok ? esc(d.blurb || 'Your own deck') : `${size(d.main)} of 60 cards`}${side === 'mine' && n ? ` <em>Beaten ${n} of 5</em>` : ''}</small></span></button>`; };
-    app.innerHTML = `<div class="front"><header>${HOME ? `<a class="site" href="${HOME}">‹ Games</a>` : ""}<h1>${esc(document.title)}</h1><p>A card duel with no land cards. Play any spell face down and it becomes the land you need.</p><div class="go">${live ? B('resume', 'Continue your duel', 'main') : ''}${B('play', live ? 'New duel' : 'Play', live ? '' : 'main')}${B('rules', 'How it plays')}</div></header>
+    app.innerHTML = `<div class="front"><header>${HOME ? `<a class="site" href="${HOME}">‹ Games</a>` : ""}<h1>${esc(document.title)}</h1><p>A card duel with no land cards. Play any spell face down and it becomes the land you need. Matches are best of three.</p><div class="go">${live ? B('resume', 'Continue your match', 'main') : ''}${B('play', live ? 'New match' : 'Play', live ? '' : 'main')}${B('rules', 'How it plays')}</div></header>
     <section><h2>Your deck</h2><div class="decks">${KEYS.map(k => pick(k, 'mine')).join('')}${pref.decks.map(d => pick(d.id, 'mine')).join('')}</div><div class="go">${B('newdeck', `Build from ${esc(deckOf(pref.mine).name)}`)}${DECKS[pref.mine] ? '' : B('editdeck', 'Edit this deck')}${B('cards', 'See all 81 cards')}</div></section>
     <section class="dark"><h2>Your opponent</h2><div class="decks"><button class="deck${pref.foe === 'random' ? ' on' : ''}" data-a="foe:random"><span class="face" style="background-image:url(art/back.webp)"></span><span><b>Whoever comes</b><small>A random opponent</small></span></button>${KEYS.map(k => pick(k, 'foe')).join('')}</div><div class="go">${B('play', 'Play', 'main')}</div></section></div>`;
     drawSheet();
@@ -192,13 +203,13 @@
   // ---------- taps ----------
   const toggle = (l, x) => l.includes(x) ? l.filter(y => y !== x) : [...l, x], again = () => { const y = scrollY; render(); scrollTo(0, y); };
   const DO = {
-    play() { if (!ready(deckOf(pref.mine))) { edit = deckOf(pref.mine); page = 'build'; return render(); } begin(); }, again() { S = { ...S }; pref.mine = S.mine; begin(); },
+    play() { if (!ready(deckOf(pref.mine))) { edit = deckOf(pref.mine); page = 'build'; return render(); } begin(); }, again() { S = { ...S }; pref.mine = S.mine; begin(); }, next(p) { nextGame(+p); },
     mine(k) { pref.mine = k; keep(); again(); }, foe(k) { pref.foe = k; keep(); again(); }, home() { page = 'front'; edit = null; keep(); render(); scrollTo(0, 0); }, cards() { page = 'cards'; render(); scrollTo(0, 0); }, filter(k) { filter = k; again(); },
     newdeck() { const d = deckOf(pref.mine); edit = { id: 'own' + Date.now(), name: `My ${d.name}`.slice(0, 28), main: d.main.map(x => x.slice()) }; pref.decks.push(edit); pref.mine = edit.id; keep(); page = 'build'; render(); scrollTo(0, 0); },
     editdeck() { edit = deckOf(pref.mine); page = 'build'; render(); scrollTo(0, 0); }, deldeck() { pref.decks = pref.decks.filter(d => d !== edit); pref.mine = 'cinder'; DO.home(); },
     more(c) { const x = edit.main.find(y => y[0] === c); x ? x[1] = Math.min(4, x[1] + 1) : edit.main.push([c, 1]); keep(); again(); }, less(c) { const x = edit.main.find(y => y[0] === c); x[1]--; edit.main = edit.main.filter(y => y[1] > 0); const i = pref.decks.findIndex(d => d.id === edit.id); pref.decks[i] = edit; keep(); again(); },
     quit() { clearTimeout(timer); save(); page = 'front'; M = null; S = null; view = null; toast.className = ''; try { sessionStorage.removeItem('barrow-on'); } catch { } render(); scrollTo(0, 0); },
-    resume() { const s = read(KEY); if (!s) return; S = s; page = 'match'; try { M = E.replay(s.setup, s.answers); } catch { M = E.start(s.setup); S.phase = 'game'; } reset(); S.phase === 'over' ? render() : next(); },
+    resume() { const s = read(KEY); if (!s) return; S = upgrade(s); page = 'match'; try { M = E.replay(s.setup, s.answers); } catch { M = E.start(s.setup); S.phase = 'game'; } reset(); S.phase === 'over' ? render() : next(); },
     undo() { view = null; undo(); }, menu() { view = 'menu'; drawSheet(); }, rules() { view = 'rules'; drawSheet(); }, log() { view = 'log'; drawSheet(); }, close() { view = view && view.startsWith('card') && M && page === 'match' && asked('choose') ? 'q' : null; drawSheet(); }, open() { view = 'q'; drawSheet(); },
     concede() { view = null; clearTimeout(timer); const g = G(); g.over = true; g.winner = AI; g.why = 'You conceded.'; gameOver(); render(); },
     pass() { answer({ k: 'pass' }); }, endturn() { endTurn = G().turn; answer({ k: 'pass' }); }, cancel() { answer(null); }, keep() { answer(true); }, mull() { answer(false); },
