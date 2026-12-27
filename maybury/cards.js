@@ -1,6 +1,6 @@
 // Every card: cost, type, rules text and behaviour. engine.js supplies the verbs (E.damage, E.bury, ...).
 // Hooks: target + resolve (spells), comes (enters or rises), enters, rises, dies, onBury, onOtherComes, onCast,
-// onLandLost, upkeep, endStep, buff (static bonus), abil (activated abilities).
+// onSpell (your own), onDeath, onArtifact, onLandLost, upkeep, endStep, buff (static bonus), abil (activated abilities).
 (function (root) {
   const E = root.BR = root.BR || {}, C = {};
   const add = (name, cost, type, text, more = {}) => {
@@ -12,7 +12,7 @@
   const src = it => ({ name: it.name, ctrl: it.ctrl, card: it.src });
   const burn = n => ({ target: 'any', *resolve(G, it) { E.damage(G, src(it), it.target, typeof n === 'function' ? n(G, it) : n); } });
   const lands = (G, p) => E.lands(G, p);
-  const cr = (name, cost, kind, pt, text, more) => add(name, cost, 'Creature — ' + kind, text, { pt, ...more });
+  const cr = (name, cost, kind, pt, text, more) => add(name, cost, (/[WUBRG]/.test(cost) ? '' : 'Artifact ') + 'Creature — ' + kind, text, { pt, ...more });
 
   // ---------- red ----------
   cr('Soot Runner', 'R', 'Imp', [2, 1], "Haste\nSoot Runner can't block.", { kw: ['haste', 'noblock'] });
@@ -79,7 +79,7 @@
   add('Dig Through Loam', '1G', 'Sorcery', 'Return target card from your graveyard to your hand. You may play an additional land this turn.', { target: 'grave', *resolve(G, it) { const c = E.card(G, it.target); E.log(G, `${c.name} returns to hand.`, it.ctrl); E.move(G, c, 'hand'); G.p[it.ctrl].extra++; } });
   cr('Furrow Beast', '2G', 'Beast', [2, 2], 'Whenever a land enters under your control, Furrow Beast gets +2/+2 and gains trample until end of turn.', { onBury: { text: '+2/+2 and trample', *resolve(G, it) { if (E.alive(G, it)) it.src.mods.push([2, 2, 'trample']); } } });
   cr('World-Root Colossus', '6GG', 'Treefolk', [6, 6], 'Trample\nWhen World-Root Colossus enters or rises, you gain 1 life for each land you control.\nRise {6}{G}{G}', { kw: ['trample'], rise: '6GG', comes: { text: 'Gain life for your lands', *resolve(G, it) { E.gain(G, it.ctrl, lands(G, it.ctrl).length); } } });
-  add('Long Summer', '1G', 'Enchantment', 'You may play an additional land on each of your turns.\nWhenever a land enters under your control, you gain 1 life.', { onBury: { text: 'Gain 1 life', *resolve(G, it) { E.gain(G, it.ctrl, 1); } } });
+  add('Long Summer', '1G', 'Enchantment', 'You may play an additional land on each of your turns.\nWhenever a land enters under your control, you gain 1 life.', { moreLands: 1, onBury: { text: 'Gain 1 life', *resolve(G, it) { E.gain(G, it.ctrl, 1); } } });
   cr('Listener at the Roots', '2G', 'Elf Druid', [1, 3], 'When Listener at the Roots enters or rises, draw a card.\nRise {3}{G}', { rise: '3G', comes: { text: 'Draw a card', *resolve(G, it) { E.draw(G, it.ctrl, 1); } } });
   add('The Forest Closes', '1G', 'Instant', 'The Forest Closes deals damage equal to the number of lands you control to target creature that is attacking or has flying.', { target: 'intruder', *resolve(G, it) { E.damage(G, src(it), it.target, lands(G, it.ctrl).length); } });
   cr('Stray of the Hunt', 'G', 'Hound', [2, 1], 'When Stray of the Hunt enters, your opponent may play a card from their hand as a land.', { enters: { text: 'Opponent may play a land', *resolve(G, it) { yield* E.mayBury(G, E.other(it.ctrl), it.name); } } });
@@ -89,7 +89,7 @@
   cr('Gate Sister', '1W', 'Human Knight', [2, 2], 'First strike\nRise {1}{W}', { kw: ['first strike'], rise: '1W' });
   cr('Road Warden', '1W', 'Human Soldier', [2, 3], 'Your opponents\' lands enter tapped.', {});
   add('Put Down the Sword', 'W', 'Instant', "Turn target creature face down as a tapped land under its owner's control.", { target: 'creature', *resolve(G, it) { const c = E.find(G, it.target); E.bury(G, c, c.owner, { tapped: true, open: true }); } });
-  add('Level the Field', '2WW', 'Sorcery', 'Destroy all creatures. You gain 2 life for each creature destroyed this way.', { *resolve(G, it) { const l = E.creatures(G); l.forEach(c => E.destroy(G, c)); E.gain(G, it.ctrl, l.length * 2); } });
+  add('Level the Field', '2WW', 'Sorcery', 'Destroy all creatures. You gain 2 life for each creature destroyed this way.', { *resolve(G, it) { const l = E.creatures(G); E.destroyAll(G, l); E.gain(G, it.ctrl, l.length * 2); } });
   add('Fallow Year', '3W', 'Sorcery', 'Each player chooses two lands they control, then sacrifices the rest.', { *resolve(G, it) { for (const p of [G.active, E.other(G.active)]) { const l = lands(G, p); if (l.length <= 2) continue; const k = yield { kind: 'choose', p, from: l.map(c => c.oid), min: 2, max: 2, prompt: 'Choose two lands to keep', src: it.name, why: 'keep' }; l.filter(c => !k.includes(c.oid)).forEach(c => E.sacrifice(G, c)); } } });
   add('Requisition', '2W', 'Sorcery', 'Turn target creature, artifact or enchantment face down as a tapped land under your control.', { target: 'nonland', *resolve(G, it) { E.bury(G, E.find(G, it.target), it.ctrl, { tapped: true, open: true }); } });
   add('Unmake the Idol', '1W', 'Instant', 'Exile target artifact or enchantment. You gain life equal to its mana value.', { target: 'artOrEnch', *resolve(G, it) { const c = E.find(G, it.target); E.log(G, `${c.name} is exiled.`); E.move(G, c, 'exile'); E.gain(G, it.ctrl, C[c.name].mv); } });
@@ -115,18 +115,122 @@
   add('Scarecrow King', '4', 'Artifact Creature — Scarecrow', 'Rise {3}', { pt: [3, 4], rise: '3' });
   add('The Empty Granary', '3', 'Artifact', "Players can't untap more than three lands during their untap steps.", {});
 
-  const D = (name, who, colors, blurb, list) => ({ name, who, colors, blurb, main: list.split(',').map(x => { const m = x.match(/^(\d+) (.+)$/); return [m[2], +m[1]]; }) });
+  // ========== second set: ten more decks ==========
+  const second = (G, p, c, x) => x.nth === 2;
+  const others = (G, it) => Math.max(0, G.p[it.ctrl].casts - 1);
+  const grow = (a, b, k) => ({ text: `+${a}/+${b}${k ? ' and ' + k : ''}`, *resolve(G, it) { if (E.alive(G, it)) it.src.mods.push(k ? [a, b, k] : [a, b]); } });
+  const drain = n => ({ text: `Opponent loses ${n} life, you gain ${n} life`, *resolve(G, it) { E.lose(G, E.other(it.ctrl), n); E.log(G, `${E.they(G, E.other(it.ctrl), 'lose')} ${n} life (${G.p[E.other(it.ctrl)].life}).`, E.other(it.ctrl)); E.gain(G, it.ctrl, n); } });
+  const noncreature = (G, p, c, x) => !C[x.spell].pt;
+
+  // ---------- The Midsummer Fair: spells and dancers ----------
+  cr('Reel Dancer', 'R', 'Human Performer', [1, 2], 'Whenever you cast a noncreature spell, Reel Dancer gets +2/+0 until end of turn.', { onSpell: { ok: noncreature, ...grow(2, 0) } });
+  cr('Squall Piper', '1U', 'Human Bard', [1, 3], 'Flying\nWhenever you cast a noncreature spell, Squall Piper gets +1/+1 until end of turn.', { kw: ['flying'], onSpell: { ok: noncreature, ...grow(1, 1) } });
+  cr('Fair-Day Fire-Eater', '1R', 'Human Performer', [2, 3], 'Whenever you cast your second spell each turn, Fair-Day Fire-Eater deals 2 damage to any target.', { onSpell: { ok: second, ...burn(2) } });
+  cr('Lightning Fiddler', 'UR', 'Spirit Bard', [3, 2], 'Haste\nWhenever you cast your second spell each turn, draw a card.', { kw: ['haste'], onSpell: { ok: second, text: 'Draw a card', *resolve(G, it) { E.draw(G, it.ctrl, 1); } } });
+  add('Half-Heard Word', 'U', 'Instant', "Look at the top two cards of your library, or the top four if you've cast another spell this turn. Put one into your hand and the rest on the bottom.", { *resolve(G, it) { yield* E.look(G, it.ctrl, others(G, it) ? 4 : 2, it.name); } });
+  add('Spark the Thatch', 'R', 'Sorcery', 'Spark the Thatch deals 1 damage to any target.\nDraw a card.', { target: 'any', *resolve(G, it) { E.damage(G, src(it), it.target, 1); E.draw(G, it.ctrl, 1); } });
+  add('Dance Them Down', 'R', 'Instant', 'Target creature gets +3/+0 and gains trample until end of turn.\nRefrain {1}{R}', { target: 'creature', refrain: '1R', *resolve(G, it) { E.find(G, it.target).mods.push([3, 0, 'trample']); } });
+
+  // ---------- Thousand Candles: one enormous turn ----------
+  add('Burn the Stores', 'R', 'Instant', 'As an additional cost, sacrifice a land.\nAdd {R}{R}{R}{R}.', { can: (G, p) => lands(G, p).length > 0, *extra(G, p, it) { yield* E.sacrificeOne(G, p, lands(G, p), it.name); }, *resolve(G, it) { E.addMana(G, it.ctrl, 'RRRR'); } });
+  add('Rolling Fire', 'R', 'Instant', "Add {R} for each spell you've cast this turn.", { *resolve(G, it) { E.addMana(G, it.ctrl, 'R'.repeat(G.p[it.ctrl].casts)); } });
+  add('Pile the Bonfire', '2R', 'Sorcery', 'Add {R}{R}{R}{U}{U}.', { *resolve(G, it) { E.addMana(G, it.ctrl, 'RRRUU'); } });
+  cr('Candle-Monger', '1R', 'Human Peddler', [1, 4], 'Instant and sorcery spells you cast cost {1} less to cast.', { cheaper: (G, me, c) => /^(Instant|Sorcery)$/.test(C[c.name].type) ? 1 : 0 });
+  add('Runaway Tale', '1U', 'Sorcery', "Draw two cards, or three if you've cast two or more other spells this turn.", { *resolve(G, it) { E.draw(G, it.ctrl, others(G, it) >= 2 ? 3 : 2); } });
+  add('Say It All Again', '2R', 'Sorcery', 'Return up to three instant or sorcery cards other than Say It All Again from your graveyard to your hand.', { *resolve(G, it) { const l = G.p[it.ctrl].gy.filter(c => /^(Instant|Sorcery)$/.test(C[c.name].type) && c.name !== it.name); if (!l.length) return; const k = yield { kind: 'choose', p: it.ctrl, from: l.map(c => c.oid), min: 0, max: Math.min(3, l.length), prompt: 'Return up to three cards to your hand', src: it.name, why: 'again' }; for (const o of k) { const c = E.card(G, o); E.log(G, `${c.name} returns to hand.`, it.ctrl); E.move(G, c, 'hand'); } } });
+  add('Thousand Candles', '1R', 'Sorcery', "Thousand Candles deals 2 damage to any target for each other spell you've cast this turn.", burn((G, it) => 2 * others(G, it)));
+
+  // ---------- The Iron Parish: artifacts ----------
+  cr('Tin Sexton', '1', 'Construct', [1, 1], 'Tin Sexton gets +1/+1 as long as you control another artifact.', { buff: (G, me, c) => c === me && E.artifacts(G, me.ctrl).length >= 2 ? [1, 1] : null });
+  cr('Brass Weathercock', '2', 'Bird Construct', [1, 2], 'Flying\nBrass Weathercock gets +1/+0 for each other artifact creature you control.', { kw: ['flying'], buff: (G, me, c) => c === me ? [E.artifacts(G, me.ctrl).filter(x => x !== me && C[x.name].pt).length, 0] : null });
+  cr('Hungry Crucible', '2', 'Construct', [2, 2], 'Sacrifice another artifact or a land: Put a +1/+1 counter on Hungry Crucible.', { buff: (G, me, c) => c === me && me.counters ? [me.counters, me.counters] : null, abil: [{ label: 'Sacrifice an artifact or land: +1/+1 counter', ok: (G, p, c) => G.bf.some(x => x.ctrl === p && x !== c && (E.isLand(x) || E.isArtifact(x))),
+    *pay(G, p, c) { yield* E.sacrificeOne(G, p, G.bf.filter(x => x.ctrl === p && x !== c && (E.isLand(x) || E.isArtifact(x))), c.name); }, *resolve(G, it) { if (E.alive(G, it)) it.src.counters++; } }] });
+  cr('Iron Congregation', '5', 'Construct', [5, 4], 'Iron Congregation costs {1} less to cast for each artifact you control.', { less: (G, p) => E.artifacts(G, p).length });
+  add('Church Key', '1', 'Artifact', 'When Church Key enters, draw a card if you control another artifact.\n{T}, Sacrifice Church Key: You gain 2 life.', { enters: { text: 'Draw a card', ok: (G, p) => E.artifacts(G, p).length > 1, *resolve(G, it) { E.draw(G, it.ctrl, 1); } }, abil: [{ label: 'Sacrifice Church Key: gain 2 life', tap: true, ok: () => true, *pay(G, p, c) { E.sacrifice(G, c); }, *resolve(G, it) { E.gain(G, it.ctrl, 2); } }] });
+  cr('Foundry Widow', '1B', 'Human Artificer', [2, 3], 'Whenever an artifact enters or rises under your control, each opponent loses 1 life and you gain 1 life.', { onArtifact: drain(1) });
+  add("Bell-Ringer's Grudge", 'B', 'Instant', 'Target creature gets −1/−1 until end of turn, and another −1/−1 for each artifact you control.', { target: 'creature', *resolve(G, it) { const n = 1 + E.artifacts(G, it.ctrl).length; E.find(G, it.target).mods.push([-n, -n]); } });
+  add('Parish Accounts', '1B', 'Sorcery', 'Draw a card for every two artifacts you control. You lose 1 life.', { *resolve(G, it) { E.draw(G, it.ctrl, Math.floor(E.artifacts(G, it.ctrl).length / 2)); E.lose(G, it.ctrl, 1); } });
+
+  // ---------- The Motley Pack: every kind of land ----------
+  cr('Patchwork Hound', '1G', 'Hound', [1, 1], 'Patchwork Hound gets +1/+1 for each kind of land you control.', { buff: (G, me, c) => c === me ? (n => [n, n])(E.kinds(G, me.ctrl)) : null });
+  cr('Moor Lynx', 'RG', 'Cat', [3, 2], 'Haste', { kw: ['haste'] });
+  cr('Hare-Courser', 'GW', 'Human Hunter', [2, 3], 'Vigilance\nHare-Courser gets +1/+1 as long as you control three or more kinds of land.', { kw: ['vigilance'], buff: (G, me, c) => c === me && E.kinds(G, me.ctrl) >= 3 ? [1, 1] : null });
+  cr('Brand-Bearer', 'RW', 'Human Soldier', [3, 2], 'First strike\nOther creatures you control get +1/+0.', { kw: ['first strike'], buff: (G, me, c) => c !== me && c.ctrl === me.ctrl ? [1, 0] : null });
+  add('Quartering Shot', '1R', 'Instant', 'Quartering Shot deals 1 damage to any target, plus 1 for each kind of land you control.', burn((G, it) => 1 + E.kinds(G, it.ctrl)));
+
+  // ---------- The Last Low Tide: the drowned come back together ----------
+  cr('Lantern Eel', '3U', 'Fish', [3, 3], 'Flying\nDrift {1}', { kw: ['flying'], drift: '1' });
+  cr('Drowned Ox', '4B', 'Zombie Ox', [5, 4], 'Drift {1}', { drift: '1' });
+  cr('Fen Widow', '3B', 'Spirit', [3, 3], 'When Fen Widow enters, each opponent loses 2 life and you gain 2 life.\nDrift {B}', { drift: 'B', enters: drain(2) });
+  cr('Kelp Stag', '5U', 'Elk Spirit', [6, 5], 'Drift {1}', { drift: '1' });
+  add('The Dead Come Home', '4B', 'Sorcery', "Turn all creatures face down as tapped lands under their owners' control. Then return all creature cards from your graveyard to the battlefield.", { *resolve(G, it) { for (const c of E.creatures(G)) E.bury(G, c, c.owner, { tapped: true, open: true }); for (const c of G.p[it.ctrl].gy.filter(c => C[c.name].pt)) { yield* E.enter(G, c, it.ctrl); E.log(G, `${c.name} comes home.`, it.ctrl); } } });
+
+  // ---------- The Endless Furrow: turning the same field over ----------
+  add('Turn Every Field', '2G', 'Sorcery', "Return any number of lands you control to their owners' hands. Then play up to that many cards from your hand as lands.", { *resolve(G, it) {
+    const p = it.ctrl, l = lands(G, p); if (!l.length) return; const k = yield { kind: 'choose', p, from: l.map(c => c.oid), min: 0, max: l.length, prompt: 'Return any number of lands to your hand', src: it.name, why: 'turn' }; for (const o of k) E.move(G, E.find(G, o), 'hand');
+    const H = G.p[p].hand; if (!k.length || !H.length) return; const m = Math.min(k.length, H.length), q = yield { kind: 'choose', p, from: H.map(c => c.oid), min: 0, max: m, prompt: `Play up to ${m} cards as lands`, src: it.name, why: 'replant' }; for (const o of q) E.bury(G, E.card(G, o), p); } });
+  cr('Ploughwright', 'RG', 'Human Farmer', [3, 3], 'You may play an additional land on each of your turns.\nTwo-color lands enter untapped under your control.', { moreLands: 1, openGates: true });
+  add('The Ember Harvest', '1R', 'Enchantment', 'Whenever a land enters under your control, The Ember Harvest deals 1 damage to any target.', { onBury: burn(1) });
+  add("Gleaners' Hour", '1G', 'Sorcery', 'Return two lands you control to their owner\'s hand. Draw a card. You may play two additional lands this turn.', { can: (G, p) => lands(G, p).length > 1, *resolve(G, it) { yield* E.digUp(G, it.ctrl, it.name); yield* E.digUp(G, it.ctrl, it.name); E.draw(G, it.ctrl, 1); G.p[it.ctrl].extra += 2; } });
+
+  // ---------- The Ferryman's Due: blue and black control ----------
+  cr('The Patient Ferryman', '2UB', 'Spirit', [3, 5], 'When The Patient Ferryman enters or rises, draw a card and your opponent discards a card.\nRise {3}{U}{B}', { rise: '3UB', comes: { text: 'Draw a card, opponent discards a card', *resolve(G, it) { E.draw(G, it.ctrl, 1); yield* E.discard(G, E.other(it.ctrl), 1, it.name); } } });
+  add('Coin for the Crossing', 'UB', 'Instant', 'Target creature gets −3/−3 until end of turn. You gain 2 life.', { target: 'creature', *resolve(G, it) { E.find(G, it.target).mods.push([-3, -3]); E.gain(G, it.ctrl, 2); } });
+  add('Low Water', '2UB', 'Sorcery', 'All creatures get −3/−3 until end of turn.\nDraw a card.', { *resolve(G, it) { for (const c of E.creatures(G)) c.mods.push([-3, -3]); E.draw(G, it.ctrl, 1); } });
+  cr('The Thing Under the Bridge', '6UB', 'Horror', [6, 6], 'The Thing Under the Bridge costs {1} less to cast for each creature card in all graveyards.\nTrample', { kw: ['trample'], less: G => G.p.reduce((n, P) => n + P.gy.filter(c => C[c.name].pt).length, 0) });
+
+  // ---------- The Old Stones: cheap colossi ----------
+  add('Wayside Cairn', '2', 'Artifact', 'Colorless spells you cast cost {1} less to cast.', { cheaper: (G, me, c) => C[c.name].colors ? 0 : 1 });
+  cr('The Stone That Walks', '8', 'Giant', [8, 8], 'Trample\nWhen The Stone That Walks enters or rises, exile target nonland permanent an opponent controls.\nRise {8}', { kw: ['trample'], rise: '8', comes: { target: 'foePerm', text: 'Exile a nonland permanent', *resolve(G, it) { const c = E.find(G, it.target); E.log(G, `${c.name} is exiled.`, c.ctrl); E.move(G, c, 'exile'); } } });
+  add('The Great Dolmen', '5', 'Artifact', "When The Great Dolmen enters, turn all nonartifact creatures face down as tapped lands under their owners' control.", { enters: { text: 'Turn all nonartifact creatures face down', *resolve(G) { for (const c of E.creatures(G).filter(c => !E.isArtifact(c))) E.bury(G, c, c.owner, { tapped: true, open: true }); } } });
+  cr('Menhir Giant', '5', 'Giant Construct', [4, 5], 'When Menhir Giant enters or rises, draw a card.\nRise {5}', { rise: '5', comes: { text: 'Draw a card', *resolve(G, it) { E.draw(G, it.ctrl, 1); } } });
+  add('Dry Well', '3', 'Artifact', '{2}, {T}: Draw a card.', { abil: [{ label: 'Draw a card', mana: '2', tap: true, ok: () => true, *pay() { }, *resolve(G, it) { E.draw(G, it.ctrl, 1); } }] });
+
+  // ---------- The Red Assize: red and white control ----------
+  add('Red Assize', '2RW', 'Sorcery', 'Red Assize deals 3 damage to each creature. You gain 3 life.', { *resolve(G, it) { for (const c of E.creatures(G)) E.damage(G, src(it), c.oid, 3); E.gain(G, it.ctrl, 3); } });
+  cr('The Hanging Judge', '3RW', 'Human Magistrate', [4, 4], 'When The Hanging Judge enters or rises, it deals 2 damage to any target and you gain 2 life.\nRise {4}{R}{W}', { rise: '4RW', comes: { target: 'any', text: '2 damage, gain 2 life', *resolve(G, it) { E.damage(G, src(it), it.target, 2); E.gain(G, it.ctrl, 2); } } });
+  add('Swift Verdict', 'RW', 'Instant', 'Swift Verdict deals 4 damage to target creature. You may play a card from your hand as a land.', { target: 'creature', *resolve(G, it) { E.damage(G, src(it), it.target, 4); yield* E.mayBury(G, it.ctrl, it.name); } });
+  add('The Empty Dock', '2W', 'Enchantment', 'At the beginning of your upkeep, if you control no creatures, draw a card.', { upkeep: { text: 'Draw a card', ok: (G, p) => !E.creatures(G, p).length, *resolve(G, it) { E.draw(G, it.ctrl, 1); } } });
+
+  // ---------- The Quiet Wake: white and black attrition ----------
+  cr("Dove-Keeper's Widow", '1WB', 'Human Cleric', [2, 3], "Flying\nWhen Dove-Keeper's Widow enters or rises, each opponent loses 2 life and you gain 2 life.\nRise {2}{W}{B}", { kw: ['flying'], rise: '2WB', comes: drain(2) });
+  cr('Parish Executor', 'WB', 'Human Advisor', [2, 2], 'When Parish Executor dies, your opponent discards a card and you draw a card.', { dies: { text: 'Opponent discards, you draw', *resolve(G, it) { yield* E.discard(G, E.other(it.ctrl), 1, it.name); E.draw(G, it.ctrl, 1); } } });
+  add('Strike from the Register', '1WB', 'Sorcery', 'Exile target nonland permanent. You gain 2 life.', { target: 'nonland', *resolve(G, it) { const c = E.find(G, it.target); E.log(G, `${c.name} is exiled.`, c.ctrl); E.move(G, c, 'exile'); E.gain(G, it.ctrl, 2); } });
+  cr('Sin-Eater of the Fen', '1B', 'Human Cleric', [1, 3], 'Whenever another creature dies, each opponent loses 1 life and you gain 1 life.', { onDeath: drain(1) });
+  cr("The Sexton's Bride", '4WB', 'Zombie Noble', [5, 5], 'At the beginning of your upkeep, return a creature card with mana value 3 or less from your graveyard to the battlefield.', { upkeep: { text: 'Return a small creature', ok: (G, p) => G.p[p].gy.some(c => C[c.name].pt && C[c.name].mv <= 3), *resolve(G, it) { const l = G.p[it.ctrl].gy.filter(c => C[c.name].pt && C[c.name].mv <= 3); if (!l.length) return; const [k] = l.length === 1 ? [l[0].oid] : yield { kind: 'choose', p: it.ctrl, from: l.map(c => c.oid), min: 1, max: 1, prompt: 'Return a creature to the battlefield', src: it.name, why: 'back' }; const c = E.card(G, k); yield* E.enter(G, c, it.ctrl); E.log(G, `${c.name} returns to the battlefield.`, it.ctrl); } } });
+
+  const D = (name, kind, who, colors, blurb, list) => ({ name, kind, who, colors, blurb, main: list.split(',').map(x => { const m = x.match(/^(\d+) (.+)$/); return [m[2], +m[1]]; }) });
   E.DECKS = {
-    cinder: D('Cinder Riot', 'Old Matchstick', 'R', 'Fast creatures and fire. Stop at three lands and burn everything else.',
+    cinder: D('Cinder Riot', 'Aggro', 'Old Matchstick', 'R', 'Fast creatures and fire. Stop at three lands and burn everything else.',
       '4 Soot Runner,4 Kiln Rat,4 Ashfletcher,4 Riot Captain,4 Furnace Bull,4 Comet Hound,4 Spite Spark,4 Scald the Wound,4 Scorched Harvest,3 Drought Year,3 Dig in Anger,3 Slagfall,4 Bring Down the Hill,3 Smolder-Wyrm,4 Nail Effigy,4 Old Spade'),
-    still: D('Still Water', 'The Lock-Keeper', 'WU', 'Counter what matters, turn the rest into lands, and win with something large and patient.',
+    still: D('Still Water', 'Control', 'The Lock-Keeper', 'WU', 'Counter what matters, turn the rest into lands, and win with something large and patient.',
       '4 Toll of the Deep,4 Sink the Word,4 Unsay,4 Deep Soundings,3 Sift the Silt,3 Held Breath,4 Voice in the Fog,2 The Sea Takes All,3 Sleeping Isle,2 Tide-Reader,2 Frozen Tide,4 Tidewall Abbot,4 Put Down the Sword,4 Level the Field,4 Requisition,4 Angel of the Buried Bell,2 Unmake the Idol,3 The Long Truce'),
-    graves: D('Shallow Graves', 'Mother Tollund', 'B', 'Play a monster as a land on turn one. Dig it up on turn three.',
-      '4 Disinter,4 Long Wake,1 Force the Shovel,4 Grave Tithe,4 Stop the Heart,4 An Unkind Choice,4 Barrow Wight,3 Gutter Saint,4 Famished Squire,4 Queen Under the Hill,4 Bell-Throated Horror,4 Plant the Body,3 Winter Sickness,3 Debtor\'s Ledger,3 Smuggler\'s Tide,3 Tallow Lantern,4 Scarecrow King'),
-    growth: D('Rot and Root', 'The Green Uncle', 'BG', 'Play lands faster than anyone, then turn the whole field face up.',
+    graves: D('Shallow Graves', 'Combo', 'Mother Tollund', 'B', 'Play a monster as a land on turn one. Dig it up on turn three.',
+      '4 Disinter,4 Long Wake,3 Drowned Ox,4 Grave Tithe,4 Stop the Heart,4 An Unkind Choice,4 Barrow Wight,3 Gutter Saint,4 Famished Squire,4 Queen Under the Hill,4 Bell-Throated Horror,4 Plant the Body,1 Winter Sickness,3 Debtor\'s Ledger,3 Smuggler\'s Tide,3 Tallow Lantern,4 Scarecrow King'),
+    growth: D('Rot and Root', 'Combo', 'The Green Uncle', 'BG', 'Play lands faster than anyone, then turn the whole field face up.',
       '4 Bramble Child,4 Stray of the Hunt,4 Break New Ground,3 Bristle Boar,4 Furrow Beast,4 Listener at the Roots,4 Moss-Backed Elder,4 World-Root Colossus,4 All Things Rise,3 Long Summer,3 The Forest Closes,2 Blood of the Stag,2 Rust and Ruin,2 Dig Through Loam,4 Mulch-King,4 Barrow Wight,3 Stop the Heart,2 Scarecrow King'),
-    levy: D('The Levy', 'Captain Threadgold', 'W', 'Small soldiers, taxes and salted fields. Strike first, then take the land away.',
-      '4 Lamplit Squire,4 Gate Sister,4 Road Warden,4 Low-Road Pilgrim,4 Threadbare Banner,4 Put Down the Sword,4 Fallow Year,4 Requisition,4 Angel of the Buried Bell,4 Muster the Fallen,4 Stand Fast,3 Nail Effigy,3 Level the Field,3 Unmake the Idol,3 The Empty Granary,4 Scarecrow King'),
+    levy: D('The Levy', 'Aggro', 'Captain Threadgold', 'W', 'Small soldiers, taxes and salted fields. Strike first, then take the land away.',
+      '4 Lamplit Squire,4 Gate Sister,4 Road Warden,4 Low-Road Pilgrim,4 Threadbare Banner,4 Put Down the Sword,4 Fallow Year,4 Requisition,4 Angel of the Buried Bell,4 Muster the Fallen,4 Stand Fast,3 Nail Effigy,3 Hungry Crucible,3 Unmake the Idol,3 The Empty Granary,4 Scarecrow King'),
+    fair: D('The Midsummer Fair', 'Aggro', 'Tansy Quickfoot', 'UR', 'Cheap creatures that grow with every spell. Chain a few together and swing.',
+      '4 Reel Dancer,4 Squall Piper,4 Fair-Day Fire-Eater,4 Lightning Fiddler,4 Half-Heard Word,4 Spark the Thatch,4 Dance Them Down,4 Spite Spark,4 Scald the Wound,3 Toll of the Deep,4 Runaway Tale,4 Glass Heron,4 Soot Runner,4 Sift the Silt,3 Frozen Tide,2 Voice in the Fog'),
+    parish: D('The Iron Parish', 'Aggro', 'Deacon Cogg', 'B', 'Cheap machines that make each other cheaper and bigger. Fill the table by turn four.',
+      '4 Tin Sexton,4 Brass Weathercock,4 Hungry Crucible,4 Iron Congregation,4 Church Key,4 Foundry Widow,4 Bell-Ringer\'s Grudge,4 Parish Accounts,3 Nail Effigy,4 Wayside Cairn,4 Scarecrow King,4 Barrow Wight,4 Stop the Heart,2 Tallow Lantern,4 Menhir Giant,3 Famished Squire'),
+    pack: D('The Motley Pack', 'Aggro', 'Huntsman Pell', 'WRG', 'Lay three kinds of land and let the biggest hounds in the valley off the leash.',
+      '4 Patchwork Hound,4 Moor Lynx,4 Hare-Courser,4 Brand-Bearer,4 Quartering Shot,4 Stray of the Hunt,4 Thunder on the Moor,4 Hearth-Mother,4 Spite Spark,4 Swift Verdict,4 Scald the Wound,4 Bramble Child,3 Blood of the Stag,3 Road Warden,3 Furnace Bull,3 Riot Captain'),
+    candles: D('Thousand Candles', 'Combo', 'The Chandler', 'UR', 'Save your fire, then cast ten spells in one turn and finish with Thousand Candles.',
+      '4 Burn the Stores,4 Rolling Fire,4 Pile the Bonfire,4 Candle-Monger,4 Runaway Tale,3 Say It All Again,4 Thousand Candles,4 Half-Heard Word,4 Spark the Thatch,4 Spite Spark,4 Scald the Wound,4 Sift the Silt,4 Tide-Reader,3 Deep Soundings,3 Toll of the Deep,3 Slagfall'),
+    tide: D('The Last Low Tide', 'Combo', 'Widow Marrow', 'UB', 'Drift huge creatures into the graveyard, then bring every one of them home at once.',
+      '4 Lantern Eel,4 Drowned Ox,4 Fen Widow,4 Kelp Stag,4 The Dead Come Home,4 Half-Heard Word,4 Grave Tithe,4 Toll of the Deep,4 Sink the Word,4 Stop the Heart,4 Tide-Reader,4 An Unkind Choice,3 Long Wake,3 Smuggler\'s Tide,3 Force the Shovel,3 Coin for the Crossing'),
+    furrow: D('The Endless Furrow', 'Combo', 'Goodwife Harrow', 'RG', 'Every land that enters burns a little. Pick up the whole field and play it again.',
+      '4 Turn Every Field,4 Ploughwright,4 The Ember Harvest,4 Gleaners\' Hour,4 Ashfletcher,4 Furrow Beast,4 Break New Ground,3 Dig in Anger,4 Thunder on the Moor,4 Bramble Child,4 Spite Spark,4 Listener at the Roots,3 The Forest Closes,4 Scald the Wound,3 Slagfall,3 World-Root Colossus'),
+    ferry: D('The Ferryman\'s Due', 'Control', 'The Ferryman', 'UB', 'Answer everything, take their hand apart, and let the river send something up at the end.',
+      '4 The Patient Ferryman,4 Coin for the Crossing,3 Low Water,3 The Thing Under the Bridge,4 Toll of the Deep,4 Sink the Word,4 Unsay,4 Deep Soundings,4 Smuggler\'s Tide,4 Stop the Heart,4 An Unkind Choice,3 Debtor\'s Ledger,4 Barrow Wight,4 Voice in the Fog,3 Winter Sickness,4 Tide-Reader'),
+    stones: D('The Old Stones', 'Control', 'Grandfather Cairn', 'W', 'Hold the line with white magic while the cairns make giants cheap enough to walk.',
+      '4 Wayside Cairn,3 The Stone That Walks,3 The Great Dolmen,4 Menhir Giant,3 Dry Well,4 Tallow Lantern,4 Scarecrow King,4 Put Down the Sword,4 Level the Field,4 Requisition,3 Nail Effigy,4 Angel of the Buried Bell,4 Low-Road Pilgrim,4 Gate Sister,4 Road Warden,4 The Long Truce'),
+    assize: D('The Red Assize', 'Control', 'Judge Harrowgate', 'WR', 'Burn every creature that dares to stand up, then let the Judge finish the case.',
+      '4 Red Assize,4 The Hanging Judge,4 Swift Verdict,3 The Empty Dock,4 Put Down the Sword,3 Level the Field,4 Scald the Wound,4 Spite Spark,3 Bring Down the Hill,4 Dry Well,4 Angel of the Buried Bell,4 Smolder-Wyrm,4 Requisition,3 Fallow Year,4 Nail Effigy,4 Scarecrow King'),
+    wake: D('The Quiet Wake', 'Control', 'Sister Vesper', 'WB', 'Trade one for one, profit from every funeral, and win one small step at a time.',
+      '4 Dove-Keeper\'s Widow,4 Parish Executor,4 Strike from the Register,4 Sin-Eater of the Fen,3 The Sexton\'s Bride,4 Stop the Heart,4 An Unkind Choice,4 Barrow Wight,3 Gutter Saint,4 Put Down the Sword,3 Level the Field,3 Muster the Fallen,4 Force the Shovel,3 Debtor\'s Ledger,4 Angel of the Buried Bell,3 Famished Squire,2 Winter Sickness'),
   };
   Object.assign(E, { CARDS: C, parseCost: parse });
   for (const k in E.DECKS) { const n = E.DECKS[k].main.reduce((a, x) => a + x[1], 0); if (n !== 60) console.warn(k, n); for (const [c] of E.DECKS[k].main) if (!C[c]) console.warn('no card', c); }

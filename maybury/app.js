@@ -33,15 +33,15 @@
   // Would stopping here give the player something worth doing?
   function useful(q) {
     const g = G(), foes = E.creatures(g, AI).length; return q.actions.some(a => {
-      if (a.k === 'mana' || a.k === 'bury') return false; const c = cardBy(a.c), n = c.name; if (a.k === 'rise') return n !== 'Voice in the Fog' || g.step === 'end'; if (a.k === 'abil') return n === 'Nail Effigy' || n === 'Gutter Saint';
-      const t = def(c).target; if (t === 'creature') return n === 'Ebb' || foes > 0 || g.combat; if (t === 'spell') return false; if (t === 'artOrEnch') return E.legal(g, t, ME).some(x => find(g, x).ctrl === AI); return true;
+      if (a.k === 'mana' || a.k === 'bury') return false; const c = cardBy(a.c), n = c.name; if (a.k === 'rise') return n !== 'Voice in the Fog' || g.step === 'end'; if (a.k === 'abil') return ['Nail Effigy', 'Gutter Saint', 'Dry Well'].includes(n) || (n === 'Hungry Crucible' && !!g.combat); if (a.k === 'drift') return g.step === 'end';
+      const t = def(c).target; if (['Burn the Stores', 'Rolling Fire'].includes(n)) return false; if (t === 'creature') return n === 'Ebb' || foes > 0 || g.combat; if (t === 'spell') return false; if (t === 'artOrEnch') return E.legal(g, t, ME).some(x => find(g, x).ctrl === AI); return true;
     });
   }
   function stops(q) {
     const g = G(), top = g.stack[g.stack.length - 1], mine = g.active === ME; if (pref.full) return true;
     if (top) {
       if (top.ctrl === ME) return pref.hold && useful(q);
-      return q.actions.some(a => { if (a.k === 'mana' || a.k === 'bury') return false; const c = cardBy(a.c), t = def(c).target, own = typeof top.target === 'number' && find(g, top.target); if (top.card && (t === 'spell' || (a.k === 'rise' && c.name === 'Voice in the Fog'))) return true; return own && own.ctrl === ME && (t === 'creature' || own === c); });
+      return q.actions.some(a => { if (a.k === 'mana' || a.k === 'bury' || a.k === 'drift') return false; const c = cardBy(a.c), t = def(c).target, own = typeof top.target === 'number' && find(g, top.target); if (top.card && (t === 'spell' || (a.k === 'rise' && c.name === 'Voice in the Fog'))) return true; return own && own.ctrl === ME && (t === 'creature' || own === c); });
     }
     if (mine) { if (endTurn === g.turn) return false; return g.step === 'main1' || g.step === 'main2' || (g.step === 'block' && g.combat && useful(q)); }
     return (g.step === 'attack' || g.step === 'block' || g.step === 'end') && useful(q);
@@ -99,7 +99,7 @@
   function bar(p) {
     const g = G(), P = g.p[p], hurt = P.life < lastLife[p], pool = P.pool.map((n, i) => sym(E.COLORS[i]).repeat(n)).join('');
     const heap = z => { const top = P[z][P[z].length - 1]; return `<button class="pile" data-a="zone:${p}:${z}" data-pile="${p}:${z}"><span class="pc"${top ? E.artOf(top.name) : ''}><b>${P[z].length}</b></span>${z === 'gy' ? 'Grave' : 'Exile'}</button>`; };
-    return `<div class="bar ${p === ME ? 'me' : 'opp'}${g.active === p ? ' live' : ''}"><button class="who${targetable('p' + p) ? ' tgt' : ''}" data-a="face:${p}"><span class="ava" style="background-image:url(art/face-${p === ME ? 'you' : S.foe}.webp)"><span class="life${hurt ? ' hurt' : ''}" aria-label="Life">${P.life}</span></span><span class="tx"><b>${esc(g.names[p])}</b><span class="won" role="img" aria-label="Games won: ${S.score[p]} of 2">${[1, 2].map(n => `<i class="${S.score[p] >= n ? 'on' : ''}"></i>`).join('')}</span>${pool ? `<span class="pool">${pool}</span>` : p === AI ? `<span class="backs" aria-label="${P.hand.length} cards in hand">${P.hand.map((_, i) => `<i style="rotate:${(i - (P.hand.length - 1) / 2) * 6}deg"></i>`).join('')}<em>${P.hand.length}</em></span>` : `<span class="soft">${!g.turn ? 'Opening hand' : g.active === ME ? E.buriesLeft(g, ME) > 0 ? 'You can play a land' : 'Land played' : 'Their turn'}</span>`}</span></button>
+    return `<div class="bar ${p === ME ? 'me' : 'opp'}${g.active === p ? ' live' : ''}"><button class="who${targetable('p' + p) ? ' tgt' : ''}" data-a="face:${p}"><span class="ava" style="background-image:url(art/face-${p === ME ? 'you' : S.foe}.webp)"><span class="life${hurt ? ' hurt' : ''}" aria-label="Life">${P.life}</span></span><span class="tx"><b>${esc(g.names[p])}</b><span class="won" role="img" aria-label="Games won: ${S.score[p]} of 2">${[1, 2].map(n => `<i class="${S.score[p] >= n ? 'on' : ''}"></i>`).join('')}</span>${pool ? `<span class="pool">${pool}${g.active === p && P.casts > 1 ? `<em>${P.casts} spells</em>` : ''}</span>` : p === AI ? `<span class="backs" aria-label="${P.hand.length} cards in hand">${P.hand.map((_, i) => `<i style="rotate:${(i - (P.hand.length - 1) / 2) * 6}deg"></i>`).join('')}<em>${P.hand.length}</em></span>` : `<span class="soft">${!g.turn ? 'Opening hand' : g.active === ME ? E.buriesLeft(g, ME) > 0 ? 'You can play a land' : P.casts > 1 ? `${P.casts} spells this turn` : 'Land played' : 'Their turn'}</span>`}</span></button>
     ${heap('gy')}${P.exile.length ? heap('exile') : `<span data-pile="${p}:exile"></span>`}<span class="pile" data-pile="${p}:lib"><span class="pc back"><b>${P.lib.length}</b></span>Library</span>${p === AI ? '<button class="gear" data-a="menu" aria-label="Menu"><i></i><i></i><i></i></button>' : ''}</div>`;
   }
   const PIPS = ['upkeep', 'draw', 'main1', 'attack', 'main2', 'end'];
@@ -138,7 +138,7 @@
   function render() {
     if (page !== 'match' || !S) return ({ front, cards: gallery, build: builder }[page] || front)();
     const g = G(), q = M.req, scroll = $('.field') && $('.field').scrollTop, old = stage.before();
-    app.innerHTML = `<div class="table${S.phase === 'over' ? '' : g.stack.length ? ' busy' : ''}"><svg id="lines" aria-hidden="true"></svg>${bar(AI)}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: asked('priority') && q.actions.some(a => a.c === c.oid && a.k === 'cast') ? 'can' : '' })).join('')}</div></div>`;
+    app.innerHTML = `<div class="table${S.phase === 'over' ? '' : g.stack.length ? ' busy' : ''}"><svg id="lines" aria-hidden="true"></svg>${bar(AI)}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: asked('priority') && q.actions.some(a => a.c === c.oid && (a.k === 'cast' || a.k === 'drift')) ? 'can' : '' })).join('')}</div></div>`;
     layout(); if (scroll) $('.field').scrollTop = scroll;
     stage.after(g, old, pref.fast); lastLife = g.p.map(P => P.life);
     if (S.phase === 'game' && q && q.p === ME && !view && shown !== M.answers.length && (['choose', 'damageorder'].includes(q.kind) || (q.kind === 'target' && inPiles(q)))) { view = 'q'; shown = M.answers.length; }
@@ -154,7 +154,7 @@
 
   // ---------- sheets ----------
   const panel = (title, body, foot) => { sheet.hidden = false; sheet.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2></header><div class="body">${body}</div><footer>${foot}</footer></div>`; };
-  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
+  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li><b>Drift:</b> pay a small cost and discard the card from your hand to draw another.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
   function drawSheet() {
     if (!view) { sheet.hidden = true; sheet.innerHTML = ''; return; } if (view === 'q') return question();
     const [k, a, b] = view.split(':'); if (k === 'card') return zoom(a, +b);
@@ -165,8 +165,8 @@
   }
   function zoom(name, oid) {
     const q = M && page === 'match' && M.req, c = oid && M && cardBy(oid), acts = c && asked('priority') ? q.actions.map((a, i) => ({ a, i })).filter(x => x.a.c === oid) : [];
-    const lab = a => a.k === 'cast' ? `${a.refrain ? 'Refrain' : 'Cast'} ${E.pips(a.refrain ? CARDS[name].refrain : CARDS[name].cost)}` : a.k === 'rise' ? `Rise ${E.pips(CARDS[name].rise)}` : a.k === 'bury' ? `Play as ${E.strip(CARDS[name])}` : syms(esc(a.label));
-    sheet.hidden = false; sheet.innerHTML = `<div class="zoom">${cardHTML(name)}</div>${c && c.buried ? `<p>Face down as a ${E.landName(c)}${c.ctrl === ME && !c.open ? '. Only you can see what it is.' : '.'}</p>` : ''}<div class="acts">${acts.map(({ a, i }) => B('do:' + i, lab(a), a.k === 'mana' ? '' : a.k === 'bury' ? 'earth' : 'main')).join('')}${B('close', 'Close')}</div>`;
+    const lab = a => a.k === 'cast' ? `${a.refrain ? 'Refrain' : 'Cast'} ${E.pips(costNow(c, a.refrain ? CARDS[name].refrain : CARDS[name].cost))}` : a.k === 'drift' ? `Drift ${E.pips(CARDS[name].drift)}` : a.k === 'rise' ? `Rise ${E.pips(CARDS[name].rise)}` : a.k === 'bury' ? `Play as ${E.strip(CARDS[name])}` : syms(esc(a.label));
+    sheet.hidden = false; sheet.innerHTML = `<div class="zoom">${cardHTML(name)}</div>${c && c.buried ? `<p>Face down as a ${E.landName(c)}${c.ctrl === ME && !c.open ? '. Only you can see what it is.' : '.'}</p>` : ''}<div class="acts">${acts.map(({ a, i }) => B('do:' + i, lab(a), a.k === 'mana' ? '' : a.k === 'bury' || a.k === 'drift' ? 'earth' : 'main')).join('')}${B('close', 'Close')}</div>`;
   }
   function question() {
     const q = M.req, hide = B('close', 'See the table');
@@ -180,24 +180,26 @@
   }
 
   // ---------- pages around the game ----------
+  const costNow = (c, str) => E.priceText(E.price(G(), ME, c, str)) || str;
   const offTable = () => { $('#board').hidden = true; stage.clean(); };
   const ALL = Object.keys(CARDS);
-  const shown81 = () => ALL.filter(n => { const c = CARDS[n].colors; return filter === 'all' || (filter === 'M' ? c.length > 1 : filter === 'C' ? !c : c === filter); });
+  const shownCards = () => ALL.filter(n => { const c = CARDS[n].colors; return filter === 'all' || (filter === 'M' ? c.length > 1 : filter === 'C' ? !c : c === filter); });
   const tabs = () => `<div class="tabs">${[['all', 'All'], ...[...'WUBRG'].map(c => [c, sym(c)]), ['M', 'Two colors'], ['C', 'Artifacts']].map(([k, t]) => `<button data-a="filter:${k}" class="${filter === k ? 'on' : ''}" aria-label="${k}">${t}</button>`).join('')}</div>`;
   function front() {
     offTable(); const s = read(KEY), live = s && (s.phase === 'game' || (s.score && !matchOver(s))), won = k => KEYS.filter(f => pref.wins[k + '>' + f] > 0).length;
-    const pick = (k, side) => { const d = deckOf(k), n = won(k), ok = ready(d); return `<button class="deck${pref[side] === k ? ' on' : ''}" data-a="${side}:${k}"><span class="face" style="background-image:url(art/${DECKS[k] ? 'face-' + k : d.main.length ? CARDS[d.main[0][0]].art : 'back'}.webp)"></span><span><b>${esc(side === 'foe' ? d.who : d.name)}</b><span class="cl">${[...colorsOf(d)].map(sym).join('')}</span><small>${side === 'foe' ? esc(d.name) : ok ? esc(d.blurb || 'Your own deck') : `${size(d.main)} of 60 cards`}${side === 'mine' && n ? ` <em>Beaten ${n} of 5</em>` : ''}</small></span></button>`; };
+    const pick = (k, side) => { const d = deckOf(k), n = won(k), ok = ready(d); return `<button class="deck${pref[side] === k ? ' on' : ''}" data-a="${side}:${k}"><span class="face" style="background-image:url(art/${DECKS[k] ? 'face-' + k : d.main.length ? CARDS[d.main[0][0]].art : 'back'}.webp)"></span><span><b>${esc(side === 'foe' ? d.who : d.name)}</b><span class="cl">${[...colorsOf(d)].map(sym).join('')}</span><small>${side === 'foe' ? esc(d.name) : ok ? esc(d.blurb || 'Your own deck') : `${size(d.main)} of 60 cards`}${side === 'mine' && n ? ` <em>Beaten ${n} of ${KEYS.length}</em>` : ''}</small></span></button>`; };
+    const groups = side => ['Aggro', 'Combo', 'Control'].map(t => `<h3>${t}</h3><div class="decks">${KEYS.filter(k => DECKS[k].kind === t).map(k => pick(k, side)).join('')}</div>`).join('');
     app.innerHTML = `<div class="front"><header>${HOME ? `<a class="site" href="${HOME}">‹ Games</a>` : ""}<h1>${esc(document.title)}</h1><p>A card duel with no land cards. Play any spell face down and it becomes the land you need. Matches are best of three.</p><div class="go">${live ? B('resume', 'Continue your match', 'main') : ''}${B('play', live ? 'New match' : 'Play', live ? '' : 'main')}${B('rules', 'How it plays')}</div></header>
-    <section><h2>Your deck</h2><div class="decks">${KEYS.map(k => pick(k, 'mine')).join('')}${pref.decks.map(d => pick(d.id, 'mine')).join('')}</div><div class="go">${B('newdeck', `Build from ${esc(deckOf(pref.mine).name)}`)}${DECKS[pref.mine] ? '' : B('editdeck', 'Edit this deck')}${B('cards', 'See all 81 cards')}</div></section>
-    <section class="dark"><h2>Your opponent</h2><div class="decks"><button class="deck${pref.foe === 'random' ? ' on' : ''}" data-a="foe:random"><span class="face" style="background-image:url(art/back.webp)"></span><span><b>Whoever comes</b><small>A random opponent</small></span></button>${KEYS.map(k => pick(k, 'foe')).join('')}</div><div class="go">${B('play', 'Play', 'main')}</div></section></div>`;
+    <section><h2>Your deck</h2>${groups('mine')}${pref.decks.length ? `<h3>Your own</h3><div class="decks">${pref.decks.map(d => pick(d.id, 'mine')).join('')}</div>` : ''}<div class="go">${B('newdeck', `Build from ${esc(deckOf(pref.mine).name)}`)}${DECKS[pref.mine] ? '' : B('editdeck', 'Edit this deck')}${B('cards', 'See all ${ALL.length} cards')}</div></section>
+    <section class="dark"><h2>Your opponent</h2><div class="decks"><button class="deck${pref.foe === 'random' ? ' on' : ''}" data-a="foe:random"><span class="face" style="background-image:url(art/back.webp)"></span><span><b>Whoever comes</b><small>A random opponent</small></span></button></div>${groups('foe')}<div class="go">${B('play', 'Play', 'main')}</div></section></div>`;
     drawSheet();
   }
-  function gallery() { offTable(); app.innerHTML = `<div class="front"><section><div class="go">${B('home', 'Back')}</div><h1>The cards</h1>${tabs()}<div class="show">${shown81().map(n => `<button data-a="peek:${esc(n)}:0">${cardHTML(n)}</button>`).join('')}</div></section></div>`; drawSheet(); }
+  function gallery() { offTable(); app.innerHTML = `<div class="front"><section><div class="go">${B('home', 'Back')}</div><h1>The cards</h1>${tabs()}<div class="show">${shownCards().map(n => `<button data-a="peek:${esc(n)}:0">${cardHTML(n)}</button>`).join('')}</div></section></div>`; drawSheet(); }
   function builder() {
     offTable(); const n = size(edit.main), has = x => (edit.main.find(y => y[0] === x) || [0, 0])[1], curve = [1, 2, 3, 4, 5, 6].map(v => edit.main.reduce((s, [c, k]) => s + (Math.min(6, CARDS[c].mv) === v ? k : 0), 0)), top = Math.max(1, ...curve);
     app.innerHTML = `<div class="front"><section><div class="go">${B('home', 'Done', 'main')}${B('deldeck', 'Delete deck')}</div><label for="dname">Deck name</label><input id="dname" maxlength="28" value="${esc(edit.name)}"><div class="count"><b>${n}</b> ${n < 60 ? `cards. Add ${60 - n} more to play it.` : 'cards. Ready to play.'}</div><div class="curve" aria-label="Cards by cost">${curve.map((v, i) => `<div><i style="height:${v / top * 48}px"></i><b>${v}</b><span>${i + 1}${i === 5 ? '+' : ''}</span></div>`).join('')}</div>
     <h2>In the deck</h2><div class="rowlist">${edit.main.filter(x => x[1]).sort((a, b) => CARDS[a[0]].mv - CARDS[b[0]].mv).map(([c, k]) => `<div><b>${k}</b><button class="link" data-a="peek:${esc(c)}:0">${esc(c)}</button><span class="cl">${E.pips(CARDS[c].cost)}</span>${B('less:' + c, '−')}<button data-a="more:${esc(c)}" ${k > 3 ? 'disabled' : ''}>+</button></div>`).join('')}</div>
-    <h2>Add cards</h2><p class="soft">Up to four of each. Tap a card to add one.</p>${tabs()}<div class="show">${shown81().map(c => `<button data-a="more:${esc(c)}" ${has(c) > 3 ? 'disabled' : ''}>${cardHTML(c)}${has(c) ? `<em>${has(c)}</em>` : ''}</button>`).join('')}</div></section></div>`; drawSheet();
+    <h2>Add cards</h2><p class="soft">Up to four of each. Tap a card to add one.</p>${tabs()}<div class="show">${shownCards().map(c => `<button data-a="more:${esc(c)}" ${has(c) > 3 ? 'disabled' : ''}>${cardHTML(c)}${has(c) ? `<em>${has(c)}</em>` : ''}</button>`).join('')}</div></section></div>`; drawSheet();
   }
 
   // ---------- taps ----------
@@ -232,7 +234,7 @@
   });
   // The fan reports taps, and cards dragged onto one of these spots.
   stage.on.tap = v => DO.hand(v.split(':')[1]); stage.on.play = i => DO.do(i);
-  stage.on.spots = v => { const o = +v.split(':')[1]; return asked('priority') ? M.req.actions.map((a, i) => ({ a, i })).filter(x => x.a.c === o && x.a.k !== 'mana').sort((x, y) => (y.a.k === 'bury') - (x.a.k === 'bury')).map(({ a, i }) => ({ i, html: a.k === 'bury' ? `Play as<br>${E.strip(def(cardBy(o)))}` : `Cast<br>${E.pips(def(cardBy(o)).cost)}` })) : []; };
+  stage.on.spots = v => { const o = +v.split(':')[1]; return asked('priority') ? M.req.actions.map((a, i) => ({ a, i })).filter(x => x.a.c === o && x.a.k !== 'mana').sort((x, y) => (y.a.k === 'bury') - (x.a.k === 'bury')).map(({ a, i }) => ({ i, html: a.k === 'bury' ? `Play as<br>${E.strip(def(cardBy(o)))}` : a.k === 'drift' ? `Drift<br>${E.pips(def(cardBy(o)).drift)}` : `Cast<br>${E.pips(costNow(cardBy(o), def(cardBy(o)).cost))}` })) : []; };
   let rs = 0; addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => $('.table') && layout()); });
   document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('field')) aim(); }, true);
   document.addEventListener('change', e => { const m = e.target.id; if (m.startsWith('o-')) { pref[m.slice(2)] = e.target.checked; keep(); } }); document.addEventListener('input', e => { if (e.target.id === 'dname') { edit.name = e.target.value || 'My deck'; keep(); } });

@@ -121,6 +121,7 @@ label.sw{display:flex;gap:10px;align-items:center;min-height:44px}label.sw input
 .front .site{position:absolute;top:12px;left:max(5vw,18px);padding:11px 14px 11px 0;color:var(--ink);font-weight:600;text-decoration:none;text-shadow:0 1px 6px #000}
 .front h1{font-size:clamp(50px,13vw,92px);text-shadow:0 3px 18px #000}.front header p{font-size:19px;max-width:40ch;text-shadow:0 1px 6px #000}
 .front section{padding:22px max(5vw,18px) 34px;display:grid;align-content:start;gap:16px}.front section>*{width:100%;max-width:1240px;margin-inline:auto}.front h2{font-size:30px}.front .dark{background:var(--turf)}
+.front h3{font-size:21px;margin-bottom:-6px;opacity:.85}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
 .deck{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;background:#0000004d;border-radius:8px;font-weight:400}.deck.on{background:#5c4218;box-shadow:0 0 0 3px var(--hot)}.deck .face{width:78px;height:78px;border-radius:6px;background:center/cover;flex:none}.deck>span:last-child{flex:1}.deck b{font:700 22px/1 Almendra,serif}.deck .cl{margin-left:8px;font-size:15px}.deck small{display:block;font-size:15px;line-height:1.25;color:#dccfb0;margin-top:4px}.deck em{color:var(--hot);font-style:normal;white-space:nowrap}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{padding:6px 13px}.tabs .on{background:var(--hot);color:#2a1a04}
