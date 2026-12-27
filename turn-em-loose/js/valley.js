@@ -1,7 +1,7 @@
 // Peaceful Valley: a real piece of southwest Itawamba County, Mississippi. x runs east, z runs south, metres.
 // The hills, the creek and the grades are the real ground. Where the pines, cutover, field and lanes lie is ours.
-import {noise,fbm,ss,lerp,clamp} from './util.js?v=16';
-import {S,K,GROUND,CREEK,BED,ROADH,LOGH,RQ,LQ} from './valleydata.js?v=16';
+import {noise,fbm,ss,lerp,clamp} from './util.js?v=17';
+import {S,K,GROUND,CREEK,BED,ROADH,LOGH,RQ,LQ} from './valleydata.js?v=17';
 const un=(b,k)=>{const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));return Float32Array.from(new Int16Array(u.buffer),v=>v/k)},G=un(GROUND,100),CR=un(CREEK,20),BD=un(BED,100),RH=un(ROADH,100),LH=un(LOGH,100);
 // smooth curve through a table with a step of 10 m
 const tab=(T,o)=>v=>{const f=clamp((v-o)/10,.5,T.length-1.51),i=Math.round(f),a=f-i;return T[i-1]*.5*(.5-a)**2+T[i]*(.75-a*a)+T[i+1]*.5*(.5+a)**2};
