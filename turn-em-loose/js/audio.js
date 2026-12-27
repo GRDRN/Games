@@ -23,6 +23,6 @@ export class Sound{
  ambient(mph,race,deer,drive){if(!this.c)return;this.set('wind',(.04+mph*.02)*(drive?.4:1));if(!drive)this.set('truck',0);let b=null,br=1e9;for(const d of deer){const q=this.rel(d);if(d.v>3&&q.r<br){b=q;br=q.r}}this.set('run',b&&!drive?Math.min(.9,16/br)*(br<70?1:0):0,b?b.pan:0);
   let n=0,x=0,z=0;if(race&&race.st==='run'&&!(race.check>0))for(const d of race.dogs)if(d.st==='run'){n++;x+=d.x;z+=d.z}if(n){const q=this.rel({x:x/n,z:z/n});this.set('pack',Math.min(.34,.05*Math.sqrt(n)*Math.min(1,q.r/220)*Math.min(1.6,520/(q.r+80)))*(drive?.5:1),q.pan,Math.max(700,3800*Math.exp(-q.r/500)))}else this.set('pack',0)}
  // the engine: pitch by revs through three gears, louder on the gas
- engine(v,gas){const l=this.loops.truck;if(!l)return;const q=Math.abs(v),g=q<5?q/5:q<11?.35+(q-5)/6*.65:q<19?.45+(q-11)/8*.5:.62+Math.min(1,(q-19)/9)*.42,t=this.c.currentTime;l.s.playbackRate.setTargetAtTime(.72+g*.62+gas*.08,t,.12);l.g.gain.setTargetAtTime(.26+.16*g+.16*gas,t,.1)}
+ engine(v,gas,pitch=1){const l=this.loops.truck;if(!l)return;const q=Math.abs(v),g=q<5?q/5:q<11?.35+(q-5)/6*.65:q<19?.45+(q-11)/8*.5:.62+Math.min(1,(q-19)/9)*.42,t=this.c.currentTime;l.s.playbackRate.setTargetAtTime((.72+g*.62+gas*.08)*pitch,t,.12);l.g.gain.setTargetAtTime(.26+.16*g+.16*gas,t,.1)}
  quiet(){for(const k in this.loops)this.set(k,0)}
 }
