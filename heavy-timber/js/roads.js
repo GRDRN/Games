@@ -1,6 +1,8 @@
 // The two-tracks a truck can follow, as numbers for the wheels and as the same numbers for the ground shader.
-import {toUV,toXZ,mid,half,land} from './river.js?v=10';
-import * as V from './valley.js?v=10';
+import {toUV,toXZ,mid,half,land} from './river.js?v=11';
+import * as V from './valley.js?v=11';
+// private land inside or beside the club: no boots, no truck
+export const posted=(x,z)=>land.valley&&V.posted(x,z);
 export const line=()=>land.valley?V.LINE:440; // past this in any direction is somebody else's land
 const sin=Math.sin,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 export const mainZ=x=>25-6*sin(x*.02)+24*sin(Math.max(Math.abs(x)-100,0)*.011),northX=z=>128+12*sin(z*.017),southX=z=>-6+9*sin(z*.02),westX=z=>-305+14*sin(z*.013);
@@ -14,7 +16,7 @@ export const track=(x,z)=>1-ss(1.7,2.9,trackD(x,z));
 export const GATE=[-12,5],fenceZ=x=>2;
 // where the truck starts for a stand, and which way it points
 export function start(st){
- if(st.valley){const a=V.along(...st.from,0);return{x:a.x,z:a.z,h:Math.atan2(a.fx,-a.fz)}}
+ if(st.valley)return{x:st.gate[0],z:st.gate[1],h:st.gate[2]};
  if(st.id==='creek'){const u=-215,[x,z]=toXZ(u,bank(u)),[a,b]=toXZ(u+6,bank(u+6));return{x,z,h:Math.atan2(a-x,-(b-z))}}
  const x=330,z=mainZ(x);return{x,z,h:Math.atan2(-6,-(mainZ(x-6)-z))}}
 const G=`float trk(float d){d=abs(d);float w=1.-smoothstep(.24,.62,abs(d-.85));return max(w,(1.-smoothstep(1.3,2.7,d))*.44);}`;

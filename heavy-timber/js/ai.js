@@ -1,8 +1,8 @@
 // The herd and the hunt: who shows up, what they smell, hear and see, and what a bullet does.
-import {floats,land,toRiver} from './river.js?v=10';
-import {Deer,growAntlers,score} from './deer.js?v=10';
-import {rnd,cover,height} from './world.js?v=10';
-import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=10';
+import {floats,land,toRiver} from './river.js?v=11';
+import {Deer,growAntlers,score} from './deer.js?v=11';
+import {rnd,cover,height} from './world.js?v=11';
+import {STANDS,GEAR,YD,phaseOf,elkRut,homeOf} from './data.js?v=11';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),pick=(a,R)=>a[Math.min(a.length-1,R()*a.length|0)];
 const COL=['Split Brow','Longshanks','Crab Claw','Old Tines','The Drifter','Patches','High Rack','Kicker','Two-Step','Ridge Runner','Chocolate','Broadside','Slipper','Hook','Wide Load','Sticker','Tall Boy','Ghost Eight','The Deacon','Ladder'];
 
@@ -38,7 +38,7 @@ export class Hunt{
  get light(){return clamp(this.min/this.len)}
  plan(){ // timetable of visits, in game minutes: only the animal picked at camp
   if(this.elk)return this.planElk();
-  const R=this.R,sv=this.save,wxm=this.wx.move,v=[];let t=2.4;const mine=b=>b.home===this.stand.id?3:1;
+  const R=this.R,sv=this.save,wxm=this.wx.move,v=[];let t=2.4;const mine=b=>b.home===homeOf(this.stand)?3:1;
   const pool=sv.herd.bucks.map(b=>({b,w:(b.age<=2?1.4:b.age===3?1:.35+.65*this.rut)*mine(b)}));
   const buck=()=>{const s=pool.reduce((a,p)=>a+p.w,0);let r=R()*s;for(const p of pool)if(p.w>0&&(r-=p.w)<=0){p.w=0;return p.b}return null};
   const n=Math.round((this.stand.valley?8.4:6.2)*wxm+R()*2);for(let i=0;i<n;i++){const isB=i===1||R()<.36+.22*this.rut;
@@ -48,12 +48,12 @@ export class Hunt{
   if(this.legendOdds()>R()){v.splice(Math.min(v.length,2+(R()*3|0)),0,{t:32+R()*70,bucks:[legendOf(sv.herd)],does:this.rut>.8?1:0});v.sort((a,b)=>a.t-b.t)}
   this.visits=v}
  planElk(){ // a string of cows with a bull behind them, or a bull on his own; one of the first two visits always has a bull
-  const R=this.R,E=this.save.herd.elk,e=this.erut,w=this.wx.move,v=[],bag=E.map(b=>({b,w:(b.age<=2?1.2:b.age<5?1:.4+.6*e)*(b.home===this.stand.id?3:1)})),n=Math.round(4*w+R()*1.4),sure=R()*2|0;let t=5+R()*5;
+  const R=this.R,E=this.save.herd.elk,e=this.erut,w=this.wx.move,v=[],bag=E.map(b=>({b,w:(b.age<=2?1.2:b.age<5?1:.4+.6*e)*(b.home===homeOf(this.stand)?3:1)})),n=Math.round(4*w+R()*1.4),sure=R()*2|0;let t=5+R()*5;
   const bull=()=>{let r=R()*bag.reduce((a,p)=>a+p.w,0);for(const p of bag)if(p.w>0&&(r-=p.w)<=0){p.w=0;return p.b}return null};
   for(let i=0;i<n;i++){const alone=R()<.28,b=i===sure||alone||R()<.35+.45*e?bull():null,herd=!alone||!b;v.push({elk:1,t,bucks:b?[b]:[],does:herd?2+(R()*2.6|0):0,fawns:herd&&R()<.6?1:0});t+=(18+R()*24)/w}
   if(this.legendOdds('elk')>R())v.push({elk:1,t:28+R()*70,bucks:[legendOf(this.save.herd,1)],does:e>.5?2:0});
   this.visits=v.sort((a,b)=>a.t-b.t)}
- legendOdds(sp){const s=this.save;if((sp==='elk')!==this.elk)return 0;if(sp==='elk')return!s.herd.elkAlive||s.total<4||s.herd.elkStand!==this.stand.id?0:clamp((.05+.18*this.erut+(this.wx.snow||this.temp<32?.08:0)+.03*Math.min(6,s.elkMiss||0))*(1.3-this.scent),0,.6);if(!s.herd.legendAlive||s.total<4||s.herd.legendStand!==this.stand.id)return 0;return clamp((.03+.20*this.rut+(this.wx.snow||this.temp<32?.10:0)+.03*Math.min(6,s.legendMiss||0))*(1.3-this.scent),0,.6)}
+ legendOdds(sp){const s=this.save;if((sp==='elk')!==this.elk)return 0;if(sp==='elk')return!s.herd.elkAlive||s.total<4||s.herd.elkStand!==homeOf(this.stand)?0:clamp((.05+.18*this.erut+(this.wx.snow||this.temp<32?.08:0)+.03*Math.min(6,s.elkMiss||0))*(1.3-this.scent),0,.6);if(!s.herd.legendAlive||s.total<4||s.herd.legendStand!==homeOf(this.stand))return 0;return clamp((.03+.20*this.rut+(this.wx.snow||this.temp<32?.10:0)+.03*Math.min(6,s.legendMiss||0))*(1.3-this.scent),0,.6)}
  add(rec,x,z,h){const d=new Deer(rec);Object.assign(d,{x,z,h,born:this.t,y:height(x,z),st:'walk',nerv:0,goal:[],i:0,tm:0,want:0,name:rec.name,think:this.R()});d.pose(0);this.scene.add(d.root);this.deer.push(d);return d}
  polar(r,a){return[this.x+Math.sin(a)*r,this.z-Math.cos(a)*r]}
  spot(rmin,rmax,arc,test){const R=this.R;let best;for(let i=0;i<40;i++){const p=this.polar(rmin+R()*(rmax-rmin),this.yaw+(R()-.5)*arc);if(test(cover(...p)))return p;best??=p}return best}

@@ -1,11 +1,11 @@
 // The same woods, seen while you move. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole ground as tiles: solid earth, every tree, and brush laid down near you as you go.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,cover,height,creekX,creekD,TRUNK,KIND,TALL,STRIP} from './world.js?v=10';
-import {land,mid,half,toUV,toXZ,riverHeight,gravel,boulder} from './river.js?v=10';
-import {track,trackD,glsl,GATE,fenceZ} from './roads.js?v=10';
-import {STANDS,here} from './data.js?v=10';
-import * as V from './valley.js?v=10';
+import {rnd,fbm,cover,height,creekX,creekD,TRUNK,KIND,TALL,STRIP} from './world.js?v=11';
+import {land,mid,half,toUV,toXZ,riverHeight,gravel,boulder} from './river.js?v=11';
+import {track,trackD,glsl,GATE,fenceZ} from './roads.js?v=11';
+import {STANDS,here} from './data.js?v=11';
+import * as V from './valley.js?v=11';
 const VTALL=[17,14.5,19,16,23,18,6.2,8.5],VTRUNK=[.34,.30,.24,.42,.26,.27,.8,.3]; // kind 4 in the valley is a tall loblolly pine
 let HALF,N,TN;const G=2,TILE=80,BT=40,V3=THREE.Vector3,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const instanced=F=>{const g=new THREE.InstancedBufferGeometry(),pq=new THREE.PlaneGeometry(1,1);g.index=pq.index;g.setAttribute('position',pq.attributes.position);g.setAttribute('uv',pq.attributes.uv);g.instanceCount=F.length;for(const[n,k]of[['iPos','p'],['iB','b'],['iR','r'],['iC','c']]){const a=new Float32Array(F.length*4);F.forEach((f,i)=>a.set(f[k],i*4));g.setAttribute(n,new THREE.InstancedBufferAttribute(a,4))}return g};
@@ -36,7 +36,7 @@ export class Country{
   yield;for(const s of STANDS)if(s.type==='tree'&&here(s))T.push({x:s.x-Math.sin(s.yaw/57.3)*.62,z:s.z+Math.cos(s.yaw/57.3)*.62,k:0,s:1.15,t:.5,a:1,keep:1});
   const tall=vl?VTALL:TALL,trunk=vl?VTRUNK:TRUNK,LP=vl?Array.from({length:TN*TN},()=>[]):null;
   for(const t of T){const pine=t.k===5,tx=Math.floor((t.x+HALF)/TILE),tz=Math.floor((t.z+HALF)/TILE);if(tx<0||tz<0||tx>=TN||tz>=TN)continue;if(!t.keep&&(trackD(t.x,t.z)<(t.k===4&&!vl?1.9:2.9)||STANDS.some(s=>here(s)&&Math.hypot(s.x-t.x,s.z-t.z)<4.5)||vl&&inTheWay(t)))continue;
-   const A=W.atlas.trees[KIND[t.k]],h=rv?(pine?21:15.5)*t.s*(.9+t.t*.2):tall[t.k]*t.s*(.94+t.t*.12),fl=(t.a*7%1)>.5,lob=vl&&t.k===4,small=vl?pine&&t.s<.35:t.k===4||t.k===7&&t.s<.6||t.s<.45,sink=rv?(pine?.17:.03)*h:pine?(vl?small?.30:t.s<.7?.17:.05:.13)*h:0;
+   const A=W.atlas.trees[KIND[t.k]],h=rv?(pine?21:15.5)*t.s*(.9+t.t*.2):tall[t.k]*t.s*(.94+t.t*.12),fl=(t.a*7%1)>.5,lob=vl&&t.k===4,small=vl?pine&&t.s<.25:t.k===4||t.k===7&&t.s<.6||t.s<.45,sink=rv?(pine?.17:.03)*h:pine?(vl?small?.30:t.s<.4?.10:t.s<.7?.17:.05:.13)*h:0;
    dark(t.x,t.z,t.k===6?2.4:t.k===4&&!vl?1:3.2,.26);dark(t.x,t.z,1.5*Math.max(.6,t.s),.5);const l=(lob?LP:L)[tz*TN+tx],rc=lob?[A.r[0]*4,A.r[1]*2,A.r[2]*4,A.r[3]*2]:A.r,o={x:t.x,z:t.z,r:t.k===6?.4:small?.1:trunk[t.k]*t.s,small,tile:tz*TN+tx,i:l.length};
    l.push({p:[t.x,this.y(t.x,t.z)-.1-sink,t.z,h*A.asp*(rv?pine?.92:.72:vl&&small?1.3:1)],b:[h,fl?1-A.foot:A.foot,0,0],r:fl?[rc[0]+rc[2],rc[1],-rc[2],rc[3]]:rc,c:[rv?(pine?.74:.52)+.30*(t.t*5%1):(vl&&(pine||lob)?.92:.78)+.34*(t.t*5%1),lit(t.x,t.z,cover(t.x,t.z)),t.k===6||t.k===4&&!vl||small&&vl?0:1,-sink-.1]});this.solid(o);if(++c%300===0)yield}
   if(vl)this.works();else if(!rv)this.props(dark);yield;this.blinds();
@@ -54,14 +54,28 @@ export class Country{
   for(const s of all){if(trackD(s.x,s.z)<1.6+s.s)continue;if(s.s>.42)this.solid({x:s.x,z:s.z,r:s.s*1.05,top:s.y+s.s*.8*s.sq,rock:1});const k=Math.floor(s.u/70)*3+s.k%3;(B.get(k)||B.set(k,[]).get(k)).push(s)}yield;
   const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),K=new THREE.Color();for(const[k,L]of B){const m=new THREE.InstancedMesh(geo[(k%3+3)%3],w.mRock,L.length);L.forEach((s,i)=>{Q.setFromEuler(E.set((s.t-.5)*.5,s.a,(s.t*7%1-.5)*.5));M.compose(new V3(s.x,s.y,s.z),Q,new V3(s.s,s.s*s.sq,s.s));m.setMatrixAt(i,M);const c=.72+.5*(s.t*3%1);m.setColorAt(i,K.setRGB(c,c*(.96+.05*s.t),c*(.90+.12*s.t)))});m.computeBoundingSphere();m.castShadow=m.receiveShadow=true;this.g.add(m)}}
  // the valley's creek, at the height it runs through its bed
- creek(){const P=[],I=[];for(const{L}of V.CREEKLINES)L.forEach(([x,z,h],i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=-(b[1]-a[1])/l*5,v=(b[0]-a[0])/l*5,j=P.length/3;P.push(x-u,h,z-v,x+u,h,z+v);if(i)I.push(j-2,j,j-1,j-1,j,j+1)});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();this.W.mWater.side=THREE.DoubleSide;const m=new THREE.Mesh(g,this.W.mWater);m.renderOrder=1;this.g.add(m)}
+ creek(){const P=[],I=[];for(const{L}of V.CREEKLINES)L.forEach(([x,z,h],i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=-(b[1]-a[1])/l,v=(b[0]-a[0])/l,j=P.length/3,w=s=>{for(let q=1;q<5;q+=.5)if(this.y(x+u*q*s,z+v*q*s)>h+.05)return s*(q+.6);return s*1.5},A=w(-1),B=w(1);P.push(x+u*A,h,z+v*A,x+u*B,h,z+v*B);if(i)I.push(j-2,j,j-1,j-1,j,j+1)});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();this.W.mWater.side=THREE.DoubleSide;const m=new THREE.Mesh(g,this.W.mWater);m.renderOrder=1;this.g.add(m)}
  // past the edge of the map: the ground runs on level, with a wall of pines on it, so there is never an end to the world in view
  beyond(plant){const W=this.W,E=HALF,R=rnd(91),A=W.atlas.trees[KIND[4]],rc=[A.r[0]*4,A.r[1]*2,A.r[2]*4,A.r[3]*2],P=[],Q=[],M=[],I=[],n=88,at=(s,t,o)=>{const e=E+o;return s===0?[t,-e]:s===1?[e,t]:s===2?[-t,e]:[-e,-t]},y=(x,z)=>this.y(x,z);
   for(let s=0;s<4;s++){const F=[];for(let i=0;i<=n;i++)for(const o of[0,24,420]){const t=(i/n*2-1)*(E+o),[x,z]=at(s,t,o),k=P.length/3;P.push(x,y(x,z)-(o?0:.05),z);Q.push(0,1,0);M.push(.9,0,0,0);if(i&&o)I.push(k-4,k-1,k,k-4,k,k-3)}
    for(let o=6;o<70;o+=16)for(let t=-E-40;t<E+40;t+=7+R()*5){const[x,z]=at(s,t,o+R()*12),h=VTALL[4]*(.75+R()*.4);F.push({p:[x,y(x,z)-.4,z,h*A.asp],b:[h,A.foot,0,0],r:rc,c:[.92+R()*.3,1,1,-.4]})}const m=plant(F);if(m){m.frustumCulled=false;m.castShadow=false}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setAttribute('aMix',new THREE.Float32BufferAttribute(M,4));g.setIndex(I);const m=new THREE.Mesh(g,this.mG);m.renderOrder=.5;m.frustumCulled=false;this.g.add(m)}
  // pipe gates where the gravel roads leave, standing open so nobody is shut in
- works(){for(const[x,z,a]of V.GATES){const c=[.50,.34,.03],w=[.16,.13,.1],L=[];for(const s of[-1,1]){L.push([[s*4.6,.75,0],[.2,1.9,.2],w]);for(const y of[1.12,.45])L.push([[s*4.6,y,1.9],[.07,.07,3.6],c]);for(const q of[.1,1.9,3.7])L.push([[s*4.6,.78,q],[.06,.7,.06],c])}L.push([[4.7,.8,1.9],[.03,.5,.75],[.62,.58,.10]]);const m=planks(L,this.W);m.position.set(x,this.y(x,z),z);m.rotation.y=-a;this.g.add(m)}}
+works(){for(const p of V.PENS)this.pen(p);for(const[x,z,a]of V.GATES){const c=[.50,.34,.03],w=[.16,.13,.1],L=[];for(const s of[-1,1]){L.push([[s*4.6,.75,0],[.2,1.9,.2],w]);for(const y of[1.12,.45])L.push([[s*4.6,y,1.9],[.07,.07,3.6],c]);for(const q of[.1,1.9,3.7])L.push([[s*4.6,.78,q],[.06,.7,.06],c])}L.push([[4.7,.8,1.9],[.03,.5,.75],[.62,.58,.10]]);const m=planks(L,this.W);m.position.set(x,this.y(x,z),z);m.rotation.y=-a;this.g.add(m)}}
+ // where the club keeps its dogs: wire runs under a tin roof with a barrel house in each, or the old dog wagon
+ pen([name,x,z,a]){const L=[],R=rnd(x*7+z|0),wood=[.20,.155,.11],pipe=[.40,.42,.43],tin=[.44,.45,.45],rust=[.30,.16,.09],blue=[.10,.21,.38],dark=[.03,.03,.03],y=this.y(x,z),A=Math.sin(-a),B=Math.cos(-a),put=(u,v,r)=>this.solid({x:x+u*B+v*A,z:z-u*A+v*B,r}),add=(m,u,v)=>{m.position.set(x+u*B+v*A,u||v?this.y(x+u*B+v*A,z-u*A+v*B):y,z-u*A+v*B);m.rotation.y=-a;this.g.add(m)};
+  if(/wagon/.test(name)){for(const s of[-1,1])for(const u of[-.7,.45]){L.push([[u,.40,s*1.12],[.56,.56,.2],dark],[[u,.40,s*1.12],[.78,.34,.19],dark],[[u,.40,s*1.12],[.34,.78,.19],dark])}
+   L.push([[0,.72,0],[5,.12,2.1],wood],[[3.2,.6,0],[1.6,.12,.12],rust],[[3.9,.33,0],[.1,.62,.1],rust]);
+   for(let i=0;i<4;i++)for(const s of[-1,1]){const u=-1.8+i*1.2;L.push([[u,1.16,s*.5],[1.12,.8,.96],[.50,.50,.48]],[[u,1.16,s*.985],[.62,.56,.03],[.16,.17,.17]]);for(let k=-2;k<3;k++)L.push([[u+k*.11,1.16,s*1.01],[.02,.5,.02],pipe])}
+   L.push([[0,1.62,0],[5.1,.05,2.3],tin]);for(const u of[-1.6,0,1.6])put(u,0,1.25)}
+  else{const n=5,w=2.5,d=4.2,W2=n*w/2;for(let i=0;i<=n;i++){const u=-W2+i*w;for(const v of[-d/2,0,d/2])L.push([[u,1,v],[.06,2.1,.06],pipe]);for(const h of[.08,1,1.98])L.push([[u,h,0],[.04,.04,d],pipe]);for(let k=1;k<14;k++)L.push([[u,1,-d/2+k*d/14],[.012,1.9,.012],pipe])}
+   for(const v of[-d/2,d/2]){for(const h of[.08,.7,1.35,1.98])L.push([[0,h,v],[n*w,.035,.035],pipe]);for(let k=1;k<n*8;k++)L.push([[-W2+k*w/8,1,v],[.012,1.9,.012],pipe])}
+   for(let i=0;i<n;i++){const u=-W2+(i+.5)*w;L.push([[u,.42,1.1],[.92,.62,.62],blue],[[u,.42,1.1],[.72,.82,.64],blue],[[u,.42,1.1],[.94,.36,.84],blue],[[u,.42,.67],[.34,.38,.02],dark],[[u-.7,.14,-1.4],[.34,.2,.34],pipe])}
+   for(let k=0;k<n*w/.4;k++)L.push([[-W2-.2+k*.4,2.42+(k%2)*.025,.7],[.4,.03,3.2],R()<.12?rust:tin]);for(const u of[-W2,0,W2])for(const v of[-.7,2.1])L.push([[u,1.2,v],[.1,2.4,.1],wood]);for(let u=-W2+.6;u<W2;u+=1.2)for(const v of[-1.6,-.6,.4,1.4])put(u,v,.6)}
+  add(planks(L,this.W),0,0);
+  // the sign out front
+  const cv=document.createElement('canvas');cv.width=512;cv.height=160;const q=cv.getContext('2d');q.fillStyle='#d9cda8';q.fillRect(0,0,512,160);q.fillStyle='#2b3a24';q.font='700 58px "Zilla Slab",serif';q.textAlign='center';q.fillText(name,256,72);q.font='600 34px "Barlow Condensed",sans-serif';q.fillText('Peaceful Valley Hunting Club',256,126);
+  const T=new THREE.CanvasTexture(cv);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=4;const s=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.69),this.W.atm(new THREE.MeshStandardMaterial({map:T,roughness:.9}),{key:'sign'})),m=new THREE.Group();s.position.set(0,1.5,-.02);s.rotation.y=Math.PI;m.add(planks([[[0,1.5,.05],[2.3,.78,.05],wood],[[-1,.9,.09],[.1,1.9,.1],wood],[[1,.9,.09],[.1,1.9,.1],wood]],this.W),s);(this.signs??=[]).push(T);add(m,7.6,-4.6);put(7.6,-4.6,.5)}
  // hay bales, fence and power line come from the stand view, set down here once
  props(dark){const W=this.W,g=W.group,h=this.g.children.length;W.group=this.g;W.props(0,-100,null,GATE[1]);W.powerline(60,34);W.group=g;for(const m of this.g.children.slice(h)){m.userData.own=0;if(m.geometry.type==='CylinderGeometry'&&!m.isInstancedMesh){const p=m.position,bale=m.material===W.hay,pole=p.y>height(p.x,p.z)+5;if(bale){m.position.y=this.y(p.x,p.z)+.72;this.solid({x:p.x,z:p.z,r:.95,top:p.y+.8});dark(p.x,p.z,1.7,.6)}else if(pole&&m.geometry.parameters.height>10)this.solid({x:p.x,z:p.z,r:.24})}}}
  // the stands themselves, so you can walk up to one and climb it
@@ -116,15 +130,16 @@ export class Country{
  sod(x,z,all){this.ring(this.sods,12,36,x,z,1,all?999:2)}
  bald(...L){for(const map of L)for(const[k,m]of map){m?.removeFromParent();m?.geometry.dispose();map.delete(k)}}
  show(v){this.g.visible=v;this.W.group.visible=!v;if(!v)this.bald(this.sods,this.brush)}
- dispose(){this.show(false);if(this.valley)land.y=null;this.g.removeFromParent();this.g.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()});this.uS?.value?.dispose();this.uR?.value?.dispose()}
+ dispose(){this.show(false);if(this.valley)land.y=null;this.g.removeFromParent();this.g.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()});this.uS?.value?.dispose();this.uR?.value?.dispose();this.signs?.forEach(t=>t.dispose())}
  // the lie of the land from above, for the map in the corner
  get map(){if(this.pic)return this.pic;const n=(N-1)/2,c=this.pic=document.createElement('canvas'),H=this.H,M=this.M;c.width=c.height=n;const x=c.getContext('2d'),im=x.createImageData(n,n),was=land.k;land.k=this.k;const mix=(a,b,t)=>a.map((v,e)=>v+(b[e]-v)*t);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=i*4-HALF,Z=j*4-HALF,k=j*2*N+i*2,q=cover(X,Z),sh=(H[k]-H[k+N+1])*14;let r=mix([170,154,108],[58,76,56],q.timber);if(this.valley){r=mix(r,[190,160,100],q.cut);r=mix(r,[146,152,84],q.young);r=mix(r,[44,84,54],q.pines*.6)}r=mix(r,[205,186,146],(this.valley?q.road:track(X,Z))*.95);if(this.river?H[k]<-.02:(this.valley?q.creek>.4:creekD(X,Z)<4.5))r=[104,148,170];im.data.set([...r.map(v=>v+Math.max(-30,Math.min(30,sh))),255],(j*n+i)*4)}x.putImageData(im,0,0);land.k=was;return c}
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=i*4-HALF,Z=j*4-HALF,k=j*2*N+i*2,q=cover(X,Z),sh=(H[k]-H[k+N+1])*14;let r=mix([170,154,108],[58,76,56],q.timber);if(this.valley){r=mix(r,[190,160,100],q.cut);r=mix(r,[146,152,84],q.young);r=mix(r,[44,84,54],q.pines*.6)}if(this.valley&&V.posted(X,Z))r=mix(r,[196,110,48],.45);r=mix(r,[205,186,146],(this.valley?q.road:track(X,Z))*.95);if(this.river?H[k]<-.02:(this.valley?q.creek>.4:creekD(X,Z)<4.5))r=[104,148,170];im.data.set([...r.map(v=>v+Math.max(-30,Math.min(30,sh))),255],(j*n+i)*4)}x.putImageData(im,0,0);land.k=was;return c}
 }
 // where every tree in the valley grows: planted pines in rows, a cutover coming back, hardwoods and cane in the bottom, mixed timber on the hills
 function timber(){const R=rnd(77),T=[],put=(x,z,k,s)=>T.push({x,z,k,s,a:R()*6.283,t:R()}),[X0,X1,Z0,Z1]=V.PINEBOX;
- for(let x=X0;x<X1;x+=V.PINEROW[0])for(let z=Z0;z<Z1;z+=V.PINEROW[1]){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(V.inPines(px,pz)>-1||R()<.10||cover(px,pz).timber<.55)continue;put(px,pz,5,.50+R()*.12)}
- for(let i=-128;i<128;i++)for(let j=-128;j<128;j++){const x=(i+R()*.9)*6.9,z=(j+R()*.9)*6.9,r=R(),c=cover(x,z);if(V.inPines(x,z)<2)continue;
+ for(let x=X0;x<X1;x+=V.PINEROW[0])for(let z=Z0;z<Z1;z+=V.PINEROW[1]){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(V.inPines(px,pz)>-1||R()<.10||cover(px,pz).timber<.55)continue;put(px,pz,5,(.50+R()*.12)*V.pineSize(px,pz))}
+ const NI=Math.ceil(HALF/6.9);
+ for(let i=-NI;i<NI;i++)for(let j=-NI;j<NI;j++){const x=(i+R()*.9)*6.9,z=(j+R()*.9)*6.9,r=R(),c=cover(x,z);if(V.inPines(x,z)<2)continue;
   if(c.young>.6){if(r<.42)put(x,z,5,.05+R()*.05);continue} // knee-high pines
   if(c.cut>.6){if(r<.012)put(x,z,R()<.6?4:R()<.5?0:3,.7+R()*.3);else if(r<.12)put(x,z,5,.06+R()*R()*.13);continue}
   if(c.timber<.35)continue;const e=1-Math.abs(c.timber*2-1);

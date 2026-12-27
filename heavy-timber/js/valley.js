@@ -1,9 +1,16 @@
-// Peaceful Valley: the ridges west of Cardsville in southwest Itawamba County, Mississippi, at real size.
-// x runs east, z runs south, metres, from 34.1655 N, 88.4500 W. Hills, roads, logging trails, creeks, pines and cutover
-// all lie where they do in the public maps and aerial photos. Stands and casts are our own picks on that ground.
-import {noise,fbm,ss,lerp,clamp} from './util.js?v=10';
-import {S,K,GROUND,ROADS,DECKS,CREEKS,LAND as PLOTS} from './valleydata.js?v=10';
-export const LINE=800,HALF=880;
+// Peaceful Valley: the club's own ground in southwest Itawamba County, Mississippi, at real size, from the club's own map.
+// It is too big for one hunt, so it is split into ten drives of 2 km. x runs east, z runs south, metres from the middle of the drive.
+// Hills are public elevation, woods are winter 2026 satellite pictures, and each hunting road follows the track you can see from the air.
+import {noise,fbm,ss,lerp,clamp} from './util.js?v=11';
+import {SPOTS,laneW} from './club.js?v=11';
+export const DRIVEKEY='heavy-timber-drive';
+// id, name, where its middle is on the club (metres), and what is there
+export const DRIVES=[["hershey","Hershey Road",-1790,-1480,"The northwest corner. Rankin, Hershey and Treestand roads run back to the branch."],["mule","Mule Road",110,-1640,"North end, up against Green Creek. Craper, Nest, Saltlick and Lake roads all fork off Mule Road."],["slide","Deer Hill",-1360,270,"Slip-N-Slide, 4-Wheeler, Christian, Frank and Jef roads, either side of Deer Hill Road."],["pen","North dog pen",160,440,"The middle of the club. The food plots, Ramage Road, Mt Dew Road and the dog wagon."],["brick","Brick House",2180,-140,"Green Road and Bourland Creek, out to the east line. Heavy Stand, Spare Tire and Brick House roads."],["ji","Middle dog pen",1370,960,"North and South J.I., Barrel Road and the pines around the middle pen."],["rock","White Rock",-930,2420,"White Rock, Sandhill, Spider and Bumpity-Bump, west of Bean Cemetery Road."],["ridge","Carpenter Ridge",1000,2670,"TV Road, the food plots, 8-Ball and Buzzard, over English Branch."],["burdine","Burdine Express",1080,4260,"99, Overall, Shingle, Bobcat and the long Burdine Express down to the gas line."],["south","South dog pen",-240,5350,"Ticket Road and Carpenter Road, with Big Hill and the south pen across Bean Cemetery Road."]];
+let pick=null;try{pick=localStorage.getItem(DRIVEKEY)}catch{}{const q=new URLSearchParams(location.search).get('drive');if(q)pick=q}
+export const DRIVE=DRIVES.some(d=>d[0]===pick)?pick:'pen';
+const V=new URL(import.meta.url).search,D=await(await fetch(new URL(`../assets/pv-${DRIVE}.json${V}`,import.meta.url))).json();
+const{S,K,G:GROUND,C:CLASS,ways:ROADS,decks:DECKS,creeks:CREEKS}=D;
+export const LINE=1000,HALF=1080;
 const G=(()=>{const u=Uint8Array.from(atob(GROUND),c=>c.charCodeAt(0));return Float32Array.from(new Int16Array(u.buffer),v=>v/100)})();
 // the same hills with the bumps taken out, which is how a road grader leaves them
 const GR=(()=>{let a=G;for(let r=0;r<2;r++){const b=new Float32Array(K*K);for(let j=0;j<K;j++)for(let i=0;i<K;i++){let s=0,n=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const x=i+u,y=j+v;if(x<0||y<0||x>=K||y>=K)continue;s+=a[y*K+x];n++}b[j*K+i]=s/n}a=b}return a})();
@@ -24,68 +31,59 @@ const RD=new Lines(20),CK=new Lines(40);for(const w of WAYS)RD.add(w.P,w.kind);
 export const CREEKLINES=CREEKS.map(([name,P])=>({name,L:P.map(([x,z,b])=>[x,z,b-1.15+.38])}));
 for(const[,P]of CREEKS)CK.add(P,0,P.map(p=>p[2]));
 const o0={},o1={},oc={};
-export const creekD=(x,z)=>CK.near(x,z,oc).d;
+
 // metres to the middle of the nearest road or trail a truck can use, 99 when there is none within 20 m
 export const roadD=(x,z)=>RD.near(x,z,o0).d;
+// metres to the nearest creek. Where a road goes over, the creek is in a pipe and there is nothing to ford
+export const creekD=(x,z)=>{const d=CK.near(x,z,oc).d;return d<12&&RD.near(x,z,o0).d<4?99:d};
 const deckAt=(x,z,p=0)=>{let k=99;for(const[a,b,r]of DECKS)k=Math.min(k,Math.hypot(x-a,z-b)-r-p);return k};
-// how far inside (below 0) or outside a kind of ground, from the traced outlines, on an 8 m grid
-const M=8,NM=HALF*2/M+1,plot=t=>{const F=new Float32Array(NM*NM).fill(40);for(const[k,q]of PLOTS){if(k!==t)continue;const n=q.length/2,X=i=>q[i%n*2],Z=i=>q[i%n*2+1];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,X(i));x1=Math.max(x1,X(i));z0=Math.min(z0,Z(i));z1=Math.max(z1,Z(i))}
-  const c=(v,f)=>clamp(Math[f]((v+HALF)/M),0,NM-1);for(let j=c(z0-40,'floor');j<=c(z1+40,'ceil');j++)for(let i=c(x0-40,'floor');i<=c(x1+40,'ceil');i++){const x=i*M-HALF,z=j*M-HALF;let d=1e9,s=1;for(let a=0;a<n;a++){const ax=X(a),az=Z(a),u=X(a+1)-ax,v=Z(a+1)-az,t=clamp(((x-ax)*u+(z-az)*v)/(u*u+v*v||1));d=Math.min(d,(x-ax-u*t)**2+(z-az-v*t)**2);if((az>z)!==(az+v>z)&&x<ax+(z-az)*u/v)s=-s}F[j*NM+i]=Math.min(F[j*NM+i],Math.sqrt(d)*s)}}
- return(x,z)=>{const u=clamp((x+HALF)/M,0,NM-1.001),v=clamp((z+HALF)/M,0,NM-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*NM+i;return(F[k]*(1-a)+F[k+1]*a)*(1-b)+(F[k+NM]*(1-a)+F[k+NM+1]*a)*b}};
-const pl=plot('pines'),cu=plot('cut'),yo=plot('young'),dr=plot('drain'),edge=(x,z)=>(noise(x*.045,z*.045)-.5)*7;
-export const inPines=(x,z)=>Math.max(pl(x,z),2-dr(x,z)),inCut=(x,z)=>Math.max(Math.min(cu(x,z),yo(x,z)),2-dr(x,z)-edge(x,z));
+// how far inside (below 0) or outside a kind of ground, from the 10 m cover picture
+const M=10,NM=HALF*2/M,CL=Uint8Array.from(atob(CLASS),c=>c.charCodeAt(0)),BIG=1e6;
+function edt(f){const n=NM,d=new Float32Array(n),v=new Int32Array(n),z=new Float32Array(n+1),g=new Float32Array(n),line=(at,st)=>{for(let q=0;q<n;q++)g[q]=f[at+q*st];let k=0;v[0]=0;z[0]=-BIG;z[1]=BIG;for(let q=1;q<n;q++){let s;do{const r=v[k];s=(g[q]+q*q-g[r]-r*r)/(2*q-2*r)}while(s<=z[k]&&--k>-1);k++;v[k]=q;z[k]=s;z[k+1]=BIG}k=0;for(let q=0;q<n;q++){while(z[k+1]<q)k++;f[at+q*st]=(q-v[k])**2+g[v[k]]}};for(let x=0;x<n;x++)line(x,n);for(let y=0;y<n;y++)line(y*n,1);return f}
+const plot=(...ks)=>{const a=new Float32Array(NM*NM),b=new Float32Array(NM*NM);let any=0;for(let i=0;i<a.length;i++){const y=ks.includes(CL[i]);any|=y;a[i]=y?0:BIG;b[i]=y?BIG:0}if(!any)return()=>40;edt(a);edt(b);const F=new Float32Array(NM*NM),Q=new Float32Array(NM*NM);for(let i=0;i<F.length;i++)Q[i]=clamp((Math.sqrt(a[i])-Math.sqrt(b[i]))*M,-60,60);
+ // round the steps off the squares
+ for(let j=0;j<NM;j++)for(let i=0;i<NM;i++){let s=0,w=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const x=i+u,y=j+v;if(x<0||y<0||x>=NM||y>=NM)continue;const k=u&&v?1:u||v?2:4;s+=Q[y*NM+x]*k;w+=k}F[j*NM+i]=s/w}
+ return(x,z)=>{const u=clamp((x+HALF)/M-.5,0,NM-1.001),v=clamp((z+HALF)/M-.5,0,NM-1.001),i=u|0,j=v|0,a=u-i,b=v-j,k=j*NM+i;return(F[k]*(1-a)+F[k+1]*a)*(1-b)+(F[k+NM]*(1-a)+F[k+NM+1]*a)*b}};
+const pl=plot(2,3),sm=plot(3),cu=plot(4,7),yo=plot(7),dr=plot(8),gl=plot(9),edge=(x,z)=>(noise(x*.045,z*.045)-.5)*7;
+export const inPines=(x,z)=>Math.max(pl(x,z),2-dr(x,z)),inCut=(x,z)=>cu(x,z);
+// young plantation pines are half the size of the old ones
+export const pineSize=(x,z)=>sm(x,z)<0?.62:1;
+// shooting lanes the club keeps mowed in front of the stands in thick timber: metres outside the edge of the nearest one
+const LANES=SPOTS[DRIVE].filter(s=>s.lane).map(s=>({...s,u:Math.sin(s.yaw/57.29578),v:-Math.cos(s.yaw/57.29578)}));
+const mown=(x,z)=>{let d=40;for(const s of LANES){const a=x-s.x,b=z-s.z,r=a*s.u+b*s.v;if(r>2&&r<s.lane+30)d=Math.min(d,Math.max(Math.abs(a*s.v-b*s.u)-laneW(r),r-s.lane))}return d};
 export function cover(x,z){
  const r=RD.near(x,z,o0,0).d,s=RD.near(x,z,o1,1).d,dk=deckAt(x,z),c=CK.near(x,z,oc),A=Math.abs,
   // ragged edges only cost anything where there is an edge
   w=r<16||s<9||dk<9||c.d<22||A(yo(x,z))<8||A(cu(x,z))<16||A(dr(x,z))<16?(fbm(x*.035,z*.035)-.5)*16:0,wet=c.d<40?ss(8,60,(c.s.i+c.t)*8):0,cd=c.d;
-  const young=1-ss(-3,3,yo(x,z)),cut=1-ss(-3,3,inCut(x,z)+w*.2),shoulder=1-ss(9.5,12.5,r+w*.10),spur=Math.max(1-ss(4.2,6.4,s+w*.06),1-ss(2,6,dk+w*.1)),creek=(1-ss(1.7,4.6,cd))*wet;
+  const young=1-ss(-3,3,yo(x,z)),cut=1-ss(-3,3,inCut(x,z)+w*.2),shoulder=1-ss(9.5,12.5,r+w*.10),spur=Math.max(1-ss(4.2,6.4,s+w*.06),1-ss(2,6,dk+w*.1)),creek=(1-ss(1.7,4.6,cd))*wet*ss(3.5,6,Math.min(r,s)),gas=Math.max(1-ss(-2,4,gl(x,z)),1-ss(-1.5,1.5,mown(x,z)+edge(x,z)*.35));
  const lane=Math.max(shoulder,spur),rut=(d,h=.42,g=.85)=>1-ss(h*.6,h*1.3,Math.abs(d-g)),
   road=Math.max((1-ss(2.6,3.9,r+w*.05))*(.62+.38*rut(r,.5,1.1)),rut(s,.4)*.62,(1-ss(-4,0,dk+w*.12))*.72);
- const open=Math.max(lane,cut),pines=(1-ss(-3,3,inPines(x,z)))*(1-lane),swamp=Math.max(1-ss(-3,5,dr(x,z)+w*.2),(1-ss(9,16,cd+w*.3))*wet)*(1-open);
- return{spur,field:0,cut:cut*(1-lane),young,lane,road,creek,pond:0,pines,swamp,meadow:0,timber:Math.max(0,1-Math.max(open,ss(.4,.9,creek)))}}
+ const open=Math.max(lane,cut,gas),pines=(1-ss(-3,3,inPines(x,z)))*(1-lane),swamp=Math.max(1-ss(-3,5,dr(x,z)+w*.2),(1-ss(9,16,cd+w*.3))*wet)*(1-open);
+ return{spur,field:gas*(1-lane),cut:cut*(1-lane)*(1-gas),young,lane,road,creek,pond:0,pines,swamp,meadow:0,timber:Math.max(0,1-Math.max(open,ss(.4,.9,creek)))}}
 export function height(x,z,k){
  let h=ground(x,z)+(fbm(x*.028,z*.028)-.5)*.9;k=k||cover(x,z);const c=CK.near(x,z,oc);
- if(c.d<40){const t=ss(0,60,(c.s.i+c.t)*8);h=lerp(h,c.at+(h-c.at)*.4,.75*t*(1-ss(4,24,c.d)));h-=1.15*t*(1-ss(1,4.8,c.d))}
+ if(c.d<40){const t=ss(0,60,(c.s.i+c.t)*8)*ss(4,9,Math.min(RD.near(x,z,o1,1).d,RD.near(x,z,o0,0).d));h=lerp(h,c.at+(h-c.at)*.4,.75*t*(1-ss(4,24,c.d)));h-=1.15*t*(1-ss(1,4.8,c.d))}
+ // the pens stand on leveled ground
+ for(const p of D.pens){const d=Math.hypot(x-p[1],z-p[2]);if(d<17)h=lerp(h,ground(p[1],p[2]),1-ss(8,17,d))}
  const s=RD.near(x,z,o1,1);let q=s.d<9?quad(GR,s.x,s.z):0,a=1-ss(2.6,8.5,s.d);if(a>0)h=lerp(h,q,a);
  const r=RD.near(x,z,o0,0);if(r.d<14){q=quad(GR,r.x,r.z);h=lerp(h,q,1-ss(4,13.5,r.d))}
  h+=(noise(x*.4,z*.4)-.5)*.14-(k.road>.4?.07*k.road:0)+(k.cut>.5?(noise(x*.22+9,z*.22)-.5)*.5*k.cut*(1-k.young*.6):0);
  return h}
 // where every road runs, for the ground shader: the way to the middle of it, what kind it is, and how bare the ground is
-export function roadMap(N=1024){const D=new Uint8Array(N*N*4),P=2*HALF/N;for(let i=0;i<N*N;i++){D[i*4]=D[i*4+1]=255;D[i*4+2]=0}
+export function roadMap(N=1280){const D=new Uint8Array(N*N*4),P=2*HALF/N;for(let i=0;i<N*N;i++){D[i*4]=D[i*4+1]=255;D[i*4+2]=0}
  const F=new Float32Array(N*N).fill(8);for(const w of WAYS)for(let n=0;n<w.P.length-1;n++){const[a,b]=[w.P[n],w.P[n+1]],u=b[0]-a[0],v=b[1]-a[1],q=u*u+v*v||1,I=t=>clamp(Math.round((t+HALF)/P-.5),0,N-1);
   for(let j=I(Math.min(a[1],b[1])-8);j<=I(Math.max(a[1],b[1])+8);j++)for(let i=I(Math.min(a[0],b[0])-8);i<=I(Math.max(a[0],b[0])+8);i++){const x=(i+.5)*P-HALF,z=(j+.5)*P-HALF,t=clamp(((x-a[0])*u+(z-a[1])*v)/q),dx=x-a[0]-u*t,dz=z-a[1]-v*t,d=Math.hypot(dx,dz)+(w.kind?1.2:0),k=j*N+i;if(d<F[k]){F[k]=d;D[k*4]=127.5+dx/8*127;D[k*4+1]=127.5+dz/8*127;D[k*4+2]=w.kind?0:255}}}
  for(const[a,b,r]of DECKS)for(let j=((b-r-3+HALF)/P|0);j<=(b+r+3+HALF)/P;j++)for(let i=((a-r-3+HALF)/P|0);i<=(a+r+3+HALF)/P;i++)if(i>=0&&j>=0&&i<N&&j<N)D[(j*N+i)*4+3]=Math.max(D[(j*N+i)*4+3],255*(1-ss(r-4,r,Math.hypot((i+.5)*P-HALF-a,(j+.5)*P-HALF-b))));return{D,N}}
 // walk along a road from the point nearest p. dir picks which way
 const way=n=>WAYS.find(w=>w.name===n);
-export function along(n,p,dir,dist){const P=way(n).P;let b=0,bd=1e9;P.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=i}});let i=b,L=0;while(i+dir>=0&&i+dir<P.length&&L<dist){L+=Math.hypot(P[i+dir][0]-P[i][0],P[i+dir][1]-P[i][1]);i+=dir}const e=P[Math.min(P.length-1,i+1)],f=P[Math.max(0,i-1)],l=Math.hypot(e[0]-f[0],e[1]-f[1])||1;return{x:P[i][0],z:P[i][1],fx:(e[0]-f[0])/l*dir,fz:(e[1]-f[1])/l*dir}}
-// a stand beside a road, watching a crossing down it
-const post=(id,name,road,p,dir,to,desc,{far=42,half=27,side=4.6,next=150,lab}={})=>{const a=along(road,p,dir,0),b=along(road,p,dir,far),c=next&&along(road,p,dir,next),x=a.x-a.fz*side,z=a.z+a.fx*side;return{id,name,lab,x,z,yaw:Math.atan2(b.x-x,-(b.z-z))*57.3,cross:[[b.x-b.fz*half,b.z+b.fx*half],[b.x+b.fz*half,b.z-b.fx*half]],next:c&&Math.abs(((Math.atan2(c.x-x,-(c.z-z))-Math.atan2(b.x-x,-(b.z-z)))*57.3+540)%360-180)>6?[c.x-c.fz*4,c.z+c.fx*4]:null,to,desc}};
-export const STANDS=[
- post('hill','Deer Hill Road','Deer Hill Road',[-600,-352],1,'Deer Hill Road','Gravel road with planted pines on both sides. They cross it fast and low.'),
- post('green','Green Road','Green Road',[-150,-272],1,'Green Road','One lane through big timber above the Powell Road turnoff. Tight and quick.'),
- post('bend','Green Road bend','Green Road',[258,-640],1,'the Green Road bend','Where the big woods meet the pine rows. Everything headed north comes by here.',{side:-4.6}),
- post('bourland','Bourland deck','Bourland trail',[236,-272],-1,'the Bourland deck','End of the old logging trail, big woods on one side and cutover on the other, creek down below.',{side:-3.4}),
- {id:'deck',name:'Big log deck',x:676,z:-79,yaw:0,cross:[[652,-140],[722,-146]],next:null,to:'the log deck',desc:'High over the east cutover. You can see a deer a long way off, bounding the brush.',brush:1},
- post('forks','Powell forks','Powell Road',[103,318],-1,'the Powell forks','Where Enon Church Road splits off Powell Road. Big woods west, cutover east.',{side:-4.6}),
- post('powell','Powell bend','Powell Road',[24,500],1,'the Powell bend','Big woods on one side and knee-high pines on the other. A long look when they come out.',{lab:-1}),
- post('enon','Enon deck','Enon Church Road',[474,482],1,'the Enon deck','Wide loading deck on Enon Church Road. Young pines below you, cutover above.',{side:5.5}),
- post('ridge','Ridge trail','ridge trail',[-478,262],-1,'the ridge trail','Two-track down the spine of the ridge, big woods east and the west cutover falling away.',{side:3.4}),
- {id:'pad',name:'Old pad',x:-690,z:486,yaw:60,cross:[[-655,428],[-588,474]],next:null,to:'the old pad',desc:'Gravel pad out in the west cutover. Wide open on every side.',brush:1}];
-export const COVERS=[
- {id:'bay',name:'Bourland Creek',x:468,z:-352,r:88,cast:[438,-190],desc:'Thick hardwood bottom between the pine rows and the cutover. Old bucks lay up here.',buck:1.5},
- {id:'pines',name:'Deer Hill pines',x:-640,z:-560,r:100,cast:[-748,-462],desc:'Planted pines off Deer Hill Road, so thick you hunt them by ear. Does and young bucks.',buck:.8},
- {id:'cut',name:'East cutover',x:592,z:318,r:105,cast:[466,420],desc:'Fresh cutover off Enon Church Road, all briars and broom straw. Good mix.',buck:1.05},
- {id:'south',name:'Big woods',x:-268,z:330,r:105,cast:[-170,214],desc:'The big timber between the ridge trail and Powell Road. Acorns and quiet.',buck:1.0}];
-const X=(id,n,p)=>{const a=along(n,p,1,0);return{id,a:[a.x-a.fz*26,a.z+a.fx*26],b:[a.x+a.fz*26,a.z-a.fx*26]}};
-export const WILD=[X('w1','Enon Church Road',[250,255]),X('w2','Powell Road',[215,760]),X('w3','Deer Hill Road',[-790,-600]),X('w4','Green Road',[480,-820]),X('w5','Green Road',[730,-785]),X('w6','ridge trail',[-540,620]),X('w7','log road',[392,160]),X('w8','log road',[800,-160]),X('w9','Bourland trail',[90,-140]),X('w10','big woods trail',[-60,110]),X('w11','Deer Hill Road',[-540,-100]),X('w12','Powell Road',[-80,-60]),X('w13','Green Road',[-330,-210]),X('w14','Enon Church Road',[640,660]),X('w15','Green Road',[120,-560]),X('w16','creek trail',[380,-80])];
+export const along=(n,p,dir,dist)=>alongP(way(n).P,p,dir,dist);
+function alongP(P,p,dir,dist){let b=0,bd=1e9;P.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;b=i}});let i=b,L=0;while(i+dir>=0&&i+dir<P.length&&L<dist){L+=Math.hypot(P[i+dir][0]-P[i][0],P[i+dir][1]-P[i][1]);i+=dir}const e=P[Math.min(P.length-1,i+1)],f=P[Math.max(0,i-1)],l=Math.hypot(e[0]-f[0],e[1]-f[1])||1;return{x:P[i][0],z:P[i][1],fx:(e[0]-f[0])/l*dir,fz:(e[1]-f[1])/l*dir}}
+export const STANDS=D.stands,COVERS=D.covers,WILD=D.wild,DRAWS=D.draw,RADIOS=D.radios,LABELS=D.labels,TITLE=D.title,PENS=D.pens,CLUB=D.club,HOLES=D.holes;
+// is this somebody else's land? Public roads are open to everybody
+const within=(P,x,z)=>{let s=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[c,d]=P[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)s=!s}return s};
+export const posted=(x,z)=>!(CLUB.some(p=>within(p,x,z))&&!HOLES.some(p=>within(p,x,z)))&&RD.near(x,z,o0,0).d>9&&RD.near(x,z,o1,1).d>6;
 export const PINEBOX=[-HALF,HALF,-HALF,HALF],PINEROW=[5.4,4.3],hardwood=(x,z)=>.12*(1-ss(0,40,dr(x,z)))+.02;
 // the truck waits on the road by the cast, pointed toward your stand
-export function park(cv,st){let w=null,b=1e9;for(const q of WAYS){const a=along(q.name,cv.cast,1,0),d=Math.hypot(a.x-cv.cast[0],a.z-cv.cast[1]);if(d<b){b=d;w=a}}const s=w.fx*(st.x-w.x)+w.fz*(st.z-w.z)<0?-1:1;return{x:w.x,z:w.z,h:Math.atan2(w.fx*s,-w.fz*s)}}
-// where the gravel roads leave the block
-export const GATES=WAYS.filter(w=>!w.kind).flatMap(w=>{const E=LINE-4,o=[];for(let i=1;i<w.P.length;i++){const a=w.P[i-1],b=w.P[i],m=p=>Math.max(Math.abs(p[0]),Math.abs(p[1]))-E;if(m(a)*m(b)<0){const t=m(a)/(m(a)-m(b));o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,Math.atan2(b[0]-a[0],-(b[1]-a[1])),Math.abs(a[0])>Math.abs(a[1])?Math.sign(a[0])*Math.sign(b[0]-a[0]):Math.sign(a[1])*Math.sign(b[1]-a[1])])}}return o});
-export const RADIOS={hill:['royce','They’re fixin’ to cross Deer Hill Road!'],green:['wade','They’re comin’ to Green Road!'],bend:['earline','They’re headed for the Green Road bend!'],bourland:['junior','They’re comin’ up to the Bourland deck!'],forks:['royce','They’re bendin’ to the Powell forks!'],powell:['wade','They’re comin’ out at the Powell bend!'],enon:['earline','They’re headed for the Enon deck!'],ridge:['royce','They’re comin’ up on the ridge trail!'],pad:['junior','They’re out in the west cutover, by the old pad!']};
-export const LABELS=[['Deer Hill Rd',-560,-78,-.72],['Green Rd',630,-752,-.08],['Powell Rd',178,712,.86],['Enon Church Rd',590,630,.8]];
-export const BRIDGEAT=null,POLES=null,GAS=null,BREAK=null,RAIL=null,SPURS=[],GLROAD='',GLLANES='';
-export const NOFORD='That branch will swallow a truck. Go around by the road.';
-// where the title picture and the hunt's end are taken
-export const TITLE=[606,-28,-.5];
+export function park(cv,st){let w=null,b=1e9;for(const q of WAYS){const a=alongP(q.P,cv.cast,1,0),d=Math.hypot(a.x-cv.cast[0],a.z-cv.cast[1]);if(d<b){b=d;w=a}}const s=w.fx*(st.x-w.x)+w.fz*(st.z-w.z)<0?-1:1;return{x:w.x,z:w.z,h:Math.atan2(w.fx*s,-w.fz*s)}}
+export const GATES=[],BRIDGEAT=null,POLES=null,GAS=null,BREAK=null,RAIL=null,SPURS=[],GLROAD='',GLLANES='';
+export const NOFORD='That branch will swallow a truck. Go around by the road.',ATLINE='That’s as far as this drive goes.';

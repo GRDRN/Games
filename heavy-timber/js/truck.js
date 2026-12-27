@@ -1,9 +1,9 @@
 // The truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {cover} from './world.js?v=10';
-import {land,riverHeight,gravel} from './river.js?v=10';
-import {trackD,line,GATE,fenceZ} from './roads.js?v=10';
-import {truckParts} from './pickup.js?v=10';
+import {cover} from './world.js?v=11';
+import {land,riverHeight,gravel} from './river.js?v=11';
+import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=11';
+import {truckParts} from './pickup.js?v=11';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
@@ -27,6 +27,7 @@ export class Truck{
   // the hayfield fence stops you everywhere but the gate
   if(!land.k)for(const o of[2.6,-2.6]){const px=this.x+gx*o,pz=this.z+gz*o,qx=ox+Math.sin(oh)*o,qz=oz-Math.cos(oh)*o,f=fenceZ(px);if((pz>f)!==(qz>f)&&Math.abs(px)<109&&Math.abs(px-GATE[0])>GATE[1]-1.1){this.x=ox;this.z=oz;this.h=oh;if(Math.abs(this.v)>1)this.ev.push(['fence',Math.abs(this.v)]);this.v*=-.12;break}}
   const M=line()-7;if(Math.abs(this.x)>M||Math.abs(this.z)>M){this.x=clamp(this.x,-M,M);this.z=clamp(this.z,-M,M);if(Math.abs(this.v)>1)this.ev.push(['line',1]);this.v*=1-Math.min(1,dt*8)}
+  if(posted(this.x,this.z)&&!posted(ox,oz)){this.x=ox-gx*Math.sign(this.v)*.05;this.z=oz-gz*Math.sign(this.v)*.05;if(Math.abs(this.v)>.6)this.ev.push(['posted',1]);this.v*=-.08}
   this.shake=Math.max(0,this.shake-dt*2.5);this.pose(dt)}
  pose(dt){const[gx,gz]=this.fwd(),C=this.C,at=(o,s)=>C.y(this.x+gx*o-gz*s,this.z+gz*o+gx*s),a=at(AX[0],-.82),b=at(AX[0],.82),c=at(AX[1],-.82),d=at(AX[1],.82),y=(a+b+c+d)/4,p=Math.atan2((a+b-c-d)/2,WB),r=Math.atan2((b+d-a-c)/2,1.64),k=Math.min(1,dt*15),y0=this.y;
   this.y+=(y-this.y)*k;this.pitch+=(p-this.pitch)*k;this.roll+=(r-this.roll)*k;

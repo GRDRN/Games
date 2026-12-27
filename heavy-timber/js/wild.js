@@ -1,8 +1,8 @@
 // Everything else that lives in Peaceful Valley: sounders of hogs, flocks of turkeys, and rabbits along the edges.
 // They come out of cover, feed, move on and go back. Get too close or too loud and they leave in a hurry.
 import * as THREE from '../lib/three.min.js?v=2';
-import {loadCritter,Critter} from './critter.js?v=10';
-import {cover,height,creekD} from './world.js?v=10';
+import {loadCritter,Critter} from './critter.js?v=11';
+import {cover,height,creekD} from './world.js?v=11';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),{random}=Math,sp=(a,b)=>a+random()*(b-a);
 // groups: how many on a phone and on a computer. n: how many in one. d: how far off they feed. far: drawn this far. shy: metres. body: half length, radius and height of what a bullet can hit
 const KIND={

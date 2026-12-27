@@ -30,6 +30,10 @@ nav{display:flex;gap:4px;width:100%;overflow-x:auto}nav button{background:none;b
 .bars{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;font-size:14px;color:var(--dim);margin:8px 0}.bars i{height:6px;background:var(--line)}.bars i b{display:block;height:100%;background:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:4px 6px;border-top:1px solid var(--line);font-weight:500;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}th{color:var(--dim);border:0}
 .tro{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;max-width:1240px;margin:auto}.tro figure{margin:0}.tro img{width:100%;display:block;border-radius:5px;aspect-ratio:16/10;object-fit:cover}.tro figcaption{padding-top:6px;font-size:14px;color:var(--dim)}.tro b{font:700 26px "Zilla Slab";color:var(--ink);display:block}
+/* which part of the club */
+#part{display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;width:100%;max-width:1240px;margin:0 0 12px;text-align:left}#part b{font-weight:700;font-size:19px}#part span{color:var(--dim)}#part span:last-child{margin-left:auto;color:var(--blaze)}
+.club{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}.clubmap{position:relative;max-width:420px}.clubmap img{display:block;width:100%;height:auto;border-radius:6px}.clubmap button{position:absolute;transform:translate(-50%,-50%);width:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(17,24,22,.82);border:2px solid #fff;font-size:20px}.clubmap button.sel{background:var(--blaze);color:#1a0d04}
+#card:has(.club)>div{background:#17201d}.parts{display:grid;gap:6px}.parts button{text-align:left;white-space:normal;display:block}.parts b{display:block;font-size:18px}.parts span{font:500 14px/1.35 Barlow,sans-serif;color:var(--dim)}.parts button.sel{border-color:var(--blaze)}@media(max-width:620px){.club{grid-template-columns:minmax(0,1fr)}}
 /* field HUD */
 #hud{pointer-events:none}#hud>*{position:absolute}#hud button{pointer-events:auto;text-shadow:0 1px 3px rgba(0,0,0,.5);touch-action:none}
 #tl{left:calc(14px + var(--sl));top:calc(10px + var(--st));display:flex;gap:10px;align-items:center;text-shadow:0 1px 4px rgba(0,0,0,.75);background:rgba(15,22,20,.42);border-radius:42px 8px 8px 42px;padding:0 12px 0 0;font:600 18px/1.2 "Barlow Condensed"}#tl canvas{width:76px;height:76px}#tl small{display:block;font:500 14px/1.25 Barlow;color:#e3e9e5}
@@ -77,7 +81,7 @@ body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align
  <div id="act"><button id="scope">Scope</button><button id="fire">Fire</button><button id="breath">Breath</button></div>
 </div>
 <div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/game.js?v=10"></script>
+<script type="module" src="js/game.js?v=11"></script>
 <style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show"></script>
 </body></html>
