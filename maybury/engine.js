@@ -17,6 +17,9 @@
   const up = (G, name) => G.bf.filter(c => !c.buried && c.name === name);
   const creatures = (G, p) => G.bf.filter(c => isCreature(c) && (p === undefined || c.ctrl === p));
   const lands = (G, p) => G.bf.filter(c => c.buried && c.ctrl === p);
+  const kinds = (G, p) => new Set(lands(G, p).flatMap(c => [...landColors(c)])).size;
+  const isArtifact = c => !c.buried && def(c).types.includes('Artifact');
+  const artifacts = (G, p) => G.bf.filter(c => c.ctrl === p && isArtifact(c));
   const attacking = (G, c) => !!G.combat && G.combat.att.some(x => x.a === c.oid);
   const alive = (G, it) => it.src && it.src.zone === 'bf' && !it.src.buried && it.src.oid === it.oid;
   const buffs = (G, c) => { const l = c.mods.slice(); for (const s of G.bf) if (!s.buried && def(s).buff) { const b = def(s).buff(G, s, c); if (b) l.push(b); } return l; };
@@ -42,21 +45,22 @@
     if (zone !== 'stack') { const l = G.p[c.owner][zone]; zone === 'lib' && where !== 'bottom' ? l.unshift(c) : l.push(c); }
     if (was === 'bf' && zone === 'gy') {
       if (creature && def(c).dies) trigger(G, ctrl, c, def(c).dies);
+      if (creature) for (const w of G.together || G.bf) if (w !== c && !w.buried && def(w).onDeath) trigger(G, w.owner === w.ctrl || w.zone === 'bf' ? w.ctrl : w.owner, w, def(w).onDeath);
       if (buried) fire(G, 'onLandLost');
     }
     return c;
   }
-  const hook = (G, c, key, extra) => { const h = def(c)[key]; if (h && (!h.ok || h.ok(G, c.ctrl, c))) trigger(G, c.ctrl, c, h, extra); };
+  const hook = (G, c, key, extra) => { const h = def(c)[key]; if (h && (!h.ok || h.ok(G, c.ctrl, c, extra))) trigger(G, c.ctrl, c, h, extra); };
   // Everyone's (or one player's) permanents that watch for something
   const fire = (G, key, p, not, extra) => { for (const c of G.bf) if (!c.buried && c !== not && (p === undefined || c.ctrl === p)) hook(G, c, key, extra); };
   function put(G, c, ctrl, o) { leave(G, c); Object.assign(c, fresh, { zone: 'bf', oid: G.oid++, ctrl, mods: [], sick: true }, o); G.bf.push(c); }
   function* enter(G, c, ctrl) {
     put(G, c, ctrl, { counters: def(c).counters || 0 });
-    hook(G, c, 'enters'); hook(G, c, 'comes'); if (def(c).pt) fire(G, 'onOtherComes', ctrl, c);
+    hook(G, c, 'enters'); hook(G, c, 'comes'); if (def(c).pt) fire(G, 'onOtherComes', ctrl, c); if (isArtifact(c)) fire(G, 'onArtifact', ctrl, c);
   }
   // open: both players saw which card it was.
   function bury(G, c, ctrl, { tapped, open } = {}) {
-    const slow = tapped || def(c).colors.length > 1 || G.bf.some(x => !x.buried && x.ctrl !== ctrl && x.name === 'Road Warden');
+    const slow = tapped || (def(c).colors.length > 1 && !G.bf.some(x => !x.buried && x.ctrl === ctrl && def(x).openGates)) || G.bf.some(x => !x.buried && x.ctrl !== ctrl && x.name === 'Road Warden');
     const seen = open || c.zone === 'gy' || c.zone === 'stack' || c.zone === 'bf';
     const hand = c.zone === 'hand' && c.owner === ctrl;
     put(G, c, ctrl, { buried: true, tapped: !!slow, open: seen });
@@ -65,10 +69,12 @@
   }
   function rise(G, c) {
     c.buried = false; c.open = false; c.damage = 0; c.counters = def(c).counters || 0; log(G, `${c.name} rises.`, c.ctrl); G.fx.push({ t: 'rise', oid: c.oid });
-    hook(G, c, 'rises'); hook(G, c, 'comes'); fire(G, 'onOtherComes', c.ctrl, c);
+    hook(G, c, 'rises'); hook(G, c, 'comes'); fire(G, 'onOtherComes', c.ctrl, c); if (isArtifact(c)) fire(G, 'onArtifact', c.ctrl, c);
   }
   function sacrifice(G, c) { log(G, `${they(G, c.ctrl, 'sacrifice')} ${c.buried ? `${c.name}, face down as a ${landName(c)}` : c.name}.`, c.ctrl); move(G, c, 'gy'); }
   function destroy(G, c) { log(G, `${c.buried ? `${c.name}, face down as a ${landName(c)},` : c.name} is destroyed.`, c.ctrl); move(G, c, 'gy'); }
+  // Creatures that die at the same moment all see each other go.
+  function destroyAll(G, l) { G.together = G.bf.filter(c => !c.buried && def(c).onDeath); l.forEach(c => destroy(G, c)); G.together = null; }
   function draw(G, p, n) {
     let k = 0; for (; n > 0; n--) { const c = G.p[p].lib[0]; if (!c) { G.p[p].empty = true; break; } move(G, c, 'hand'); k++; }
     if (k) log(G, `${they(G, p, 'draw')} ${k === 1 ? 'a card' : k + ' cards'}.`, p);
@@ -123,6 +129,13 @@
     let g = k.generic - total(have); for (const c of left) { if (g <= 0) break; if (used.has(c)) continue; steps.push([c.oid, makes(c)[0]]); g--; }
     return g > 0 ? null : steps;
   }
+  // What a card costs right now, after everything that makes it cheaper
+  function price(G, p, c, str = def(c).cost) {
+    const k = cost(str); let less = def(c).less ? def(c).less(G, p) : 0; for (const s of G.bf) if (!s.buried && s.ctrl === p && def(s).cheaper) less += def(s).cheaper(G, s, c);
+    k.generic = Math.max(0, k.generic - less); return k;
+  }
+  const priceText = k => (k.generic || !total(k.need) ? `{${k.generic}}` : '') + k.need.map((n, i) => `{${COLORS[i]}}`.repeat(n)).join('');
+  function addMana(G, p, str) { for (const ch of str) G.p[p].pool[COLORS.indexOf(ch)]++; log(G, `${they(G, p, 'add')} ${str.length} mana.`, p); }
   function tapFor(G, p, oid, ch) { find(G, oid).tapped = true; G.p[p].pool[COLORS.indexOf(ch)]++; }
   function pay(G, p, k, skip) {
     const s = plan(G, p, k, skip); if (!s) throw Error('cannot pay'); for (const [o, ch] of s) tapFor(G, p, o, ch);
@@ -135,6 +148,7 @@
     any: G => ['p0', 'p1', ...oids(creatures(G))], creature: G => oids(creatures(G)), foeCreature: (G, p) => oids(creatures(G, other(p))),
     land: G => oids(G.bf.filter(c => c.buried)), spell: G => spells(G).map(s => s.sid), nonland: G => oids(G.bf.filter(c => !c.buried)),
     artOrEnch: G => oids(G.bf.filter(c => !c.buried && def(c).types.some(t => t === 'Artifact' || t === 'Enchantment'))),
+    foePerm: (G, p) => oids(G.bf.filter(c => !c.buried && c.ctrl !== p)),
     foeSmall: (G, p) => oids(G.bf.filter(c => !c.buried && c.ctrl !== p && def(c).mv <= 3)),
     intruder: G => oids(creatures(G).filter(c => attacking(G, c) || has(G, c, 'flying'))),
     dead: (G, p) => oids(G.p[p].gy.filter(c => def(c).pt)), grave: (G, p) => oids(G.p[p].gy),
@@ -163,7 +177,7 @@
       const dead = [0, 1].filter(p => G.p[p].life <= 0 || G.p[p].empty);
       if (dead.length) { const d = dead[0]; G.over = true; G.winner = dead.length === 2 ? -1 : other(d); G.why = dead.length === 2 ? 'Both players fell at the same time.' : G.p[d].life <= 0 ? `${cap(whom(G, d))} ended on ${G.p[d].life} life.` : `${cap(whom(G, d))} had no card left to draw.`; log(G, G.why); return; }
       const die = creatures(G).filter(c => { const t = pt(G, c)[1]; return t <= 0 || c.damage >= t; });
-      if (die.length) { die.forEach(c => destroy(G, c)); continue; }
+      if (die.length) { destroyAll(G, die); continue; }
       if (!G.trig.length) return; yield* putTriggers(G);
     }
   }
@@ -177,13 +191,14 @@
 
   // ---------- what a player may do ----------
   const sorcerySpeed = (G, p) => G.active === p && !G.stack.length && (G.step === 'main1' || G.step === 'main2');
-  const buriesLeft = (G, p) => G.active === p ? 1 + G.p[p].extra + up(G, 'Long Summer').filter(c => c.ctrl === p).length - G.p[p].buried : 0;
+  const buriesLeft = (G, p) => G.active === p ? 1 + G.p[p].extra + G.bf.filter(c => !c.buried && c.ctrl === p && def(c).moreLands).length - G.p[p].buried : 0;
   function actions(G, p) {
     const P = G.p[p], out = [], sorc = sorcerySpeed(G, p), memo = new Map();
     const can = (s, skip) => { const k = s + '|' + (skip || ''); if (!memo.has(k)) memo.set(k, !!plan(G, p, cost(s), skip)); return memo.get(k); };
-    const cast = (c, str, more) => { const d = def(c); if ((sorc || d.type === 'Instant') && (!d.target || ['Artifact', 'Enchantment', 'Creature'].includes(d.types[0]) || legal(G, d.target, p).length) && can(str)) out.push({ k: 'cast', c: c.oid, ...more }); };
+    const canPay = (c, str) => { const k = price(G, p, c, str), key = k.generic + '|' + k.need; if (!memo.has(key)) memo.set(key, !!plan(G, p, k)); return memo.get(key); };
+    const cast = (c, str, more) => { const d = def(c); if ((!d.can || d.can(G, p)) && (sorc || d.type === 'Instant') && (!d.target || ['Artifact', 'Enchantment', 'Creature'].includes(d.types[0]) || legal(G, d.target, p).length) && canPay(c, str)) out.push({ k: 'cast', c: c.oid, ...more }); };
     const bur = sorc && buriesLeft(G, p) > 0;
-    for (const c of P.hand) { cast(c, def(c).cost, { label: 'Cast' }); if (bur) out.push({ k: 'bury', c: c.oid, label: `Play as ${landName(c)}` }); }
+    for (const c of P.hand) { cast(c, def(c).cost, { label: 'Cast' }); if (bur) out.push({ k: 'bury', c: c.oid, label: `Play as ${landName(c)}` }); if (def(c).drift && can(def(c).drift)) out.push({ k: 'drift', c: c.oid, label: 'Drift' }); }
     for (const c of P.gy) if (def(c).refrain) cast(c, def(c).refrain, { refrain: true, label: 'Cast from the graveyard' });
     for (const c of G.bf) if (c.ctrl === p) {
       if (c.buried) { if (def(c).rise && can(def(c).rise, c.oid)) out.push({ k: 'rise', c: c.oid, label: 'Rise' }); }
@@ -198,13 +213,15 @@
     if (a.k === 'mana') { tapFor(G, p, a.c, a.ch); return true; }
     if (a.k === 'bury') { P.buried++; bury(G, card(G, a.c), p); return true; }
     if (a.k === 'rise') { const c = find(G, a.c); pay(G, p, cost(def(c).rise), c.oid); rise(G, c); return true; }
+    if (a.k === 'drift') { const c = card(G, a.c); pay(G, p, cost(def(c).drift)); move(G, c, 'gy'); log(G, `${they(G, p, 'discard')} ${c.name} to draw a card.`, p); G.stack.push({ sid: 's' + G.sid++, ctrl: p, name: c.name, src: c, oid: c.oid, text: 'Drift: draw a card', resolve: function* (G, it) { draw(G, it.ctrl, 1); } }); return true; }
     if (a.k === 'cast') {
       const c = card(G, a.c), d = def(c), perm = !['Instant', 'Sorcery'].includes(d.type), it = { sid: 's' + G.sid++, ctrl: p, card: c, name: c.name, refrain: a.refrain, resolve: d.resolve, spec: perm ? undefined : d.target };
       if (it.spec) { it.target = yield* aim(G, p, it.spec, c.name); if (it.target === null) return false; }
-      pay(G, p, cost(a.refrain ? d.refrain : d.cost)); move(G, c, 'stack'); G.stack.push(it); G.fx.push({ t: 'cast', p, name: c.name });
+      pay(G, p, price(G, p, c, a.refrain ? d.refrain : d.cost)); it.nth = ++P.casts; move(G, c, 'stack'); G.stack.push(it); G.fx.push({ t: 'cast', p, name: c.name });
       if (d.extra) yield* d.extra(G, p, it);
       log(G, `${they(G, p, 'cast')} ${c.name}${a.refrain ? ' from the graveyard' : ''}${it.target ? `, targeting ${nameOf(G, it.target)}` : ''}.`, p);
       for (const s of G.bf) if (!s.buried && def(s).onCast) trigger(G, s.ctrl, s, def(s).onCast, { by: p });
+      fire(G, 'onSpell', p, null, { spell: c.name, nth: it.nth });
       return true;
     }
     if (a.k === 'abil') {
@@ -266,7 +283,7 @@
   function* turn(G, from) {
     const p = G.active, P = G.p[p];
     if (!from) {
-      G.turn++; for (const Q of G.p) { Q.buried = 0; Q.extra = 0; } if (P.noBury) { P.noBury = false; P.buried = 99; } G.step = 'untap'; log(G, `Turn ${G.turn}: ${G.names[p]}`, p); G.log[G.log.length - 1].head = true;
+      G.turn++; for (const Q of G.p) { Q.buried = 0; Q.extra = 0; Q.casts = 0; } if (P.noBury) { P.noBury = false; P.buried = 99; } G.step = 'untap'; log(G, `Turn ${G.turn}: ${G.names[p]}`, p); G.log[G.log.length - 1].head = true;
       const mine = G.bf.filter(c => c.ctrl === p); let keep = null; const tl = mine.filter(c => c.buried && c.tapped);
       if (up(G, 'The Empty Granary').length && tl.length > 3) keep = yield { kind: 'choose', p, from: oids(tl), min: 3, max: 3, prompt: 'Choose three lands to untap', src: 'The Empty Granary', why: 'untap' };
       for (const c of mine) { c.sick = false; c.used = false; if (c.frozen) c.frozen = false; else if (!keep || !c.buried || keep.includes(c.oid)) c.tapped = false; }
@@ -302,7 +319,7 @@
   // setup: { seed, names:[a,b], lists:[[[name,count]..],..], first }. prep(G) lets a test arrange the table.
   function start(setup, prep) {
     const G = { names: setup.names, active: setup.first || 0, turn: 0, step: 'mulligan', bf: [], stack: [], trig: [], log: [], fx: [], oid: 1, sid: 1, over: false, winner: null, combat: null, rand: rng(setup.seed) }; let id = 0;
-    G.p = [0, 1].map(p => ({ life: 20, pool: [0, 0, 0, 0, 0, 0], buried: 0, extra: 0, hand: [], gy: [], exile: [], lib: setup.lists[p].flatMap(([name, n]) => Array.from({ length: n }, () => ({ id: id++, name, owner: p, ctrl: p, zone: 'lib', oid: G.oid++, mods: [], ...fresh }))) }));
+    G.p = [0, 1].map(p => ({ life: 20, pool: [0, 0, 0, 0, 0, 0], buried: 0, extra: 0, casts: 0, hand: [], gy: [], exile: [], lib: setup.lists[p].flatMap(([name, n]) => Array.from({ length: n }, () => ({ id: id++, name, owner: p, ctrl: p, zone: 'lib', oid: G.oid++, mods: [], ...fresh }))) }));
     return machine(G, prep ? (function* () { prep(G); while (!G.over) yield* turn(G); })() : game(G));
   }
   const replay = (setup, answers) => { const M = start(setup); for (const a of answers) M.answer(a); return M; };
@@ -313,5 +330,5 @@
     if (deal) deal(H); return machine(H, (function* () { yield* turn(H, H.step); while (!H.over) yield* turn(H); })());
   }
 
-  Object.assign(E, { start, replay, branch, COLORS, LAND, other, def, landColors, landName, isLand, isCreature, find, card, spell, up, creatures, lands, attacking, alive, pt, has, log, they, poss, whom, shuffle, move, enter, bury, rise, sacrifice, destroy, draw, lose, gain, damage, discard, sacrificeOne, digUp, mayBury, look, counter, cost, plan, makes, legal, nameOf, actions, buriesLeft, canAttack, canBlock });
+  Object.assign(E, { start, replay, branch, COLORS, LAND, other, def, landColors, landName, isLand, isCreature, find, card, spell, up, creatures, lands, attacking, alive, pt, has, log, they, poss, whom, shuffle, move, enter, bury, rise, sacrifice, destroy, destroyAll, draw, lose, gain, damage, discard, sacrificeOne, digUp, mayBury, look, counter, cost, plan, makes, legal, nameOf, actions, buriesLeft, kinds, artifacts, isArtifact, price, priceText, addMana, canAttack, canBlock });
 })(typeof window !== 'undefined' ? window : globalThis);
