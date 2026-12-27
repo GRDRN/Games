@@ -1,14 +1,14 @@
 // The same woods, seen from a moving truck. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole block as tiles: solid ground, every tree, and brush laid down near the truck as it goes.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,LINE,SPURS,GLROAD,GLLANES,POLES} from './block.js?v=17';
-import {TRUNK} from './world.js?v=17';
-import {boxes} from './props.js?v=17';
+import {rnd,fbm,ss,lerp,cover,height,creekD,waterStrip,roadMap,LINE,HALF,GATES,BRIDGEAT,SPURS,GLROAD,GLLANES,POLES} from './block.js?v=18';
+import {TRUNK} from './world.js?v=18';
+import {boxes} from './props.js?v=18';
 const KIND=['oak','redoak','hickory','maple','beech','pine','cedar','poles'],TALL=[17,14.5,19,16,23,18,6.2,8.5],STRIP={woods:['woodsS',5.2],grass:['grassS',4.4],hay:['hayS',2.3],log:['logS',4.6],fern:['fern',3.6]};
-const HALF=640,G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
-// the one bridge, where the club road crosses Black Creek
-export const BRIDGE=(()=>{let x=creekX(roadZ(0));for(let i=0;i<30;i++)x=creekX(roadZ(x));const z=roadZ(x),s=(roadZ(x+1)-roadZ(x-1))/2,l=Math.hypot(1,s);return{x,z,fx:1/l,fz:s/l,len:9,half:2.7}})();
-export const onBridge=(x,z,m=0)=>{const dx=x-BRIDGE.x,dz=z-BRIDGE.z,a=dx*BRIDGE.fx+dz*BRIDGE.fz,b=-dx*BRIDGE.fz+dz*BRIDGE.fx;return Math.abs(a)<BRIDGE.len+m&&Math.abs(b)<BRIDGE.half?{a,b}:null};
+const G=2,N=HALF*2/G+1,TILE=80,TN=HALF*2/TILE,BT=40,V3=THREE.Vector3;
+// the one bridge, if the land has one
+export const BRIDGE=BRIDGEAT;
+export const onBridge=(x,z,m=0)=>{if(!BRIDGE)return null;const dx=x-BRIDGE.x,dz=z-BRIDGE.z,a=dx*BRIDGE.fx+dz*BRIDGE.fz,b=-dx*BRIDGE.fz+dz*BRIDGE.fx;return Math.abs(a)<BRIDGE.len+m&&Math.abs(b)<BRIDGE.half?{a,b}:null};
 const instanced=F=>{const g=new THREE.InstancedBufferGeometry(),pq=new THREE.PlaneGeometry(1,1);g.index=pq.index;g.setAttribute('position',pq.attributes.position);g.setAttribute('uv',pq.attributes.uv);g.instanceCount=F.length;for(const[n,k]of[['iPos','p'],['iB','b'],['iR','r'],['iC','c']]){const a=new Float32Array(F.length*4);F.forEach((f,i)=>a.set(f[k],i*4));g.setAttribute(n,new THREE.InstancedBufferAttribute(a,4))}return g};
 const lit=(x,z,c)=>1-.66*c.timber*ss(.34,.58,fbm(x*.06+3,z*.06+8));
 export class Country{
@@ -17,7 +17,7 @@ export class Country{
  work(ms){if(this.ready)return true;const t=performance.now();while(performance.now()-t<ms)if(this.job.next().done){this.ready=true;break}return this.ready}
  *build(){
   const W=this.W,H=this.H=new Float32Array(N*N),M=new Uint8Array(N*N*4);
-  for(let j=0;j<N;j++){for(let i=0;i<N;i++){const x=i*G-HALF,z=j*G-HALF,k=j*N+i,c=cover(x,z);H[k]=height(x,z);const leaf=(c.timber>.5?.55+.45*ss(.5,1,c.timber):0)*(1-c.field)*(1-c.lane),sand=Math.max((1-ss(2.6,5.6,Math.abs(x-creekX(z))))*.9,c.lane*.45*ss(.56,.7,fbm(x*.09,z*.09)));
+  for(let j=0;j<N;j++){for(let i=0;i<N;i++){const x=i*G-HALF,z=j*G-HALF,k=j*N+i,c=cover(x,z);H[k]=height(x,z,c);const leaf=(c.timber>.5?.55+.45*ss(.5,1,c.timber):0)*(1-c.field)*(1-c.lane),sand=Math.max((1-ss(2.6,5.6,creekD(x,z)))*.9,c.lane*.45*ss(.56,.7,fbm(x*.09,z*.09)));
     M[k*4]=Math.max(leaf,c.cut*.35)*255;M[k*4+1]=sand*255;M[k*4+2]=c.lane*.3*ss(.45,.65,fbm(x*.06+4,z*.06))*255;M[k*4+3]=(c.field>.4?1+c.field:Math.max(c.lane*.9,c.cut,c.pond*.7))*127}if(j%4===0)yield}
   this.materials();yield;
   const n=TILE/G,I=[1,2].map(s=>{const a=[];for(let j=0;j<n;j+=s)for(let i=0;i<n;i+=s){const p=j*(n+1)+i,q=p+s,r=p+s*(n+1),t=r+s;a.push(p,r,q,q,r,t)}return new THREE.BufferAttribute(new Uint16Array(a),1)});this.gt=[];
@@ -33,9 +33,9 @@ export class Country{
    const k=Math.floor(t.x/8)+','+Math.floor(t.z/8);(this.cells.get(k)||this.cells.set(k,[]).get(k)).push(o);if(++c%300===0)yield}
   const S8=new Uint8Array(SN*SN);for(let i=0;i<S8.length;i++)S8[i]=S[i]*255;const st=this.uS.value=new THREE.DataTexture(S8,SN,SN,THREE.RedFormat);st.minFilter=st.magFilter=THREE.LinearFilter;st.unpackAlignment=1;st.needsUpdate=true;yield;
   this.tt=L.map((F,i)=>{if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,8,0),TILE*.72+9);const m=new THREE.Mesh(g,this.mT);m.position.set((i%TN+.5)*TILE-HALF,0,((i/TN|0)+.5)*TILE-HALF);m.customDepthMaterial=W.mForestD;m.castShadow=true;this.g.add(m);return m});yield;
-  {const P=[],A=[],I=[],n=8;let j=0;for(let z=-HALF;z<=HALF;z+=4,j++){const cx=creekX(z),h=waterY(z);for(let i=0;i<=n;i++){const x=cx+(i/n*2-1)*7;P.push(x,h,z);A.push(h-height(x,z),0);if(j&&i){const a=j*(n+1)+i,b=a-n-1;I.push(b-1,a-1,b,b,a-1,a)}}}
+  {const{P,A,I}=waterStrip();
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(A,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));g.setIndex(I);const m=new THREE.Mesh(g,W.mWater);m.renderOrder=1;m.receiveShadow=true;this.g.add(m)}
-  this.g.add(bridge(),gate(1),gate(-1));if(POLES)this.power()}
+  if(BRIDGE)this.g.add(bridge());for(const g of GATES)this.g.add(gate(g));if(POLES)this.power()}
  // a power line up the right of way: creosote poles, a crossarm, and three wires that sag between them
  power(){const L=[],w=[],R=rnd(21),top=10.6,P=[];for(let x=POLES.x0;x<HALF;x+=POLES.step)P.push([x,this.y(x,POLES.z)]);
   P.forEach(([x,y],i)=>{const z=POLES.z,v=.8+R()*.4,c=[.17*v,.125*v,.09*v,.95,0,0],g=[.42,.45,.46,.4,0,0],X=x;L.push([[X,y+top/2-.4,z],[.30,top+.8,.30],c],[[X,y+top-.6,z],[.12,.14,2.6],c],[[X,y+top-1.5,z+.3],[.42,.8,.42],i%4===2?g:c]);
@@ -45,15 +45,15 @@ export class Country{
  materials(){const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;m.depthWrite=true;
    // edges come from the pixel's own coverage, so nothing has to be drawn in order and the camera is free to move
    m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;void main(){').replace('if(c.a<.03)discard;','{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);}if(c.a<.08)discard;');return m};
-  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.mN=mk([.5,1.8,20,31]);this.uS={value:null};this.uTr={value:new THREE.Vector4(0,0,0,1)};
+  this.mT=mk([3,6.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.mN=mk([.5,1.8,20,31]);this.uS={value:null};this.uR={value:null};if(roadMap){const{D,N:n}=roadMap(),t=this.uR.value=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true}this.uTr={value:new THREE.Vector4(0,0,0,1)};
   const base=W.mGround,m=this.mG=new THREE.MeshStandardMaterial({map:W.T.leaves,roughness:.97}),spur=SPURS.map(s=>s.gl).join('');
-  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uTr=this.uTr;s.vertexShader=s.vertexShader.replace('vMix=aMix;','vMix=aMix*vec4(1.,1.,1.,2.008);');let f=s.fragmentShader;const a=f.indexOf('vec2 q,dq,ex,ey;'),z=f.indexOf('return mix(a,b,smoothstep(.40,.60'),e=f.indexOf('}',z)+1;
+  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uRoad=this.uR;s.uniforms.uTr=this.uTr;s.vertexShader=s.vertexShader.replace('vMix=aMix;','vMix=aMix*vec4(1.,1.,1.,2.008);');let f=s.fragmentShader;const a=f.indexOf('vec2 q,dq,ex,ey;'),z=f.indexOf('return mix(a,b,smoothstep(.40,.60'),e=f.indexOf('}',z)+1;
    f=f.slice(0,a)+`uniform vec4 uTr;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
     vec3 lay(sampler2D t,float k,float seed){vec3 a=texture2D(t,gP*k*.8+seed).rgb,b=texture2D(t,mat2(.8,.6,-.6,.8)*gP*k*.43+seed*3.).rgb;return mix(a,b,smoothstep(.35,.65,vn(gP*.23+seed)+dot(b-a,vec3(.33))));}
     float rut(float d,float h,float g){return 1.-smoothstep(h*.6,h*1.3,abs(abs(d)-g));}
-    float bare(vec2 p,float w){float rz=abs(p.y-(${GLROAD})),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));${GLLANES}${spur}return r;}
+    ${roadMap?`uniform sampler2D uRoad;float bare(vec2 p,float w){vec4 t=texture2D(uRoad,p/${(HALF*2).toFixed(1)}+.5);float d=length((t.rg-.5)*16.06),g=(1.-smoothstep(2.6,3.9,d+w))*(.74+.26*rut(d,.5,1.1)),q=rut(d,.4,.85)*.8;return max(mix(q,g,t.b),t.a*.8);}`:`float bare(vec2 p,float w){float rz=abs(p.y-(${GLROAD})),r=(1.-smoothstep(2.6,3.9,rz+w))*(.74+.26*rut(rz,.5,1.1));${GLLANES}${spur}return r;}`}
     `+f.slice(e);
-   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/1280.+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.3-bare(P,0.)*.42');s.fragmentShader=f;this.src=f};
+   f=f.replace('vMix.y+(n3-.5)*.34','max(vMix.y,bare(P,(n2-.5)*.9))+(n3-.5)*.34').replace(/vec2 sq=\(P-uEye\.xz\)[^;]*;float sh=[^;]*;c\*=[^;]*;/,'float sh=texture2D(uShade,P/'+(HALF*2).toFixed(1)+'+.5).r;{vec2 d=P-uTr.xy,q=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,q.x)*smoothstep(1.5,.6,q.y);}c*=mix(1.,sh,1.-uSnow*.45);');f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.3-bare(P,0.)*.42');s.fragmentShader=f;this.src=f};
   m.customProgramCacheKey=()=>'country';m.fog=false}
  // ground under a wheel: the same triangles that are drawn, or the bridge deck
  y(x,z){const u=Math.min(N-1.001,Math.max(0,(x+HALF)/G)),v=Math.min(N-1.001,Math.max(0,(z+HALF)/G)),i=u|0,j=v|0,a=u-i,b=v-j,H=this.H,k=j*N+i,h=a+b<1?H[k]+(H[k+1]-H[k])*a+(H[k+N]-H[k])*b:H[k+N+1]+(H[k+N]-H[k+N+1])*(1-a)+(H[k+1]-H[k+N+1])*(1-b);const o=onBridge(x,z,2.5);return o?Math.max(h,lerp(BRIDGE.y,h,ss(BRIDGE.len,BRIDGE.len+2.5,Math.abs(o.a)))):h}
@@ -62,7 +62,7 @@ export class Country{
  flatten(t){t.down=1;const a=this.tt[t.tile].geometry.attributes.iB;a.setX(t.i,a.getX(t.i)*.12);a.needsUpdate=true}
  plantTile(i,j){const R=rnd(i*7919+j*104729+5),F=[],AT=this.W.atlas.strips,x0=i*BT,z0=j*BT;
   const strip=(kind,x,z,k,win,max,tint)=>{const[n,full]=STRIP[kind],A=AT[n],[u,v,w,hh]=A.r,W=full*k*win,h=Math.min(full*k/A.asp,max),o=(1-win)*R(),r=[u+w*o,v,w*win,hh];if(R()<.5){r[0]+=r[2];r[2]*=-1}F.push({p:[x,this.y(x,z)-.07,z,W],b:[h,.5,0,1],r,c:[(tint||(kind==='hay'?.88:kind==='woods'?.84:.9))+R()*.25,lit(x,z,cover(x,z)),kind==='hay'?-1:kind==='grass'?-2:0,1]})};
-  for(let n=BT*BT*this.dens;n>0;n--){const x=x0+R()*BT,z=z0+R()*BT,c=cover(x,z),r=R(),e=1-Math.abs(c.timber*2-1);if(Math.abs(x-creekX(z))<3.6||c.road>.25||onBridge(x,z,3)||c.lane>.4&&Math.min(...[c.spur>.3?0:99])<1)continue;
+  for(let n=BT*BT*this.dens;n>0;n--){const x=x0+R()*BT,z=z0+R()*BT,c=cover(x,z),r=R(),e=1-Math.abs(c.timber*2-1);if(creekD(x,z)<3.6||c.road>.25||onBridge(x,z,3)||c.lane>.4&&Math.min(...[c.spur>.3?0:99])<1)continue;
    if(c.field>.6){if(r<.8)strip('hay',x,z,.5+R()*.5,.4+R()*.3,.26,.8)}
    else if(c.cut>.6)strip(r<.5?'grass':r<.94?'woods':'log',x,z,.45+R()*.6,.3+R()*.3,r>.94?.6:1.15)
    else if(c.lane>.5||c.pond>.5){if(fbm(x*.09+9,z*.09)<.36&&r<.5||r>.8)continue;strip(r<.5?'hay':'grass',x,z,.35+R()*.5,.3+R()*.3,.5)}
@@ -72,7 +72,7 @@ export class Country{
  // the grass and litter right around your boots, only while you are on foot
  sod(x,z,on,all){const S=12,R0=on?30:0,ci=Math.floor(x/S),cj=Math.floor(z/S),want=[];this.sods??=new Map();if(on)for(let i=ci-3;i<=ci+3;i++)for(let j=cj-3;j<=cj+3;j++){const d=Math.hypot((i+.5)*S-x,(j+.5)*S-z),k=i+','+j;if(d<R0+6&&!this.sods.has(k))want.push([d,i,j,k])}want.sort((a,b)=>a[0]-b[0]);for(const[,i,j,k]of all?want:want.slice(0,2))this.sods.set(k,this.sodTile(i,j,S));
   for(const[k,m]of this.sods){const[i,j]=k.split(',');if(!on||Math.hypot((+i+.5)*S-x,(+j+.5)*S-z)>R0+16){m?.removeFromParent();m?.geometry.dispose();this.sods.delete(k)}}}
- sodTile(i,j,S){const R=rnd(i*3301+j*50021+9),F=[],AT=this.W.atlas.strips,x0=i*S,z0=j*S;for(let n=S*S*this.dens*3.4;n>0;n--){const x=x0+R()*S,z=z0+R()*S,c=cover(x,z),r=R();if(Math.abs(x-creekX(z))<3.6||c.road>.3||onBridge(x,z,3))continue;const open=c.lane>.5||c.pond>.5,kind=c.field>.6?'hay':open||c.cut>.6?r<.4?'hay':'grass':r<.5?'litter':r<.62?'woods':r<.7?'fern':'';if(!kind||open&&fbm(x*.09+9,z*.09)<.36&&r<.5)continue;
+ sodTile(i,j,S){const R=rnd(i*3301+j*50021+9),F=[],AT=this.W.atlas.strips,x0=i*S,z0=j*S;for(let n=S*S*this.dens*3.4;n>0;n--){const x=x0+R()*S,z=z0+R()*S,c=cover(x,z),r=R();if(creekD(x,z)<3.6||c.road>.3||onBridge(x,z,3))continue;const open=c.lane>.5||c.pond>.5,kind=c.field>.6?'hay':open||c.cut>.6?r<.4?'hay':'grass':r<.5?'litter':r<.62?'woods':r<.7?'fern':'';if(!kind||open&&fbm(x*.09+9,z*.09)<.36&&r<.5)continue;
    const[sn,full]=kind==='litter'?[AT.litter?'litter':'woodsS',3.2]:STRIP[kind],A=AT[sn],[u,v,w,hh]=A.r,k=.3+R()*.35,win=.3+R()*.35,W=full*k*win,h=Math.min(full*k/A.asp,kind==='litter'?.12:kind==='grass'||kind==='hay'?.42:.6),o=(1-win)*R(),q=[u+w*o,v,w*win,hh];if(R()<.5){q[0]+=q[2];q[2]*=-1}F.push({p:[x,this.y(x,z)-.05,z,W],b:[h,.5,0,1],r:q,c:[(kind==='hay'?.88:kind==='litter'?.7:.9)+R()*.25,lit(x,z,c),kind==='hay'?-1:kind==='grass'?-2:0,1]})}
   if(!F.length)return null;const g=instanced(F);g.boundingSphere=new THREE.Sphere(new V3(0,0,0),S*.72+3);const m=new THREE.Mesh(g,this.mN);m.position.set(x0+S/2,this.y(x0+S/2,z0+S/2),z0+S/2);m.renderOrder=.2;this.g.add(m);return m}
  // keep brush laid down around the truck. all=true fills it in at once
@@ -89,4 +89,4 @@ export function bridge(){const B=BRIDGE,L=[],R=rnd(8),ys=[-B.len-1,B.len+1].map(
  for(const z of[-2,-.7,.7,2])L.push([[0,-.32,z],[B.len*2,.4,.28],wood(.4)]);for(const x of[-4.4,4.4])for(const z of[-2,0,2])L.push([[x,-1.6,z],[.32,2.6,.32],wood(.4)]);
  const m=boxes(L);m.position.set(B.x,B.y,B.z);m.rotation.y=-Math.atan2(B.fz,B.fx);return m}
 // a pipe gate where the club road leaves the block
-function gate(s){const x=s*(LINE-4),z=roadZ(x),y=height(x,z),c=[.62,.42,.02,.5,.3,0],w=[.16,.13,.1,.9,0,0],L=[[[0,.75,-4.1],[.2,1.9,.2],w],[[0,.75,4.1],[.2,1.9,.2],w],[[0,1.12,0],[.07,.07,8],c],[[0,.45,0],[.07,.07,8],c],[[-s*.04,.8,0],[.03,.5,.75],[.8,.76,.1,.6,0,0]],[[-s*.06,.86,0],[.02,.08,.55],[.03,.03,.03,.8,0,0]],[[-s*.06,.72,0],[.02,.05,.55],[.03,.03,.03,.8,0,0]]];for(const q of[-4,-2,0,2,4])L.push([[0,.78,q],[.06,.7,.06],c]);const m=boxes(L);m.position.set(x,y,z);return m}
+function gate([x,z,h,s]){const y=height(x,z),c=[.62,.42,.02,.5,.3,0],w=[.16,.13,.1,.9,0,0],L=[[[0,.75,-4.1],[.2,1.9,.2],w],[[0,.75,4.1],[.2,1.9,.2],w],[[0,1.12,0],[.07,.07,8],c],[[0,.45,0],[.07,.07,8],c],[[-s*.04,.8,0],[.03,.5,.75],[.8,.76,.1,.6,0,0]],[[-s*.06,.86,0],[.02,.08,.55],[.03,.03,.03,.8,0,0]],[[-s*.06,.72,0],[.02,.05,.55],[.03,.03,.03,.8,0,0]]];for(const q of[-4,-2,0,2,4])L.push([[0,.78,q],[.06,.7,.06],c]);const m=boxes(L);m.position.set(x,y,z);m.rotation.y=Math.PI/2-h;return m}

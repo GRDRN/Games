@@ -1,13 +1,13 @@
 // The race: where the deer beds, which way it runs, and how the pack works the line behind it. No drawing in here.
-import {rnd,noise,clamp,lerp,ss,cover,creekX,roadZ,STANDS,COVERS,WILD,standOf,LINE} from './block.js?v=17';
-const N=77,C=15,O=-570,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
+import {rnd,noise,clamp,lerp,ss,cover,creekD,STANDS,COVERS,WILD,standOf,LINE} from './block.js?v=18';
+const C=15,O=-LINE-50,N=Math.ceil(-O*2/C)+1,E=LINE+40,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(ax,az,bx,bz)=>Math.atan2(bx-ax,-(bz-az));
 // Where deer cross the openings. The ones in front of a stand, and the ones nobody is watching.
 // How much each opening draws deer when the sign is even, so no one stand is always the right one
-export const DRAW={gas:1.7,beans:1.8,bridge:1.05,bend:1.7,break:1.4,deck:1.3,north:.75,rail:.6};
+export const DRAW={gas:1.7,beans:1.8,bridge:1.05,bend:1.7,break:1.4,deck:1.3,north:.75,rail:.6,hill:1.4,green:1.5,bourland:1.6,forks:1.6,powell:1.5,enon:1.6,ridge:1.6,pad:1};
 export const CROSS=[...STANDS.map(s=>({id:s.id,a:s.cross[0],b:s.cross[1]})),...WILD];
 let base;
-function baseCost(){if(base)return base;base=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const c=cover(pos(i),pos(j));base[idx(i,j)]=c.field>.4?26:c.spur>.3?3:c.lane>.35?20:c.swamp>.5?1:c.cut>.5?1.15:c.pines>.5?1.1:c.pond>.4?6:Math.abs(pos(i)-creekX(pos(j)))<9?2.6:1.7}return base}
+function baseCost(){if(base)return base;base=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const c=cover(pos(i),pos(j));base[idx(i,j)]=c.field>.4?26:c.spur>.3?3:c.lane>.35?20:c.swamp>.5?1:c.cut>.5?1.15:c.pines>.5?1.1:c.pond>.4?6:creekD(pos(i),pos(j))<9?2.6:1.7}return base}
 export function pathTo(cost,x0,z0,x1,z1){ // cheapest way through the woods
  const D=new Float32Array(N*N).fill(1e9),P=new Int32Array(N*N).fill(-1),s=idx(cell(x0),cell(z0)),e=idx(cell(x1),cell(z1)),H=[[0,s]];D[s]=0;
  const push=q=>{let i=H.push(q)-1;while(i){const p=i-1>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},pop=()=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let a=i*2+1;if(a>=H.length)break;if(a+1<H.length&&H[a+1][0]<H[a][0])a++;if(H[a][0]>=H[i][0])break;[H[a],H[i]]=[H[i],H[a]];i=a}}return t};
@@ -23,20 +23,20 @@ export class Race{
   const cost=this.cost=baseCost().slice(),sx=R()*99;for(let j=0;j<N;j++)for(let i=0;i<N;i++)cost[idx(i,j)]*=.55+1.1*noise(i*.21+sx,j*.21);
   for(const c of CROSS){const w=this.crossW[c.id]??1,n=Math.ceil(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])/6);for(let k=0;k<=n;k++){const m=idx(cell(lerp(c.a[0],c.b[0],k/n)),cell(lerp(c.a[1],c.b[1],k/n)));cost[m]=Math.min(cost[m],2.2+7/w)}}
   // the bed, and a run from cover to cover before it quits the block
-  let bx,bz;for(let i=0;i<200;i++){const a=R()*6.28,r=Math.sqrt(R())*cv.r;bx=cv.x+Math.cos(a)*r;bz=cv.z+Math.sin(a)*r;if(cover(bx,bz).lane<.1&&Math.abs(bx-creekX(bz))>8&&(d=>d>90&&d<165)(Math.hypot(bx-cv.cast[0],bz-cv.cast[1])))break}
+  let bx,bz;for(let i=0;i<200;i++){const a=R()*6.28,r=Math.sqrt(R())*cv.r;bx=cv.x+Math.cos(a)*r;bz=cv.z+Math.sin(a)*r;if(cover(bx,bz).lane<.1&&creekD(bx,bz)>8&&(d=>d>90&&d<165)(Math.hypot(bx-cv.cast[0],bz-cv.cast[1])))break}
   this.bed=[bx,bz];
   // next opening it will cross: near, roughly away from the dogs, and by this morning's sign
   let pts=[[bx,bz]],[lx,lz]=pts[0],dir=bearing(...cv.cast,lx,lz);const used=new Set(),elk=this.elk=o.deer[0].sp==='elk',big=this.big=o.deer[0].sp==='bigfoot',legs=(o.wary?3:elk||big?3:2)+(R()<.35?1:0);
   for(let k=0;k<legs;k++){const P=CROSS.filter(c=>!used.has(c.id)).map(c=>{const mx=(c.a[0]+c.b[0])/2,mz=(c.a[1]+c.b[1])/2,d=Math.hypot(mx-lx,mz-lz);if(d<(k?130:70)||d>620)return[c,-1];return[c,(this.crossW[c.id]??1)*(1.15+Math.cos(wrap(bearing(lx,lz,mx,mz)-dir)))*Math.exp(-d/240)*(.35+R())]}).sort((a,b)=>b[1]-a[1]);if(!P.length||P[0][1]<=0)break;
    const c=P[0][0];used.add(c.id);const[u,v]=Math.hypot(c.a[0]-lx,c.a[1]-lz)<Math.hypot(c.b[0]-lx,c.b[1]-lz)?[c.a,c.b]:[c.b,c.a],j=(R()-.5)*9,ux=v[0]-u[0],uz=v[1]-u[1],ul=Math.hypot(ux,uz),jx=-uz/ul*j,jz=ux/ul*j,e=8/ul;
    pts=pts.concat(pathTo(cost,lx,lz,u[0]-ux*e*2+jx,u[1]-uz*e*2+jz).slice(1),[[u[0]+jx,u[1]+jz],[(u[0]+v[0])/2+jx,(u[1]+v[1])/2+jz],[v[0]+jx,v[1]+jz],[v[0]+ux*e*2+jx,v[1]+uz*e*2+jz]]);[lx,lz]=pts.at(-1);dir=bearing(...u,...v)}
-  const outs=[[-560,-560+R()*300],[R()*400-200,-560],[560,R()*700-400],[R()*700-350,560],[-560,440],[R()*500-250,560]].map(p=>[p,Math.hypot(p[0]-lx,p[1]-lz)*(.7+R()*.6)*(1.6-.6*Math.cos(wrap(bearing(lx,lz,...p)-dir)))]).sort((a,b)=>a[1]-b[1]);
+  const outs=[[-E,-E+R()*E*.55],[R()*E*.7-E*.35,-E],[E,R()*E*1.25-E*.7],[R()*E*1.25-E*.62,E],[-E,E*.78],[R()*E*.9-E*.45,E]].map(p=>[p,Math.hypot(p[0]-lx,p[1]-lz)*(.7+R()*.6)*(1.6-.6*Math.cos(wrap(bearing(lx,lz,...p)-dir)))]).sort((a,b)=>a[1]-b[1]);
   pts=pts.concat(pathTo(cost,lx,lz,...outs[0][0]).slice(1));const e=pts.at(-1),ex=Math.abs(e[0])>Math.abs(e[1]);pts.push([e[0]+(ex?Math.sign(e[0])*260:0),e[1]+(ex?0:Math.sign(e[1])*260)]);
   this.path=resample(round(pts));this.len=(this.path.length-1)*2;
   // openings along the way, creek crossings, and which stand each opening is in front of
   this.open=[];let on=null;this.creeks=[];let side=null;this.path.forEach(([x,z],i)=>{const c=cover(x,z),op=c.timber<.42&&c.cut<.5&&c.creek<.4;if(op&&!on)on={s0:i*2};if(!op&&on){on.s1=i*2;if(on.s1-on.s0>9){const[mx,mz]=at(this.path,(on.s0+on.s1)/2);const st=STANDS.map(s=>[s,Math.hypot((s.cross[0][0]+s.cross[1][0])/2-mx,(s.cross[0][1]+s.cross[1][1])/2-mz)]).sort((a,b)=>a[1]-b[1])[0];on.stand=st[1]<48?st[0].id:null;on.x=mx;on.z=mz;this.open.push(on)}on=null}
-   const sd=x>creekX(z);if(side!==null&&sd!==side)this.creeks.push(i*2);side=sd});
-  if(this.cv.id==='cut'||true){const d=standOf('deck'),m=[(d.cross[0][0]+d.cross[1][0])/2,(d.cross[0][1]+d.cross[1][1])/2];let b=1e9,bi=0;this.path.forEach((p,i)=>{const r=Math.hypot(p[0]-m[0],p[1]-m[1]);if(r<b){b=r;bi=i}});if(b<45&&!this.open.some(o=>Math.abs(o.s0-bi*2)<50))this.open.push({s0:bi*2-25,s1:bi*2+25,x:this.path[bi][0],z:this.path[bi][1],stand:'deck',brush:1})}
+   const cd=creekD(x,z)<4;if(cd&&!side&&i*2-(this.creeks.at(-1)??-99)>20)this.creeks.push(i*2);side=cd});
+  for(const d of STANDS)if(d.brush){const m=[(d.cross[0][0]+d.cross[1][0])/2,(d.cross[0][1]+d.cross[1][1])/2];let b=1e9,bi=0;this.path.forEach((p,i)=>{const r=Math.hypot(p[0]-m[0],p[1]-m[1]);if(r<b){b=r;bi=i}});if(b<45&&!this.open.some(o=>Math.abs(o.s0-bi*2)<50))this.open.push({s0:bi*2-25,s1:bi*2+25,x:this.path[bi][0],z:this.path[bi][1],stand:d.id,brush:1})}
   this.open.sort((a,b)=>a.s0-b.s0);
   // deer: the leader runs the line, the rest string out behind
   this.deer=o.deer.map((rec,i)=>({rec,i,lag:i*(elk?4+R()*4:5+R()*6),off:i?(R()-.5)*(elk?9:5):0,s:0,x:bx+i*2,z:bz-i*1.5,h:R()*6,v:0,st:'bed',pause:0,seen:0}));this.lead=this.deer[0];

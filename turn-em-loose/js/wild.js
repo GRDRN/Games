@@ -2,8 +2,8 @@
 // A few groups are kept within a couple of hundred metres of you. They come in where you are not looking, feed, look up,
 // drift along, and get out of there when you, the truck, the dogs or a gun come too close.
 import * as THREE from '../lib/three.min.js?v=1';
-import {cover,height,clamp,creekX} from './block.js?v=17';
-import {loadCritter,Critter} from './critter.js?v=17';
+import {cover,height,clamp,creekD,LINE} from './block.js?v=18';
+import {loadCritter,Critter} from './critter.js?v=18';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),R=Math.random,V3=THREE.Vector3;
 // near: how close you get before they go. seen: how far off they look up. r, y: the part a shot can hit, for a grown one
 const KIND={
@@ -16,9 +16,9 @@ export class Wild{
  // models are put back on the shelf, not thrown away
  drop(a,k){a.c.root.removeFromParent();(this.spare[k]??=[]).push(a.c)}
  take(k,s){const c=this.spare[k]?.pop()||new Critter(this.kits[k]);c.size=s;c.root.scale.setScalar(s);c.root.rotation.order='YZX';this.C.g.add(c.root);return c}
- free(x,z,r){for(const t of this.C.close(x,z,r))if(!t.small)return false;return Math.abs(x-creekX(z))>4}
+ free(x,z,r){for(const t of this.C.close(x,z,r))if(!t.small)return false;return creekD(x,z)>4}
  // somewhere they would be, that you can't see right now
- come(k,me,look,sees){const K=KIND[k];for(let n=0;n<18;n++){const a=R()*6.283,L=K.far[0]+R()*(K.far[1]-K.far[0]),x=me.x+Math.sin(a)*L,z=me.z-Math.cos(a)*L;if(Math.abs(x)>560||Math.abs(z)>560||!K.like(cover(x,z))||n<11&&k!=='rabbit'&&cover(x,z).timber>.4||!this.free(x,z,.8))continue;if(Math.abs(wrap(a-look))<1&&sees(x,z))continue;return this.pack(k,x,z)}return null}
+ come(k,me,look,sees){const K=KIND[k];for(let n=0;n<18;n++){const a=R()*6.283,L=K.far[0]+R()*(K.far[1]-K.far[0]),x=me.x+Math.sin(a)*L,z=me.z-Math.cos(a)*L;if(Math.max(Math.abs(x),Math.abs(z))>LINE+40||!K.like(cover(x,z))||n<11&&k!=='rabbit'&&cover(x,z).timber>.4||!this.free(x,z,.8))continue;if(Math.abs(wrap(a-look))<1&&sees(x,z))continue;return this.pack(k,x,z)}return null}
  pack(k,x,z,n){const K=KIND[k];n??=k==='rabbit'?1:this.few?4:3+(R()*4|0);const p={kind:k,x,z,h:R()*6.283,t:8+R()*14,st:'feed',list:[]};for(let i=0;i<n;i++){const s=K.sizes[i%K.sizes.length]*(.96+R()*.08),a=i*2.4,L=i?K.gap*Math.sqrt(i)*(.8+R()*.4):0;let X=x+Math.sin(a)*L,Z=z+Math.cos(a)*L;if(!this.free(X,Z,.4)){X=x+(R()-.5)*3;Z=z+(R()-.5)*3}
    p.list.push({c:this.take(k,s),s,x:X,z:Z,y:0,lift:0,ox:X-x,oz:Z-z,h:R()*6.283,v:0,st:'feed',act:'nib',q:1,t:1+R()*4,ph:R()*9})}this.packs.push(p);return p}
  // a shot, or anything else loud
@@ -40,7 +40,7 @@ export class Wild{
    if(p.st!=='run'&&live.length){let who=null;const close=K.near*pace;if(live.some(a=>near(a.x,a.z)<close))who=me;else for(const m of movers)if(live.some(a=>Math.hypot(a.x-m.x,a.z-m.z)<(p.kind==='rabbit'?9:20))){who=m;break}
     if(who)this.spook(p,{x:who.x,z:who.z});
     else if(p.t<0){if(p.st==='feed'){let a,L,x,z;for(let k=0;k<4;k++){a=p.h+(R()-.5)*(2.2+k);L=7+R()*12;x=p.x+Math.sin(a)*L;z=p.z-Math.cos(a)*L;if(cover(x,z).timber<.4&&near(x,z)>K.near)break} // they like the edges and the open
-     p.t=1;if(Math.abs(x)<555&&Math.abs(z)<555&&K.like(cover(x,z))&&this.free(x,z,1)){p.h=a;p.st='move';p.t=L/K.walk+3;for(const b of live){b.tx=x+b.ox;b.tz=z+b.oz;b.st='move';b.t=R()*3}}else p.h=R()*6.283}else{p.st='feed';p.t=9+R()*16;for(const b of live)if(b.st==='move'){b.st='feed';b.act='nib';b.q=0;b.t=1+R()*3}}}
+     p.t=1;if(Math.max(Math.abs(x),Math.abs(z))<LINE+35&&K.like(cover(x,z))&&this.free(x,z,1)){p.h=a;p.st='move';p.t=L/K.walk+3;for(const b of live){b.tx=x+b.ox;b.tz=z+b.oz;b.st='move';b.t=R()*3}}else p.h=R()*6.283}else{p.st='feed';p.t=9+R()*16;for(const b of live)if(b.st==='move'){b.st='feed';b.act='nib';b.q=0;b.t=1+R()*3}}}
     if(p.kind==='hog'&&(p.snd=(p.snd??R()*6)-dt)<0){p.snd=5+R()*9;if(D<120)this.cry('hog',live[0])}}
    if(p.st==='run'&&live.every(a=>a.st==='feed')){p.st='feed';p.t=6+R()*8}
    for(const a of p.list)this.one(a,p,K,dt,me,D)}}
@@ -51,7 +51,7 @@ export class Wild{
     if(!fly||a.lift<9){const f=q=>[a.x+Math.sin(q)*3,a.z-Math.cos(q)*3];if(!this.clear(...f(a.go)))for(const q of[.5,-.5,1,-1,1.6,-1.6])if(this.clear(...f(a.go+q))){a.go+=q*Math.min(1,dt*7);break}}
     a.h+=clamp(wrap(h-a.h),-dt*6,dt*6);a.v+=(V-a.v)*Math.min(1,dt*3.2);a.x+=Math.sin(a.h)*a.v*dt;a.z-=Math.cos(a.h)*a.v*dt;a.L+=a.v*dt;
     if(fly){a.air+=dt;const top=11,up=a.L<95?Math.min(4.2,(top-a.lift)*1.3):-2.6;a.vy=(a.vy||2)+(up-(a.vy||2))*Math.min(1,dt*2.4);a.lift=Math.max(0,a.lift+a.vy*dt);a.L<95&&a.lift<top-1.2?c.loop('fly',.17,dt):c.loop('fly',.30,dt);if(a.lift<=0&&a.L>95){a.st='run';a.L=60;a.lift=0;a.t=0}}
-    else{c.move('run',a.v*dt);if(a.L>(p.kind==='rabbit'?26:70)&&Math.hypot(a.x-me.x,a.z-me.z)>K.near*1.7||Math.abs(a.x)>600||Math.abs(a.z)>600){a.st='feed';a.act='look';a.q=0;a.t=3+R()*4;a.ox=(R()-.5)*K.gap*2;a.oz=(R()-.5)*K.gap*2}}}}
+    else{c.move('run',a.v*dt);if(a.L>(p.kind==='rabbit'?26:70)&&Math.hypot(a.x-me.x,a.z-me.z)>K.near*1.7||Math.max(Math.abs(a.x),Math.abs(a.z))>LINE+80){a.st='feed';a.act='look';a.q=0;a.t=3+R()*4;a.ox=(R()-.5)*K.gap*2;a.oz=(R()-.5)*K.gap*2}}}}
   else if(a.st==='flush'){if((a.t-=dt)<0){a.q+=dt/.55;a.h+=clamp(wrap(a.go-a.h),-dt*9,dt*9);c.play('flush',a.q);if(a.q>=1){a.st='fly';a.lift=.25;a.v=6;a.air=0;a.vy=4;a.t=0}}else c.play('look',1)}
   else if(a.st==='move'){if((a.t-=dt)<0){const dx=a.tx-a.x,dz=a.tz-a.z,L=Math.hypot(dx,dz);if(L<.4){a.st='feed';a.act='graze';a.q=0;a.t=2+R()*4}else{a.h+=clamp(wrap(Math.atan2(dx,-dz)-a.h),-dt*1.8,dt*1.8);a.v=K.walk*(a.s<.7&&p.kind==='hog'?1.15:1);const x=a.x+Math.sin(a.h)*a.v*dt,z=a.z-Math.cos(a.h)*a.v*dt;if(this.clear(x+Math.sin(a.h)*.4,z-Math.cos(a.h)*.4,.25)){a.x=x;a.z=z}else a.h+=dt*2;c.move('walk',a.v*dt)}}else c.play('look',.2)}
   else{ // feeding: head down, work at it, look up now and then, and look hard at whatever is coming

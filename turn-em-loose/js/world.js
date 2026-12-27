@@ -1,7 +1,7 @@
 // The woods on screen: ground, photographed timber and brush, creek, sky, light, weather and the final film-look pass.
 // Atmosphere, forest pictures and the film pass are carried over from Heavy Timber; the ground, planting and roads are this game's own.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,inPines,PINEBOX,hardwood,STANDS,LAND} from './block.js?v=17';
+import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekD,waterStrip,HALF,inPines,PINEBOX,PINEROW,hardwood,STANDS,LAND} from './block.js?v=18';
 export {rnd,height,cover};
 const V3=THREE.Vector3;
 export const WX={
@@ -148,9 +148,10 @@ export class World{
  plant(){
   const R=rnd(77),T=this.trees=[],put=(x,z,k,s)=>T.push({x,z,y:height(x,z)-.10,k,s,a:R()*6.283,t:R()});
   // planted pines stand in rows
-  const[X0,X1,Z0,Z1]=PINEBOX;for(let x=X0;x<X1;x+=4.4)for(let z=Z0;z<Z1;z+=3.1){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(inPines(px,pz)>-1||R()<.10)continue;const c=cover(px,pz);if(c.timber<.55)continue;put(px,pz,5,.50+R()*.12)}
-  for(let i=-92;i<92;i++)for(let j=-92;j<92;j++){const x=(i+R()*.9)*6.9,z=(j+R()*.9)*6.9,r=R(),c=cover(x,z);
+  const[X0,X1,Z0,Z1]=PINEBOX,NI=Math.ceil(HALF/6.9);for(let x=X0;x<X1;x+=PINEROW[0])for(let z=Z0;z<Z1;z+=PINEROW[1]){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(inPines(px,pz)>-1||R()<.10)continue;const c=cover(px,pz);if(c.timber<.55)continue;put(px,pz,5,.50+R()*.12)}
+  for(let i=-NI;i<NI;i++)for(let j=-NI;j<NI;j++){const x=(i+R()*.9)*6.9,z=(j+R()*.9)*6.9,r=R(),c=cover(x,z);
    if(inPines(x,z)<2)continue;
+   if(c.young>.6){if(r<.42)put(x,z,5,.05+R()*.05);continue}
    if(c.cut>.6){if(r<.016)put(x,z,R()<.6?4:R()<.5?0:3,.7+R()*.3);else if(r<.30)put(x,z,5,.07+R()*R()*.16);continue} // a few seed trees and volunteer pines
    if(c.timber<.35)continue;const e=1-Math.abs(c.timber*2-1);
    if(c.swamp>.5){if(r>.93)continue;const q=R();put(x,z,q<.34?3:q<.52?0:q<.66?7:q<.84?6:4,.8+R()*.55);continue}
@@ -170,7 +171,7 @@ export class World{
   // ground: a polar grid, dense underfoot
   const rad=[0,.8],gk=Math.pow(520/.8,1/(q.rings-1)),cap=q.rings>100?4.5:6;while(rad.at(-1)<520){const o=rad.at(-1);rad.push(o<230?Math.min(o*gk,o+cap):o*1.09)}
   const nr=rad.length-1,na=q.segs,turn=j=>{const o=(j/na*2-1)*Math.PI;return ya+o*(.5+.5*o*o/9.8696)},lay=[],pos=[],mix=[],idx=[],uv=[];
-  for(let i=0;i<=nr;i++){const rr=rad[i];for(let j=0;j<=na;j++){const a=turn(j),px=x+Math.sin(a)*rr,pz=z-Math.cos(a)*rr,c=cover(px,pz),cd=Math.abs(px-creekX(pz));
+  for(let i=0;i<=nr;i++){const rr=rad[i];for(let j=0;j<=na;j++){const a=turn(j),px=x+Math.sin(a)*rr,pz=z-Math.cos(a)*rr,c=cover(px,pz),cd=creekD(px,pz);
     pos.push(px,height(px,pz),pz);uv.push(px,pz);
     const leaf=(c.timber>.5?.55+.45*ss(.5,1,c.timber):0)*(1-c.field)*(1-c.lane),sand=Math.max(c.road,(1-ss(2.6,5.6,cd))*.9,c.lane*.45*ss(.56,.7,fbm(px*.09,pz*.09)));
     mix.push(Math.max(leaf,c.cut*.35),sand,c.field*.0+c.lane*.30*ss(.45,.65,fbm(px*.06+4,pz*.06)),c.field>.4?1+c.field:Math.max(c.lane*.9,c.cut,c.pond*.7))}}
@@ -182,7 +183,7 @@ export class World{
   if(G.attributes.normal.getY(400)<0){for(let i=0;i<idx.length;i+=3){const t=idx[i];idx[i]=idx[i+1];idx[i+1]=t}G.setIndex(idx);G.computeVertexNormals()}
   const gm=new THREE.Mesh(G,this.mGround);gm.receiveShadow=true;gm.userData.own=1;gm.frustumCulled=false;g.add(gm);
   // creek
-  if(Math.abs(x-creekX(z))<260){const P=[],A=[],I=[],n=10;let j=0;for(let zz=z-230;zz<=z+230;zz+=2,j++){const cx=creekX(zz),h=waterY(zz);for(let i=0;i<=n;i++){const px=cx+(i/n*2-1)*7;P.push(px,h,zz);A.push(h-height(px,zz),0);if(j&&i){const a=j*(n+1)+i,b=a-n-1;I.push(b-1,a-1,b,b,a-1,a)}}}
+  const cw=waterStrip(x,z,240);if(cw.I.length){const{P,A,I}=cw;
    const W=new THREE.BufferGeometry();W.setAttribute('position',new THREE.Float32BufferAttribute(P,3));W.setAttribute('aW',new THREE.Float32BufferAttribute(A,2));W.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((_,i)=>i%3===1?1:0),3));W.setIndex(I);const wm=new THREE.Mesh(W,this.mWater);wm.receiveShadow=true;wm.renderOrder=1;wm.frustumCulled=false;wm.userData.own=1;g.add(wm)}
   // timber
   const F=[],AT=this.atlas;this.near=[];this.uEye.value.set(x,eye,z);const shade=this.shadeMap(),spot=(px,pz,rx,k)=>shade(px-x,pz-z,rx,k);
@@ -198,7 +199,7 @@ export class World{
    const f={d,p:[px,Math.min((y0+y1)/2,height(px,pz)+.1)-.05,pz,W],b:[h,.5,(y1-y0)/.72,1],r,c:[(tint||(kind==='hay'?.88:kind==='woods'?.84:.9))+R()*.25,lit(px,pz,cover(px,pz)),kind==='hay'?-1:kind==='grass'?-2:0,win<1?1:0]};F.push(f);return f};
   // how high a plant may stand here without hiding a deer that is crossing
   const lim=d=>d<6?.34:d<12?.42:d<45?.55:.8;
-  for(let i=0;i<q.grass*K;i++){const d=3.2+Math.pow(R(),1.35)*(q.grassFar-3),a=ya+(R()*2-1)*(all?180:arc+28)/57.3,px=x+Math.sin(a)*d,pz=z-Math.cos(a)*d;if(Math.abs(px-creekX(pz))<3.6)continue;
+  for(let i=0;i<q.grass*K;i++){const d=3.2+Math.pow(R(),1.35)*(q.grassFar-3),a=ya+(R()*2-1)*(all?180:arc+28)/57.3,px=x+Math.sin(a)*d,pz=z-Math.cos(a)*d;if(creekD(px,pz)<3.6)continue;
    const c=cover(px,pz),r=R(),patch=fbm(px*.09+9,pz*.09),edge=1-Math.abs(c.timber*2-1);if(c.road>.35&&R()<.93)continue;
    const top=(f,m)=>{if(f.b[0]>m)f.b[0]=m*(.75+R()*.25)};
    if(c.field>.6){if(r<.75)top(strip('hay',px,pz,.5+R()*.5,.5+R()*.4,.80),.26);else top(strip('grass',px,pz,.3,.5),.35)}
