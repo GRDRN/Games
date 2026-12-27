@@ -1,7 +1,7 @@
 // The woods on screen: ground, photographed timber and brush, creek, sky, light, weather and the final film-look pass.
 // Atmosphere, forest pictures and the film pass are carried over from Heavy Timber; the ground, planting and roads are this game's own.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekD,waterStrip,HALF,inPines,PINEBOX,PINEROW,hardwood,STANDS,LAND,pineSize} from './block.js?v=22';
+import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekD,waterStrip,HALF,inPines,PINEBOX,PINEROW,hardwood,STANDS,LAND,pineSize} from './block.js?v=23';
 export {rnd,height,cover};
 const V3=THREE.Vector3;
 export const WX={
@@ -253,9 +253,12 @@ export class World{
   if(grey){const L=.40+.60*ss(0,.45,k);sky.uTint.value.setRGB(1,1,1);sky.uK.value=.95*L;F.uFogC.value.setRGB(.51,.555,.58).multiplyScalar(L*.95);F.uFogS.value.copy(F.uFogC.value);F.uFog.value.set(w.fog,w.mist*(1-.65*k)).multiplyScalar(.7)}
   else{sky.uTint.value.setRGB(1,1,1);sky.uK.value=.80;F.uFogC.value.setRGB(.40,.44,.47);F.uFogS.value.setRGB(.92,.70,.46);F.uFog.value.set(Math.max(w.fog,.0007),w.mist*.10)}
   this.uAmbT.value.copy(this.u.uFogC.value).multiplyScalar(w.amb*1.25);
+  this.air0={c:this.u.uFogC.value.clone(),s:this.u.uFogS.value.clone(),f:this.u.uFog.value.clone()};
   this.expo=w.expo*(grey?2.4:1.7);
   if(force||Math.abs((this.envT??9)-k)>.12){this.envT=k;this.envG.color.setRGB(.13,.105,.08).multiplyScalar(w.snow?4:1);const ut=this.mSky.uniforms.uTint.value,u0=ut.clone();ut.multiply(grey?new THREE.Color(1.04,1,.95):new THREE.Color(.84,1.06,.98));const e=this.pm.fromScene(this.envScene,0,1,900);ut.copy(u0);this.scene.environment=e.texture;this.envRT?.dispose();this.envRT=e;this.scene.environmentIntensity=w.amb*1.25;this.shadowAt.set(1e9,0,0)}
  }
+ // seen from the seat: a little mist between the trees ahead, k 0 to 1, and back to the morning's own air on foot
+ haze(k){const F=this.u,A=this.air0;if(!A)return;const g=(A.c.r+A.c.g+A.c.b)/3,t=this.hz??=new THREE.Color();F.uFogC.value.copy(A.c).lerp(t.setRGB(g*1.03,g*1.08,g*1.06),k*.7);F.uFogS.value.copy(A.s).lerp(t.setRGB(.74,.75,.70),k*.55);F.uFog.value.set(A.f.x+(Math.max(A.f.x,.0030)-A.f.x)*k,A.f.y+(Math.max(A.f.y,.0085)-A.f.y)*k)}
  shadowFocus(p,r){ // re-aim the shadow map at what is being looked at
   if(this.shadowAt.distanceToSquared(p)<r*r*.03&&Math.abs(this.shadowR-r)<r*.2&&!this.dyn){return}
   this.shadowAt.copy(p);this.shadowR=r;const c=this.sun.shadow.camera;c.left=c.bottom=-r;c.right=c.top=r;c.near=1;c.far=260;c.updateProjectionMatrix();
@@ -268,8 +271,8 @@ export class World{
   this.mBlur=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null},d:{value:new THREE.Vector2()}},vertexShader:vs,fragmentShader:'varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.2;for(int i=1;i<6;i++){float f=float(i);float w=.16*exp(-f*f*.09);c+=(texture2D(t,v+d*f).rgb+texture2D(t,v-d*f).rgb)*w;}gl_FragColor=vec4(c,1.);}'});
   this.mRay=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null},z:{value:null},sun:{value:new THREE.Vector2()},asp:{value:1},one:{value:1}},vertexShader:vs,fragmentShader:`varying vec2 v;uniform sampler2D t,z;uniform vec2 sun;uniform float asp,one;void main(){vec2 d=(sun-v)*(one>.5?.62:.10);float l=length(d);d*=min(1.,.62/max(l,.001));vec3 c=vec3(0.);float w=0.;for(int i=0;i<12;i++){float f=(float(i)+.5)/12.;vec2 u=v+d*f;float k=1.-f*.55;
      vec3 s;if(one>.5){float o=step(.99995,texture2D(z,u).r);vec2 e=(u-sun)*vec2(asp,1.);s=min(texture2D(t,u).rgb,vec3(1.4))*o*(.25+exp(-dot(e,e)*5.));}else s=texture2D(t,u).rgb;c+=s*k;w+=k;}gl_FragColor=vec4(c/w,1.);}`});
-  this.mFinal=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,defines:{TAPS:this.q.taps},uniforms:{ry:{value:null},rk:{value:0},grade:{value:0},t:{value:null},b:{value:null},z:{value:null},res:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2()},focus:{value:60},coc:{value:0},expo:{value:1},scope:{value:0},asp:{value:1},sway:{value:new THREE.Vector2()},time:{value:0},flash:{value:0},night:{value:0},rad:{value:.46}},vertexShader:vs,
-   fragmentShader:`varying vec2 v;uniform sampler2D t,b,z,ry;uniform float rk,grade;uniform vec2 res,nf,sway;uniform float focus,coc,expo,scope,asp,time,flash,night,rad;
+  this.mFinal=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,defines:{TAPS:this.q.taps},uniforms:{ry:{value:null},rk:{value:0},grade:{value:0},t:{value:null},b:{value:null},z:{value:null},res:{value:new THREE.Vector2()},nf:{value:new THREE.Vector2()},focus:{value:60},coc:{value:0},expo:{value:1},scope:{value:0},asp:{value:1},sway:{value:new THREE.Vector2()},time:{value:0},flash:{value:0},night:{value:0},rad:{value:.46},rush:{value:0}},vertexShader:vs,
+   fragmentShader:`varying vec2 v;uniform sampler2D t,b,z,ry;uniform float rk,grade;uniform vec2 res,nf,sway;uniform float focus,coc,expo,scope,asp,time,flash,night,rad,rush;
     float lin(float d){return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
     float cc(float d){return clamp(abs(1./focus-1./d)*coc,0.,1.);}
     vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -282,6 +285,8 @@ export class World{
       c=s/w;}else
      #endif
      c=texture2D(t,u).rgb;
+     // speed from the seat: the edges stream past, while the trail ahead and the machine under you stay sharp
+     float zd=rush>0.?lin(texture2D(z,u).r):0.;if(zd>1.7){vec2 e=u-vec2(.5,.62);float m=smoothstep(.16,.62,length(e*vec2(min(asp,1.6),1.)))*rush*smoothstep(1.7,4.5,zd);if(m>.02){vec3 s=min(c,vec3(4.));float w=1.,j=fract(sin(dot(u*res,vec2(12.9898,78.233)))*43758.5453);for(int i=0;i<7;i++){vec2 o=u-e*m*.055*(float(i)+j)/7.;float k=step(1.7,lin(texture2D(z,o).r));s+=min(texture2D(t,o).rgb,vec3(4.))*k;w+=k;}c=s/w;}}
      if(scope>.5){vec2 e=(u-.5)*.0016*r*r;c.r=mix(c.r,texture2D(t,u+e).r,.8);c.b=mix(c.b,texture2D(t,u-e).b,.8);}
      c+=texture2D(b,u).rgb*.10;if(rk>0.)c+=texture2D(ry,u).rgb*rk;c*=expo;c=aces(c);
      float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.04);c=mix(c,c*c*(3.-2.*c),.42);
