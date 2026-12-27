@@ -35,6 +35,17 @@ button{font:400 calc(var(--u)*4.4) "Titan One",sans-serif;color:#fff;border:0;ba
 #call.go{animation:call var(--d,1.6s) both}@keyframes call{0%{opacity:0;transform:scale(.3) rotate(-7deg)}12%{opacity:1;transform:scale(1.16) rotate(-2deg)}20%{transform:scale(1) rotate(-2deg)}84%{opacity:1;transform:rotate(-2deg)}100%{opacity:0;transform:translateY(-30%) rotate(-2deg)}}
 #call.hot{color:#ff7a2c}#call.bad{color:#d9ccef}
 #tip{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);background:rgba(22,10,38,.88);padding:.5em 1.1em;border-radius:1em;font-size:calc(var(--u)*3.3);opacity:0;transition:opacity .3s;max-width:60%;white-space:nowrap;text-align:center}#tip.on{opacity:1}
+/* first-minute practice: a card in place of the scoreboard */
+#hud.les #board,#hud.les .side,#hud.les #tip{display:none}#hud.les #call{top:23%}#hud.les:has(.away) #call{top:18%}
+#les{position:absolute;top:calc(var(--u)*1.4);left:50%;transform:translateX(-50%);width:calc(var(--u)*82);transition:transform .22s;padding:calc(var(--u)*1.2) calc(var(--u)*2) calc(var(--u)*1.5);background:rgba(26,16,36,.92);border:calc(var(--u)*.6) solid var(--ink);border-radius:calc(var(--u)*2.8);text-align:center}
+#les ol{display:flex;justify-content:center;gap:calc(var(--u)*1.2);list-style:none;font-size:calc(var(--u)*2.7);line-height:1}#les li{padding:.3em 1.1em .35em;border-radius:9em;background:#44325f;color:#cbbbe6}#les li.now{background:var(--gold);color:var(--ink)}#les li.ok{background:#2fae5c;color:#fff}#les li.ok:before{content:"✓ "}
+#les strong{display:block;font:400 calc(var(--u)*5.1)/1.1 "Titan One",sans-serif;margin-top:calc(var(--u)*1.1)}#les strong b{font-weight:400;color:var(--gold)}#les.yay strong{color:#6ff09a}
+#les p{font-size:calc(var(--u)*3.3);line-height:1.2;margin-top:.15em;color:#e6dcf6}
+#les.away{transform:translate(-50%,-130%)}
+#les.no{animation:no .3s}@keyframes no{25%{margin-left:calc(var(--u)*-1.4)}75%{margin-left:calc(var(--u)*1.4)}}
+#skip{position:absolute;right:calc(var(--u)*12);top:calc(var(--u)*1.4);height:calc(var(--u)*9);font-size:calc(var(--u)*3.2);pointer-events:auto;padding:0 1em}
+#mark{position:absolute;left:0;top:0}#mark span{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font:400 calc(var(--u)*4)/1 "Titan One",sans-serif;color:var(--gold);-webkit-text-stroke:calc(var(--u)*.9) var(--ink);paint-order:stroke fill;animation:bob .5s infinite alternate ease-in-out}#mark span:after{content:"";display:block;margin:calc(var(--u)*.5) auto 0;width:calc(var(--u)*4.4);height:calc(var(--u)*3);background:var(--gold);clip-path:polygon(0 0,100% 0,50% 100%)}@keyframes bob{to{margin-top:calc(var(--u)*-1.6)}}
+.les~#pad #bG,.les~#pad #bW{opacity:.25}#pad .go,#pad .go2{opacity:1;animation:go .55s infinite alternate}@keyframes go{from{box-shadow:0 0 0 calc(var(--u)*.5) #fff,inset 0 calc(var(--u)*-1.2) 0 rgba(0,0,0,.25)}to{box-shadow:0 0 0 calc(var(--u)*2.2) rgba(255,210,60,.85),inset 0 calc(var(--u)*-1.2) 0 rgba(0,0,0,.25)}}
 /* touch pad */
 #pad{position:absolute;inset:0;pointer-events:none}
 .b,#base,#knob{position:absolute;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center}
