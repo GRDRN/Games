@@ -56,13 +56,9 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;
 body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align-items:center;justify-content:center;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));z-index:5}#card>div{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:20px;width:min(980px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y}#card h2{font-size:clamp(26px,4.4vw,40px)}#card .big{font:700 clamp(40px,8vw,68px)/1 "Zilla Slab"}#card img,#card canvas{width:100%;border-radius:5px;display:block}
 .meter{position:relative;height:26px;margin:22px 0 26px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 6px no-repeat}.meter b{position:absolute;left:0;top:10px;height:6px;background:var(--blaze)}.meter u{position:absolute;top:4px;bottom:4px;width:2px;background:var(--ink);text-decoration:none}.meter u span{position:absolute;top:20px;font:500 13px Barlow;color:var(--dim);white-space:nowrap;transform:translateX(-50%)}.meter u:last-child span{transform:translateX(-86%)}.meter u:nth-child(2) span{top:-20px}
 @media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}#say{width:88vw;top:calc(100px + var(--st))}#calls{bottom:calc(128px + var(--sb))}#fire{width:88px;height:88px}#rng{bottom:calc(122px + var(--sb));right:calc(16px + var(--sr));left:auto;transform:none;text-align:right}#turret{bottom:calc(70px + var(--sb));left:14px;transform:none}#calls.hide{display:none}}
-<<<<<<< index.html
-@media(max-height:430px){#tl canvas{width:62px;height:62px}#calls button{min-height:40px}#card>div{padding:14px}#map{max-height:none}}
-#home{position:absolute;left:calc(28px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}
-=======
 @media(max-width:720px){#tr{max-width:48vw}#hud.foot #tl canvas{width:104px;height:104px}#hud.foot #say,#hud.drv #say{top:calc(130px + var(--st))}#hud.foot #calls{bottom:auto;top:calc(116px + var(--st))}#hud.foot #trackb{bottom:calc(172px + var(--sb))}#hud.foot #rng{bottom:calc(172px + var(--sb))}#wheel{width:116px;height:116px}#steer{width:48%;height:44%;padding-left:calc(16px + var(--sl))}#gas,#brk{width:78px}#ped{gap:9px}}
 @media(max-height:430px){#walkz{width:124px;height:124px;bottom:calc(4px + var(--sb))}#ring{left:10px;top:10px;width:104px;height:104px}#ring b{left:27px;top:27px;width:46px;height:46px}#hud.foot #tl canvas{width:104px;height:104px}#tl canvas{width:62px;height:62px}#calls button{min-height:40px}#card>div{padding:14px}#map{max-height:none}}
->>>>>>> /tmp/th.html
+#home{position:absolute;left:calc(28px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Heavy Timber</h2><i><b></b></i><p class="dim small" id="lmsg">Walking in before daylight</p></div>
@@ -80,13 +76,8 @@ body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align
  <div id="ped"><button id="brk">Brake</button><button id="gas">Gas</button></div><div id="dtop"><button id="out">Get out</button></div>
  <div id="act"><button id="scope">Scope</button><button id="fire">Fire</button><button id="breath">Breath</button></div>
 </div>
-<<<<<<< index.html
-<div class="scr" id="card"><div></div></div>
-<script type="module" src="js/game.js?v=9"></script>
-=======
 <div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/game.js"></script>
->>>>>>> /tmp/th.html
+<script type="module" src="js/game.js?v=10"></script>
 <style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show"></script>
 </body></html>

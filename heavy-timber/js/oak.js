@@ -1,6 +1,6 @@
 // White oak ridge in real geometry: grown trees, saplings, brush, logs and loose leaves, lit and fogged like everything else.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,height,cover,fbm,creekX} from './world.js?v=9';
+import {rnd,height,cover,fbm,creekD} from './world.js?v=10';
 const D2=57.29578,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const TREE=['oakA','oakB','oakC','poleA','poleB','pineA','pineB','cedar'],RAD=[.44,.33,.56,.115,.075,.29,.21,.12],GREEN=new Set(['pineA','pineB','cedar']);
 // The floor is kept open, like a real oak ridge in late fall: leaf litter, trunks, hardly any brush below head height.
@@ -45,7 +45,7 @@ export class Ridge{
   for(const t of W.trees){const d=Math.hypot(t.x-x,t.z-z);if(d>395||d<6)continue;const a=ang(t.x,t.z);if(!clear&&a<15&&d<90)continue; // the view to the far slope is kept open
    if(a>arc+32&&d>40)continue;if(a<arc+8&&(clear?clear(t,d,a):shoot(t,d,t.x-x,t.z-z,c0)))continue;if(near.some(n=>Math.hypot(n.x-t.x,n.z-t.z)<(d<75?6.5:3.4)))continue;
    const k=t.k===5||t.k<4&&t.t<.2?(t.t>.45||t.t<.1?5:6):t.k===6?7:t.k===4?4:t.k===7?3+(t.t>.5):t.t>.86?2:t.t>.45?0:1;tree(t.x,t.z,k,k===7?.55+t.t*.6:t.s*(k>2?1:.98),t.a)}
-  const ok=(c,px,pz)=>c.timber>.55&&c.field<.2&&Math.abs(px-creekX(pz))>4,free=(px,pz,r)=>!near.some(n=>Math.hypot(n.x-px,n.z-pz)<r);
+  const ok=(c,px,pz)=>c.timber>.55&&c.field<.2&&creekD(px,pz)>4,free=(px,pz,r)=>!near.some(n=>Math.hypot(n.x-px,n.z-pz)<r);
   const scatter=(n,d0,d1,pw,wide,fn)=>{for(let i=0;i<n;i++){const d=d0+Math.pow(R(),pw)*(d1-d0),[px,pz]=at((R()*2-1)*(arc+wide),d);if(ok(cover(px,pz),px,pz))fn(px,height(px,pz),pz,d,i)}};
   const K=phone?.5:1;
   if(!clear){

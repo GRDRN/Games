@@ -1,3 +1,4 @@
+import {land} from './river.js?v=10';
 // Guns, glass, gear, places, weather, records and the ballistics solver.
 export const YD=0.9144, FPS=0.3048;
 
@@ -49,7 +50,16 @@ export const STANDS=[
  {id:'oak',name:'White oak ridge',x:-52,z:118,h:5.6,yaw:222,arc:80,type:'tree',desc:'Ladder stand among old oaks, looking over a hollow to the grassy far slope. Shots of 140 to 330 yards.',far:[128,300],cover:.55},
  {id:'creek',name:'Creek crossing',x:-168,z:-22,h:2.3,yaw:284,arc:75,type:'ground',desc:'A gravel bar on a shallow mountain river. Deer wade across in the open, 100 to 350 yards up the valley.',far:[92,320],cover:.6},
  {id:'lane',name:'Powerline cut',x:60,z:34,h:6,yaw:180,arc:44,type:'tree',desc:'High stand looking down a cleared line. Deer cross the gap at 100 to 400 yards.',far:[92,362],cover:.35},
+ // Peaceful Valley, on the real lie of the land. from: the road the drive in starts on, near which point, and which way along it
+ {id:'deck',valley:1,name:'Big log deck',x:680,z:-98,h:4.6,yaw:228,arc:112,type:'box',desc:'Tower blind by the log landing, high over the east cutover. Deer cross the briars at 90 to 350 yards.',far:[80,310],cover:.15,from:['log road',[335,230],1]},
+ {id:'bourland',valley:1,name:'Bourland deck',x:226,z:-219,h:5.4,yaw:205,arc:90,type:'tree',desc:'Ladder stand at the end of the old logging trail, where the big woods meet the cutover. Shots of 80 to 300 yards.',far:[74,275],cover:.4,from:['Powell Road',[103,318],-1]},
+ {id:'enon',valley:1,name:'Enon deck',x:466,z:532,h:5.4,yaw:292,arc:100,type:'tree',desc:'High stand over a hillside of knee-high pines. The longest look on this ground, 90 to 390 yards.',far:[82,350],cover:.25,from:['Enon Church Road',[150,290],1]},
+ {id:'ridge',valley:1,name:'Ridge trail',x:-485,z:264,h:5.4,yaw:300,arc:96,type:'tree',desc:'Up on the spine of the ridge, big woods behind you and the west cutover falling away. Shots of 80 to 330 yards.',far:[76,300],cover:.35,from:['Deer Hill Road',[-404,-190],1]},
 ];
+export const PLACES=[{id:'valley',name:'Peaceful Valley',desc:'The real hills, roads and creeks of southwest Itawamba County, Mississippi: big woods, planted pines and cutover, with deer, turkeys, hogs and rabbits.'},{id:'high',name:'High Country',desc:'Hayfield, oak ridge and a cold mountain river.'}];
+export const here=s=>s.valley?land.valley:!land.valley&&(s.id==='creek')===land.river; // is this stand on the ground under the game
+export const standsOf=p=>STANDS.filter(s=>!!s.valley===(p==='valley'));
+export const kindOf=s=>s.valley?2:s.id==='creek'?1:0;
 export const WX={
  clear:{name:'Clear and frosty',sky:'skydawn',sun:5.2,amb:.55,fog:.0008,mist:.0045,snow:0,expo:1.02,move:1.05},
  mist:{name:'Ground fog',sky:'skydawn',sun:2.6,amb:.7,fog:.0026,mist:.020,snow:0,expo:1.05,move:1.0},

@@ -1,8 +1,9 @@
 // A clear mountain river in full daylight: shallow blue water over cobbles, boulders, spruce slopes, snow peaks up the valley.
 // The stand looks straight up the river. u runs up the valley from the stand, v to the right of it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,noise,height,cover} from './world.js?v=9';
-export const land={river:false};
+import {rnd,fbm,noise,height,cover,creekD} from './world.js?v=10';
+// which ground is under the game: 0 the hayfield woods, 1 the river, 2 Peaceful Valley. Everything that asks where things are looks here
+export const land={river:false,valley:false,get k(){return this.valley?2:this.river?1:0},set k(v){this.river=v===1;this.valley=v===2}};
 const X0=-168,Z0=-22,YAW=284/57.29578,FX=Math.sin(YAW),FZ=-Math.cos(YAW),RX=Math.cos(YAW),RZ=Math.sin(YAW);
 const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 export const toUV=(x,z)=>[(x-X0)*FX+(z-Z0)*FZ,(x-X0)*RX+(z-Z0)*RZ],toXZ=(u,v)=>[X0+u*FX+v*RX,Z0+u*FZ+v*RZ];
@@ -24,7 +25,7 @@ export const floats=(x,z,y)=>land.river&&wet(x,z)?Math.max(y,-.10):y;
 export const toRiver=(x,z)=>{const[u,v]=toUV(x,z),c=mid(u),h=half(u)*.72;return toXZ(u,c+Math.min(h,Math.max(-h,v-c)))};
 
 // nearest open bank, to lay out a deer that fell in the water
-export const ashore=(x,z)=>{if(!land.river)return[x,z];let[u,v]=toUV(x,z);const s=Math.sign(v-mid(u))||1;for(let i=0;i<40&&edge(u,v)<8;i++)v+=s;return toXZ(u,v)};
+export const ashore=(x,z)=>{if(land.valley){for(let i=0;i<40&&creekD(x,z)<9;i++){let b=-1,q=[x,z];for(let a=0;a<6.28;a+=.785){const p=[x+Math.sin(a),z+Math.cos(a)],d=creekD(...p);if(d>b){b=d;q=p}}[x,z]=q}return[x,z]}if(!land.river)return[x,z];let[u,v]=toUV(x,z);const s=Math.sign(v-mid(u))||1;for(let i=0;i<40&&edge(u,v)<8;i++)v+=s;return toXZ(u,v)};
 
 // a boulder: a ball with flats knocked off it, softened by a little noise
 export function boulder(seed,detail){const R=rnd(seed),g=new THREE.IcosahedronGeometry(1,detail),p=g.attributes.position,cuts=[];for(let i=0;i<15;i++){const a=R()*6.283,y=R()*1.7-.7,s=Math.sqrt(Math.max(0,1-y*y));cuts.push([Math.cos(a)*s,y,Math.sin(a)*s,.52+R()*.36])}

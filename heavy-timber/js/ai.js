@@ -1,8 +1,8 @@
 // The herd and the hunt: who shows up, what they smell, hear and see, and what a bullet does.
-import {floats,land,toRiver} from './river.js?v=9';
-import {Deer,growAntlers,score} from './deer.js?v=9';
-import {rnd,cover,height} from './world.js?v=9';
-import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=9';
+import {floats,land,toRiver} from './river.js?v=10';
+import {Deer,growAntlers,score} from './deer.js?v=10';
+import {rnd,cover,height} from './world.js?v=10';
+import {STANDS,GEAR,YD,phaseOf,elkRut} from './data.js?v=10';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),pick=(a,R)=>a[Math.min(a.length-1,R()*a.length|0)];
 const COL=['Split Brow','Longshanks','Crab Claw','Old Tines','The Drifter','Patches','High Rack','Kicker','Two-Step','Ridge Runner','Chocolate','Broadside','Slipper','Hook','Wide Load','Sticker','Tall Boy','Ghost Eight','The Deacon','Ladder'];
 
@@ -10,15 +10,19 @@ const ELK=['Rockslide','Ivory','Broken Fifth','Timberline','The Organist','Long 
 
 // ---------- the herd lives on between seasons
 const EB=[0,380,520,615,680,730,765,785,780,760,735,715];
+// each ground has its own herd, its own old man and its own bull
+export const legendOf=(h,elk)=>elk?h.ids?{...ELEGEND,seed:83,name:'Big Cane'}:ELEGEND:h.ids?{...LEGEND,seed:4711,name:'Old Itawamba'}:LEGEND;
 export const ELEGEND={id:-2,sp:'elk',seed:59,age:9,gene:1.5,legend:true,name:'Thunderhead'};
-const bull=(i,seed,age,R)=>({id:'e'+i,sp:'elk',seed,age,gene:.30+R()*R()*.85+R()*.25,home:STANDS[R()*4|0].id,name:ELK[i%ELK.length]});
+const HOME=['oak','creek','lane','field'];
+export const VALLEY=['deck','bourland','enon','ridge'];
+const bull=(i,seed,age,R,ids=HOME)=>({id:'e'+i,sp:'elk',seed,age,gene:.30+R()*R()*.85+R()*.25,home:pick(ids,R),name:ELK[i%ELK.length]});
 // saves from before the elk came get a herd, a legend and tags the first time they load
-export function addElk(sv){const h=sv.herd,R=rnd((sv.seed^0x5e1c)>>>0);if(!h.elk){h.elk=[1,2,3,3,4,5,6,8].map((a,i)=>bull(i,(sv.seed*13+i*811)|0,a,R));h.nextElk=8;h.elkAlive=true;h.elkStand=pick(['oak','creek','lane','field'].filter(s=>s!==h.legendStand),R)}sv.tags.bull??=1;sv.tags.cow??=1;sv.quarry??='deer';return sv}
+export function addElk(sv){const h=sv.herd,ids=h.ids||HOME,R=rnd((sv.seed^0x5e1c)>>>0);if(!h.elk){h.elk=[1,2,3,3,4,5,6,8].map((a,i)=>bull(i,(sv.seed*13+i*811)|0,a,R,ids));h.nextElk=8;h.elkAlive=true;h.elkStand=pick(ids.filter(s=>s!==h.legendStand),R)}sv.tags.bull??=1;sv.tags.cow??=1;sv.quarry??='deer';return sv}
 const LB=[0,132,168,196,216,230,236,230,220,208];
 export function buckRecord(b){if(b.sp==='elk')return{...b,sex:'buck',weight:b.legend?980:Math.round(EB[Math.min(11,b.age)]*(.88+.12*Math.min(1.2,b.gene)+.08*rnd(b.seed+3)())),ant:growAntlers(b)};const w=LB[Math.min(9,b.age)]*(.86+.22*Math.min(1.2,b.gene)*.9+.1*rnd(b.seed+3)());return{...b,sex:'buck',weight:b.legend?546:Math.round(w),ant:growAntlers(b)}}
-export function newHerd(seed){const R=rnd(seed),ages=[1,1,1,1,2,2,2,3,3,4,4,5,6,7];return{next:ages.length,legendAlive:true,legendStand:pick(['oak','creek','lane','field'],R),bucks:ages.map((age,i)=>({id:i,seed:(seed*31+i*977)|0,age,gene:.18+R()*R()*1.15+R()*.18,home:STANDS[R()*4|0].id,name:COL[i%COL.length]}))}}
-export function ageHerd(h,seed){const R=rnd(seed);h.bucks=h.bucks.map(b=>({...b,age:b.age+1})).filter(b=>b.age<10&&R()>(b.age>7?.35:.10));while(h.bucks.length<14){const i=h.next++;h.bucks.push({id:i,seed:(seed*17+i*977)|0,age:R()<.75?1:2+(R()*2|0),gene:.18+R()*R()*1.15+R()*.18,home:STANDS[R()*4|0].id,name:COL[i%COL.length]})}h.legendStand=pick(['oak','creek','lane','field'],R);
- if(h.elk){h.elk=h.elk.map(b=>({...b,age:b.age+1})).filter(b=>b.age<12&&R()>(b.age>9?.35:.10));while(h.elk.length<8){const i=h.nextElk++;h.elk.push(bull(i,(seed*23+i*811)|0,R()<.7?1:2+(R()*2|0),R))}h.elkStand=pick(['oak','creek','lane','field'].filter(s=>s!==h.legendStand),R)}return h}
+export function newHerd(seed,ids){const at=ids||HOME,R=rnd(seed),ages=[1,1,1,1,2,2,2,3,3,4,4,5,6,7];return{...(ids&&{ids}),next:ages.length,legendAlive:true,legendStand:pick(at,R),bucks:ages.map((age,i)=>({id:i,seed:(seed*31+i*977)|0,age,gene:.18+R()*R()*1.15+R()*.18,home:pick(at,R),name:COL[(i+(ids?9:0))%COL.length]}))}}
+export function ageHerd(h,seed){const at=h.ids||HOME,R=rnd(seed);h.bucks=h.bucks.map(b=>({...b,age:b.age+1})).filter(b=>b.age<10&&R()>(b.age>7?.35:.10));while(h.bucks.length<14){const i=h.next++;h.bucks.push({id:i,seed:(seed*17+i*977)|0,age:R()<.75?1:2+(R()*2|0),gene:.18+R()*R()*1.15+R()*.18,home:pick(at,R),name:COL[i%COL.length]})}h.legendStand=pick(at,R);
+ if(h.elk){h.elk=h.elk.map(b=>({...b,age:b.age+1})).filter(b=>b.age<12&&R()>(b.age>9?.35:.10));while(h.elk.length<8){const i=h.nextElk++;h.elk.push(bull(i,(seed*23+i*811)|0,R()<.7?1:2+(R()*2|0),R,at))}h.elkStand=pick(at.filter(s=>s!==h.legendStand),R)}return h}
 export const LEGEND={id:-1,seed:4242,age:8,gene:1.5,legend:true,name:'The Governor'};
 
 export function scentLevel(own){let s=1;for(const g of GEAR)if(g.scent&&own[g.id])s-=g.scent;return s}
@@ -37,17 +41,17 @@ export class Hunt{
   const R=this.R,sv=this.save,wxm=this.wx.move,v=[];let t=2.4;const mine=b=>b.home===this.stand.id?3:1;
   const pool=sv.herd.bucks.map(b=>({b,w:(b.age<=2?1.4:b.age===3?1:.35+.65*this.rut)*mine(b)}));
   const buck=()=>{const s=pool.reduce((a,p)=>a+p.w,0);let r=R()*s;for(const p of pool)if(p.w>0&&(r-=p.w)<=0){p.w=0;return p.b}return null};
-  const n=Math.round(6.2*wxm+R()*2);for(let i=0;i<n;i++){const isB=i===1||R()<.36+.22*this.rut;
+  const n=Math.round((this.stand.valley?8.4:6.2)*wxm+R()*2);for(let i=0;i<n;i++){const isB=i===1||R()<.36+.22*this.rut;
    if(isB){const b=buck();if(b)v.push({t,bucks:[b],does:R()<this.rut*.45?1:0})}else v.push({t,bucks:R()<.12+this.rut*.25?[buck()].filter(Boolean):[],does:1+(R()*2.4|0),fawns:R()<.55?1+(R()*1.4|0):0});
-   t+=(9+R()*18)/wxm}
+   t+=(9+R()*18)*(this.stand.valley?.74:1)/wxm}
   // the old man of the valley: his stand, a clean wind, low odor, and he likes cold fronts and the rut
-  if(this.legendOdds()>R()){v.splice(Math.min(v.length,2+(R()*3|0)),0,{t:32+R()*70,bucks:[LEGEND],does:this.rut>.8?1:0});v.sort((a,b)=>a.t-b.t)}
+  if(this.legendOdds()>R()){v.splice(Math.min(v.length,2+(R()*3|0)),0,{t:32+R()*70,bucks:[legendOf(sv.herd)],does:this.rut>.8?1:0});v.sort((a,b)=>a.t-b.t)}
   this.visits=v}
  planElk(){ // a string of cows with a bull behind them, or a bull on his own; one of the first two visits always has a bull
   const R=this.R,E=this.save.herd.elk,e=this.erut,w=this.wx.move,v=[],bag=E.map(b=>({b,w:(b.age<=2?1.2:b.age<5?1:.4+.6*e)*(b.home===this.stand.id?3:1)})),n=Math.round(4*w+R()*1.4),sure=R()*2|0;let t=5+R()*5;
   const bull=()=>{let r=R()*bag.reduce((a,p)=>a+p.w,0);for(const p of bag)if(p.w>0&&(r-=p.w)<=0){p.w=0;return p.b}return null};
   for(let i=0;i<n;i++){const alone=R()<.28,b=i===sure||alone||R()<.35+.45*e?bull():null,herd=!alone||!b;v.push({elk:1,t,bucks:b?[b]:[],does:herd?2+(R()*2.6|0):0,fawns:herd&&R()<.6?1:0});t+=(18+R()*24)/w}
-  if(this.legendOdds('elk')>R())v.push({elk:1,t:28+R()*70,bucks:[ELEGEND],does:e>.5?2:0});
+  if(this.legendOdds('elk')>R())v.push({elk:1,t:28+R()*70,bucks:[legendOf(this.save.herd,1)],does:e>.5?2:0});
   this.visits=v.sort((a,b)=>a.t-b.t)}
  legendOdds(sp){const s=this.save;if((sp==='elk')!==this.elk)return 0;if(sp==='elk')return!s.herd.elkAlive||s.total<4||s.herd.elkStand!==this.stand.id?0:clamp((.05+.18*this.erut+(this.wx.snow||this.temp<32?.08:0)+.03*Math.min(6,s.elkMiss||0))*(1.3-this.scent),0,.6);if(!s.herd.legendAlive||s.total<4||s.herd.legendStand!==this.stand.id)return 0;return clamp((.03+.20*this.rut+(this.wx.snow||this.temp<32?.10:0)+.03*Math.min(6,s.legendMiss||0))*(1.3-this.scent),0,.6)}
  add(rec,x,z,h){const d=new Deer(rec);Object.assign(d,{x,z,h,born:this.t,y:height(x,z),st:'walk',nerv:0,goal:[],i:0,tm:0,want:0,name:rec.name,think:this.R()});d.pose(0);this.scene.add(d.root);this.deer.push(d);return d}
