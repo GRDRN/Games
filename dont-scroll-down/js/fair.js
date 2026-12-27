@@ -1,5 +1,5 @@
 // Story 4: the fair. He dances while the music plays. When it stops, stand still.
-import * as THREE from 'three';import{P,G,FX,snd,say,goal,count,use,fear,clamp,lerp,damp,rnd,hyp,seeded,Solid,Nav,follow,turn,PHONE}from'./core.js';
+import * as THREE from 'three';import{P,G,FX,snd,say,goal,count,use,fear,clamp,lerp,damp,rnd,hyp,seeded,Solid,Nav,follow,turn,PHONE,wetSet}from'./core.js';
 import{Build,mat,shadow,inst,canvasTex}from'./build.js';import{creature}from'./creature.js';import{dance,puppet,walk}from'./moves.js';
 // "The Winder"
 export class Wind{constructor(c,solid,nav,api,o={}){Object.assign(this,{c,S:solid,nav,api,x:0,z:0,yaw:0,t:0,on:false,play:true,T:7,mv:0,sp:1.5,gap:6.5,lo:6,hi:10.5,...o});
@@ -14,7 +14,7 @@ export class Wind{constructor(c,solid,nav,api,o={}){Object.assign(this,{c,S:soli
   this.c.root.position.set(this.x,0,this.z);this.c.root.rotation.y=this.yaw+(this.play?this.t*1.2*0+Math.sin(this.t*.8)*.6:0);fear.want=Math.max(fear.want,this.play?clamp(.5-d/30):clamp(1.15-d/20));if(d<1.1&&still){this.stop();this.api.die('Somebody moved.','wind');}}}
 export default{id:'fair',haze:0.7,floor:'dirt',cre:'wind',face:'wind',sounds:['s_amb_fair','m_dread','m_box','s_st_dirt1','s_st_dirt2','s_key','v_w1','v_w2','s_ticket','s_sting2','s_creak','s_swell'],
  async load(){const s=this.scene=new THREE.Scene(),S=this.solid=new Solid(),R=seeded(5),B=new Build();s.background=new THREE.Color(.008,.008,.016);s.fog=new THREE.FogExp2(0x0a0912,.026);s.add(this.hem=new THREE.HemisphereLight(0x6a6f9c,0x2a1c14,.9));
-  B.quad('dirt',[-40,0,40],[80,0,0],[0,0,-80],50,50,(u,v)=>.7+.3*Math.sin(u*41)*Math.cos(v*37));
+  B.quad('dirt#ffffff/w',[-40,0,40],[80,0,0],[0,0,-80],50,50,(u,v)=>.7+.3*Math.sin(u*41)*Math.cos(v*37));
   const stripe=(a,b,dirt)=>{const t=canvasTex(256,256,(c,w,h)=>{for(let i=0;i<8;i++){c.fillStyle=i%2?a:b;c.fillRect(i*32,0,32,h);}for(let i=0;i<260;i++){c.fillStyle=`rgba(30,22,14,${Math.random()*.09})`;const r=4+Math.random()*30;c.beginPath();c.arc(Math.random()*w,Math.random()*h,r,0,7);c.fill();}const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,.05)');g.addColorStop(1,`rgba(20,14,8,${dirt})`);c.fillStyle=g;c.fillRect(0,0,w,h);});t.wrapS=THREE.RepeatWrapping;return new THREE.MeshStandardMaterial({map:t,side:THREE.DoubleSide,roughness:.9});};
   const RW=stripe('#a3221d','#d9cdae',.6),TW=stripe('#24646a','#d9cdae',.6),YW=stripe('#b5802a','#6d1f2a',.6),add=(g,m,x,y,z,ry=0,p=s)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);q.rotation.y=ry;q.castShadow=q.receiveShadow=true;p.add(q);return q;};
   const bulbs=[],bulb=(x,y,z)=>bulbs.push({x,y,z});
@@ -37,7 +37,7 @@ export default{id:'fair',haze:0.7,floor:'dirt',cre:'wind',face:'wind',sounds:['s
   // the wheel beyond the fence
   const F=this.wheel=new THREE.Group();{const b=new Build();for(const z of[-.7,.7]){let q=null;for(let i=0;i<=32;i++){const a=i/32*6.283,p=[Math.cos(a)*11,Math.sin(a)*11,z];if(q)b.bar('rust#6a5a58',q,p,.09,.09,5,{cap:0});q=p;}for(let i=0;i<12;i++){const a=i/12*6.283;b.bar('rust#6a5a58',[0,0,z],[Math.cos(a)*11,Math.sin(a)*11,z],.05,.05,5);}}b.done(F,{cast:false});F.position.set(-9,13,-44);s.add(F);this.wb=[];for(let i=0;i<32;i++){const a=i/32*6.283;this.wb.push({x:Math.cos(a)*11,y:Math.sin(a)*11,z:.85,s:2.2});}const w=new Build();for(const q of[-1,1])w.bar('rust#4a4040',[-9+q*6,0,-44],[-9,13,-44],.25,.18,6);w.done(s,{cast:false});}
   this.bm=new THREE.MeshBasicMaterial({color:0xffc070});this.bi=inst(s,new THREE.SphereGeometry(.055,6,5),this.bm,bulbs,false);inst(F,new THREE.SphereGeometry(.055,6,5),this.bm,this.wb,false);
-  B.done(s);this.L=[[0,3.2,7,0xffb060,30],[-15,3.5,9,0xff6a50,16],[15,3.5,9,0x60c8c0,16],[0,3.5,-17,0xffb060,18]].map(([x,y,z,c,i])=>{const l=new THREE.PointLight(c,i,22,1.6);l.position.set(x,y,z);l.userData={c:new THREE.Color(c),i};s.add(l);return l;});
+  B.done(s);wetSet(s,{level:.53});this.L=[[0,3.2,7,0xffb060,30],[-15,3.5,9,0xff6a50,16],[15,3.5,9,0x60c8c0,16],[0,3.5,-17,0xffb060,18]].map(([x,y,z,c,i])=>{const l=new THREE.PointLight(c,i,22,1.6);l.position.set(x,y,z);l.userData={c:new THREE.Color(c),i};s.add(l);return l;});
   this.c=await creature('wind');s.add(this.c.root);this.nav=new Nav(S,-30,-30,30,30,.5,.45);this.got=0;this.k=1;},
  start(re){Object.assign(P,{x:0,z:27,yaw:0,pitch:0,ground:null,maxWalk:2.8,maxRun:4.8,light:.8});if(re&&this.safe){P.x=this.safe[0];P.z=this.safe[1];}
   if(this.w)this.c.B.chest.remove(this.w.key);this.w=new Wind(this.c,this.solid,this.nav,{die:(m,f)=>this.api.die(m,f)},{first:re?6:11});const far=[[0,-10],[12,-4],[-12,-4],[0,18]].sort((a,b)=>hyp(b[0]-P.x,b[1]-P.z)-hyp(a[0]-P.x,a[1]-P.z))[0];this.w.begin(...far);goal(this.got<5?'Take back your five tickets.':'Get out through the gate.');count(this.got,5,'tickets');snd.play('s_amb_fair',{id:'amb',loop:1,v:.55,fade:2,dry:1});snd.play('m_dread',{id:'dread',loop:1,v:.04,dry:1});if(!re)setTimeout(()=>say('When the music stops, stand still.',6),2200);},
