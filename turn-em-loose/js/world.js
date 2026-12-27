@@ -1,7 +1,7 @@
 // The woods on screen: ground, photographed timber and brush, creek, sky, light, weather and the final film-look pass.
 // Atmosphere, forest pictures and the film pass are carried over from Heavy Timber; the ground, planting and roads are this game's own.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,inPines,inBeans,GAS,RAIL,BREAK} from './block.js?v=15';
+import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekX,roadZ,waterY,inPines,PINEBOX,hardwood,STANDS,LAND} from './block.js?v=16';
 export {rnd,height,cover};
 const V3=THREE.Vector3;
 export const WX={
@@ -148,15 +148,17 @@ export class World{
  plant(){
   const R=rnd(77),T=this.trees=[],put=(x,z,k,s)=>T.push({x,z,y:height(x,z)-.10,k,s,a:R()*6.283,t:R()});
   // planted pines stand in rows
-  for(let x=-522;x<-66;x+=4.4)for(let z=-90;z<312;z+=3.1){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(inPines(px,pz)>-1||R()<.10)continue;const c=cover(px,pz);if(c.timber<.55)continue;put(px,pz,5,.50+R()*.12)}
+  const[X0,X1,Z0,Z1]=PINEBOX;for(let x=X0;x<X1;x+=4.4)for(let z=Z0;z<Z1;z+=3.1){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(inPines(px,pz)>-1||R()<.10)continue;const c=cover(px,pz);if(c.timber<.55)continue;put(px,pz,5,.50+R()*.12)}
   for(let i=-92;i<92;i++)for(let j=-92;j<92;j++){const x=(i+R()*.9)*6.9,z=(j+R()*.9)*6.9,r=R(),c=cover(x,z);
    if(inPines(x,z)<2)continue;
    if(c.cut>.6){if(r<.016)put(x,z,R()<.6?4:R()<.5?0:3,.7+R()*.3);else if(r<.30)put(x,z,5,.07+R()*R()*.16);continue} // a few seed trees and volunteer pines
    if(c.timber<.35)continue;const e=1-Math.abs(c.timber*2-1);
    if(c.swamp>.5){if(r>.93)continue;const q=R();put(x,z,q<.34?3:q<.52?0:q<.66?7:q<.84?6:4,.8+R()*.55);continue}
-   if(r>.84+.1*e)continue;const hard=fbm(x*.012+40,z*.012)+(x>-20&&x<170&&z<60?.16:0);let k,s=.82+R()*.45;
+   if(r>.84+.1*e)continue;const hard=fbm(x*.012+40,z*.012)+hardwood(x,z);let k,s=.82+R()*.45;
    if(e>.15&&R()<.5){k=R()<.5?6:R()<.5?7:5;if(k===5)s*=.6}else if(hard<.53)k=R()<.80?5:R()<.6?6:1;else{const q=R();k=q<.26?0:q<.42?2:q<.55?1:q<.64?3:q<.86?5:6}
    put(x,z,k===5&&s>.7?4:k,s*(k===5?1.12:1))}
+  // nobody makes a stand right behind a trunk
+  if(LAND==='valley')this.trees=T.filter(t=>!STANDS.some(s=>{const d=Math.hypot(t.x-s.x,t.z-s.z),a=(s.cross[0][0]+s.cross[1][0])/2-s.x,b=(s.cross[0][1]+s.cross[1][1])/2-s.z;return d<6||d<30&&t.s>.3&&((t.x-s.x)*a+(t.z-s.z)*b)/(d*Math.hypot(a,b))>.9}));
  }
  // rebuild everything around a new viewpoint; detail falls off with distance from it
  setFocus(x,z,yaw,arc=110,clear=null,eye=2.3,view=null){
