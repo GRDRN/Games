@@ -1,7 +1,7 @@
 // The woods on screen: ground, photographed timber and brush, creek, sky, light, weather and the final film-look pass.
 // Atmosphere, forest pictures and the film pass are carried over from Heavy Timber; the ground, planting and roads are this game's own.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekD,waterStrip,HALF,inPines,PINEBOX,PINEROW,hardwood,STANDS,LAND} from './block.js?v=19';
+import {rnd,hash,noise,fbm,ss,lerp,cover,height,creekD,waterStrip,HALF,inPines,PINEBOX,PINEROW,hardwood,STANDS,LAND,pineSize} from './block.js?v=20';
 export {rnd,height,cover};
 const V3=THREE.Vector3;
 export const WX={
@@ -148,7 +148,7 @@ export class World{
  plant(){
   const R=rnd(77),T=this.trees=[],put=(x,z,k,s)=>T.push({x,z,y:height(x,z)-.10,k,s,a:R()*6.283,t:R()});
   // planted pines stand in rows
-  const[X0,X1,Z0,Z1]=PINEBOX,NI=Math.ceil(HALF/6.9);for(let x=X0;x<X1;x+=PINEROW[0])for(let z=Z0;z<Z1;z+=PINEROW[1]){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(inPines(px,pz)>-1||R()<.10)continue;const c=cover(px,pz);if(c.timber<.55)continue;put(px,pz,5,.50+R()*.12)}
+  const[X0,X1,Z0,Z1]=PINEBOX,NI=Math.ceil(HALF/6.9);for(let x=X0;x<X1;x+=PINEROW[0])for(let z=Z0;z<Z1;z+=PINEROW[1]){const px=x+(R()-.5)*.7,pz=z+(R()-.5)*.9;if(inPines(px,pz)>-1||R()<.10)continue;const c=cover(px,pz);if(c.timber<.55)continue;put(px,pz,5,(.50+R()*.12)*pineSize(px,pz))}
   for(let i=-NI;i<NI;i++)for(let j=-NI;j<NI;j++){const x=(i+R()*.9)*6.9,z=(j+R()*.9)*6.9,r=R(),c=cover(x,z);
    if(inPines(x,z)<2)continue;
    if(c.young>.6){if(r<.42)put(x,z,5,.05+R()*.05);continue}

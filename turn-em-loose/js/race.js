@@ -1,10 +1,10 @@
 // The race: where the deer beds, which way it runs, and how the pack works the line behind it. No drawing in here.
-import {rnd,noise,clamp,lerp,ss,cover,creekD,STANDS,COVERS,WILD,standOf,LINE} from './block.js?v=19';
+import {rnd,noise,clamp,lerp,ss,cover,creekD,STANDS,COVERS,WILD,standOf,LINE,DRAWS} from './block.js?v=20';
 const C=15,O=-LINE-50,N=Math.ceil(-O*2/C)+1,E=LINE+40,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(ax,az,bx,bz)=>Math.atan2(bx-ax,-(bz-az));
 // Where deer cross the openings. The ones in front of a stand, and the ones nobody is watching.
 // How much each opening draws deer when the sign is even, so no one stand is always the right one
-export const DRAW={gas:1.7,beans:1.8,bridge:1.05,bend:1.7,break:1.4,deck:1.3,north:.75,rail:.6,hill:1.4,green:1.5,bourland:1.6,forks:1.6,powell:1.5,enon:1.6,ridge:1.6,pad:1};
+export const DRAW={gas:1.7,beans:1.8,bridge:1.05,bend:1.7,break:1.4,deck:1.3,north:.75,rail:.6,hill:1.4,green:1.5,bourland:1.6,forks:1.6,powell:1.5,enon:1.6,ridge:1.6,pad:1,...DRAWS};
 export const CROSS=[...STANDS.map(s=>({id:s.id,a:s.cross[0],b:s.cross[1]})),...WILD];
 let base;
 function baseCost(){if(base)return base;base=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const c=cover(pos(i),pos(j));base[idx(i,j)]=c.field>.4?26:c.spur>.3?3:c.lane>.35?20:c.swamp>.5?1:c.cut>.5?1.15:c.pines>.5?1.1:c.pond>.4?6:creekD(pos(i),pos(j))<9?2.6:1.7}return base}

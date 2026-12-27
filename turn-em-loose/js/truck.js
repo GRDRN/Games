@@ -1,8 +1,8 @@
 // The dog truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE} from './block.js?v=19';
-import {onBridge,BRIDGE} from './country.js?v=19';
-import {truckParts} from './props.js?v=19';
+import {clamp,ss,cover,LINE,posted} from './block.js?v=20';
+import {onBridge,BRIDGE} from './country.js?v=20';
+import {truckParts} from './props.js?v=20';
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires){Object.assign(this,{C,x,z,h,tires,v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
@@ -26,6 +26,8 @@ export class Truck{
   const wet=o=>{const px=this.x+gx*o,pz=this.z+gz*o;return cover(px,pz).creek>.45&&!onBridge(px,pz,1)};if(wet(2.3)&&this.v>0||wet(-2.3)&&this.v<0){this.x=ox-gx*Math.sign(this.v)*.05;this.z=oz-gz*Math.sign(this.v)*.05;if(Math.abs(this.v)>1)this.ev.push(['creek',Math.abs(this.v)]);this.v*=-.1}
   for(const o of[2,-2]){const q=onBridge(this.x+gx*o,this.z+gz*o,0);if(q&&Math.abs(q.b)>1.42){const k=(Math.abs(q.b)-1.42)*Math.sign(q.b),B=BRIDGE;this.x+=B.fz*k;this.z-=B.fx*k;this.v*=1-dt*1.5;if(!this.rail)this.ev.push(['hit',1.5]);this.rail=.5}}this.rail=Math.max(0,(this.rail||0)-dt);
   const M=LINE-7;if(Math.abs(this.x)>M||Math.abs(this.z)>M){this.x=clamp(this.x,-M,M);this.z=clamp(this.z,-M,M);if(Math.abs(this.v)>1)this.ev.push(['line',1]);this.v*=1-Math.min(1,dt*8)}
+  // somebody else's land: you stop at the line, but you can always turn back
+  if(posted(this.x,this.z)&&!posted(ox,oz)){this.x=ox-gx*Math.sign(this.v)*.05;this.z=oz-gz*Math.sign(this.v)*.05;if(Math.abs(this.v)>.6)this.ev.push(['posted',1]);this.v*=-.08}
   this.shake=Math.max(0,this.shake-dt*2.5);this.pose(dt)}
  pose(dt){const[gx,gz]=this.fwd(),C=this.C,at=(o,s)=>C.y(this.x+gx*o-gz*s,this.z+gz*o+gx*s),a=at(AX[0],-.82),b=at(AX[0],.82),c=at(AX[1],-.82),d=at(AX[1],.82),y=(a+b+c+d)/4,p=Math.atan2((a+b-c-d)/2,WB),r=Math.atan2((b+d-a-c)/2,1.64),k=Math.min(1,dt*15),y0=this.y;
   this.y+=(y-this.y)*k;this.pitch+=(p-this.pitch)*k;this.roll+=(r-this.roll)*k;
