@@ -1,6 +1,6 @@
 // The two-tracks a truck can follow, as numbers for the wheels and as the same numbers for the ground shader.
-import {toUV,toXZ,mid,half,land} from './river.js?v=12';
-import * as V from './valley.js?v=12';
+import {toUV,toXZ,mid,half,land} from './river.js?v=13';
+import * as V from './valley.js?v=13';
 // private land inside or beside the club: no boots, no truck
 export const posted=(x,z)=>land.valley&&V.posted(x,z);
 export const line=()=>land.valley?V.LINE:440; // past this in any direction is somebody else's land

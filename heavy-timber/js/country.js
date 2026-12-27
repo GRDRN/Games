@@ -1,11 +1,11 @@
 // The same woods, seen while you move. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole ground as tiles: solid earth, every tree, and brush laid down near you as you go.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,cover,height,creekX,creekD,TRUNK,KIND,TALL,STRIP} from './world.js?v=12';
-import {land,mid,half,toUV,toXZ,riverHeight,gravel,boulder} from './river.js?v=12';
-import {track,trackD,glsl,GATE,fenceZ} from './roads.js?v=12';
-import {STANDS,here} from './data.js?v=12';
-import * as V from './valley.js?v=12';
+import {rnd,fbm,cover,height,creekX,creekD,TRUNK,KIND,TALL,STRIP} from './world.js?v=13';
+import {land,mid,half,toUV,toXZ,riverHeight,gravel,boulder} from './river.js?v=13';
+import {track,trackD,glsl,GATE,fenceZ} from './roads.js?v=13';
+import {STANDS,here} from './data.js?v=13';
+import * as V from './valley.js?v=13';
 const VTALL=[17,14.5,19,16,23,18,6.2,8.5],VTRUNK=[.34,.30,.24,.42,.26,.27,.8,.3]; // kind 4 in the valley is a tall loblolly pine
 let HALF,N,TN;const G=2,TILE=80,BT=40,V3=THREE.Vector3,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const instanced=F=>{const g=new THREE.InstancedBufferGeometry(),pq=new THREE.PlaneGeometry(1,1);g.index=pq.index;g.setAttribute('position',pq.attributes.position);g.setAttribute('uv',pq.attributes.uv);g.instanceCount=F.length;for(const[n,k]of[['iPos','p'],['iB','b'],['iR','r'],['iC','c']]){const a=new Float32Array(F.length*4);F.forEach((f,i)=>a.set(f[k],i*4));g.setAttribute(n,new THREE.InstancedBufferAttribute(a,4))}return g};
@@ -82,22 +82,24 @@ works(){for(const p of V.PENS)this.pen(p);for(const[x,z,a]of V.GATES){const c=[.
  blinds(){for(const s of STANDS){if(!here(s))continue;const a=s.yaw/57.29578,m=carpentry(s,this.W);m.position.set(s.x,this.y(s.x,s.z),s.z);m.rotation.y=-a;this.g.add(m);(this.made??=new Map()).set(s.id,m);if(s.type==='box')for(const[u,v]of[[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]])this.solid({x:s.x+u,z:s.z+v,r:.12})}}
  materials(){const W=this.W,b=W.mForest,mk=fade=>{const m=b.clone();m.uniforms={...b.uniforms,uFade:{value:new THREE.Vector4(...fade)}};m.transparent=false;m.alphaToCoverage=true;
    // edges come from the pixel's own coverage, so nothing has to be drawn in order and the camera is free to move
-   m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;void main(){').replace('if(c.a<.03)discard;',`{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);}
+   m.fragmentShader=b.fragmentShader.replace('void main(){','uniform vec4 uFade;uniform float uClr;void main(){').replace('if(c.a<.03)discard;',`{float D=length(vFV);c.a=clamp((c.a-.36)/max(fwidth(c.a)*1.2,.22)+.5,0.,1.)*smoothstep(uFade.x,uFade.y,D)*smoothstep(uFade.w,uFade.z,D);
+    // a branch between you and what you drive opens up so you never lose sight of it
+    if(D<uClr)c.a*=1.-.92*smoothstep(uClr,uClr-.8,D)*smoothstep(2.3,1.1,length((vFV.xy/-vFV.z*uClr+vec2(0.,.6))*vec2(1.,.85)));}
     // the foot of a trunk goes soft into the leaves and snow piled against it instead of ending in a ruled line
-    if(vC.w<0.){float q=vQ.x*31.,g=y+vC.w+.05*sin(vQ.x*5.+vB.x)+.035*sin(q)+.02*sin(q*2.7+y*9.)-(gr-.12)*.12;c.a*=smoothstep(.04,mix(.26,.15,uSnow),g);}if(c.a<.08)discard;`);return m};
+    if(vC.w<0.){float q=vQ.x*31.,g=y+vC.w+.05*sin(vQ.x*5.+vB.x)+.035*sin(q)+.02*sin(q*2.7+y*9.)-(gr-.12)*.12;c.a*=smoothstep(.04,mix(.26,.15,uSnow),g);}if(c.a<.08)discard;`);m.uniforms.uClr=this.uClr??={value:0};return m};
   this.mT=mk([2.2,5.5,2e3,3e3]);this.mB=mk([1.5,4.5,this.far*.72,this.far]);this.mN=mk([.5,1.8,20,31]);this.uS={value:null};
   if(this.valley){const T=W.T,p=this.mP=mk([2.2,5.5,2e3,3e3]);p.map=T.pine;p.alphaTest=.35;Object.assign(p.uniforms,{tT:{value:T.pine},tN:{value:T.pineN}});p.fragmentShader=p.fragmentShader.replace('length(dy)*4096.','length(dy)*2048.');
    const d=this.mPD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:T.pine,alphaTest:.35,side:THREE.DoubleSide});d.onBeforeCompile=W.mForestD.onBeforeCompile}
-  this.uTr={value:new THREE.Vector4(0,-1e4,0,1)};this.uR={value:null};if(this.valley){const{D,N:n}=V.roadMap(),t=this.uR.value=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true}
+  this.uTr={value:new THREE.Vector4(0,-1e4,0,1)};this.uTz={value:new THREE.Vector2(1,1)};this.uR={value:null};if(this.valley){const{D,N:n}=V.roadMap(),t=this.uR.value=new THREE.DataTexture(D,n,n,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true}
   const base=W.mGround,m=this.mG=new THREE.MeshStandardMaterial({map:W.T.leaves,roughness:.97}),road=glsl(),cut=(s,a,b,n)=>{const i=s.indexOf(a),j=s.indexOf(b,i)+b.length;if(i<0||j<b.length)throw Error('ground shader: '+a);return s.slice(0,i)+n+s.slice(j)};
-  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uTr=this.uTr;s.uniforms.uRoad=this.uR;let f=s.fragmentShader;
+  m.onBeforeCompile=(s,r)=>{base.onBeforeCompile(s,r);s.uniforms.uShade=this.uS;s.uniforms.uTr=this.uTr;s.uniforms.uTz=this.uTz;s.uniforms.uRoad=this.uR;let f=s.fragmentShader;
    // the litter picture tiles over the land here instead of running out from the stand
-   f=cut(f,'vec2 q,dq,ex,ey;','dot(b-a,vec3(.33))*1.2));}',`uniform vec4 uTr;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
+   f=cut(f,'vec2 q,dq,ex,ey;','dot(b-a,vec3(.33))*1.2));}',`uniform vec4 uTr;uniform vec2 uTz;vec2 gP;void ring(vec2 P,vec2 a,vec2 b,float c,float d){gP=P;}
     vec3 lay(sampler2D t,float k,float seed){vec3 a=texture2D(t,gP*k*.8+seed).rgb,b=texture2D(t,mat2(.8,.6,-.6,.8)*gP*k*.43+seed*3.).rgb;return mix(a,b,smoothstep(.35,.65,vn(gP*.23+seed)+dot(b-a,vec3(.33))));}
     ${road}`);
    f=cut(f,'if(uReal>.5&&wl>.3){','*(1.-uSnow*.8));}','');
    f=f.replace('float lum=dot(c,vec3(.33));c*=mix(1.,smooth','float rd=smoothstep(.26,.66,bare(P)+(n3-.5)*.34+(n2-.5)*.22);{float sg=vn(P*9.)*.5+vn(P*31.)*.5;vec3 dirt=mix(vec3(.125,.088,.056),vec3(.215,.165,.112),smoothstep(.3,.75,n2*.6+n1*.4))*(.7+.55*sg)*mix(1.,.62,smoothstep(.55,.8,vn(P*vec2(1.7,1.9)+9.)));c=mix(c,dirt,rd*.94);}\n    float lum=dot(c,vec3(.33));c*=mix(1.,smooth');
-   f=cut(f,'vec2 sq=(P-uEye.xz)','step(abs(sq.y-.5),.499));',`float sh=texture2D(uShade,P/${(HALF*2).toFixed(1)}+.5).r;{vec2 d=P-uTr.xy,w=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))));sh*=1.-.62*smoothstep(3.1,2.1,w.x)*smoothstep(1.5,.6,w.y);}c*=mix(1.,sh,1.-uSnow*.45);`);
+   f=cut(f,'vec2 sq=(P-uEye.xz)','step(abs(sq.y-.5),.499));',`float sh=texture2D(uShade,P/${(HALF*2).toFixed(1)}+.5).r;{vec2 d=P-uTr.xy,w=abs(vec2(dot(d,uTr.zw),dot(d,vec2(-uTr.w,uTr.z))))/uTz;sh*=1.-.62*smoothstep(3.1,2.1,w.x)*smoothstep(1.5,.6,w.y);}c*=mix(1.,sh,1.-uSnow*.45);`);
    if(this.valley){const f0=f;f=f.replace('vMix.w*.75','min(vMix.w*2.008,1.)*.75').replace('vec3(.80,.97,.60)','vec3(.92,.96,.66)').replace('c=mix(c,mud,vMix.y*.85);','').replace('float rd=smoothstep(.26,.66,bare(P)+','float rd=smoothstep(.26,.66,max(vMix.y,bare(P))+').replace('vec3(.125,.088,.056),vec3(.215,.165,.112)','vec3(.20,.142,.092),vec3(.31,.235,.158)');if(f===f0)throw Error('valley ground')}
    f=f.replace('+.12-vMix.y*.5','+.12-vMix.y*.5-rd*.34');s.fragmentShader=f;this.src=f};
   m.customProgramCacheKey=()=>'country'+this.k;m.fog=false}

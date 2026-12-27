@@ -1,7 +1,7 @@
 // A clear mountain river in full daylight: shallow blue water over cobbles, boulders, spruce slopes, snow peaks up the valley.
 // The stand looks straight up the river. u runs up the valley from the stand, v to the right of it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,noise,height,cover,creekD} from './world.js?v=12';
+import {rnd,fbm,noise,height,cover,creekD} from './world.js?v=13';
 // which ground is under the game: 0 the hayfield woods, 1 the river, 2 Peaceful Valley. Everything that asks where things are looks here
 export const land={river:false,valley:false,get k(){return this.valley?2:this.river?1:0},set k(v){this.river=v===1;this.valley=v===2}};
 const X0=-168,Z0=-22,YAW=284/57.29578,FX=Math.sin(YAW),FZ=-Math.cos(YAW),RX=Math.cos(YAW),RZ=Math.sin(YAW);
