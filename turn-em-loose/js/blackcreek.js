@@ -1,5 +1,5 @@
 // The hunting ground: 1,100 metres of pine country on Black Creek. x runs east, z runs south, metres.
-import {hash,noise,fbm,ss,lerp,clamp} from './util.js?v=16';
+import {hash,noise,fbm,ss,lerp,clamp} from './util.js?v=17';
 export const LINE=520; // past this in any direction is somebody else's land
 export const creekX=z=>230+42*Math.sin(z*.0115)+.10*z;
 export const roadZ=x=>345+22*Math.sin(x*.0085+.4);
