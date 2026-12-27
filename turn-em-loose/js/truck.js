@@ -1,8 +1,8 @@
 // The machine under your hands, truck or four-wheeler: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE,posted} from './block.js?v=21';
-import {onBridge,BRIDGE} from './country.js?v=21';
-import {RIGS,rigParts} from './rigs.js?v=21';
+import {clamp,ss,cover,LINE,posted} from './block.js?v=22';
+import {onBridge,BRIDGE} from './country.js?v=22';
+import {RIGS,rigParts} from './rigs.js?v=22';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires,rig='truck'){Object.assign(this,{C,x,z,h,rig,K:RIGS[rig],tires:tires&&rig==='truck',v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
