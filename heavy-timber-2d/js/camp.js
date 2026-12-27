@@ -1,9 +1,9 @@
 // Between hunts: the ten-hunt season, money, rifles and gear, and the two screens that show them.
-import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=11';
+import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=12';
 const KEY='heavy-timber-2d-season',R=Math.random;
 export const HUNTS=10,DATES=['Oct 3','Oct 11','Oct 19','Oct 27','Nov 2','Nov 8','Nov 12','Nov 17','Nov 30','Dec 12'];
 // the two ruts fall weeks apart, so the season reads differently for a deer hunter and an elk hunter
-export const phase=n=>S.game==='elk'?(n<3?'Elk rut':n<5?'After the rut':'Late season'):n<3?(S.game==='deer'?'Early season':'Elk rut'):n<4?'Pre-rut':n<8?'Peak rut':'Late season';
+export const phase=(n,deer)=>S.game==='elk'&&!deer?(n<3?'Elk rut':n<5?'After the rut':'Late season'):n<3?(deer||S.game==='deer'?'Early season':'Elk rut'):n<4?'Pre-rut':n<8?'Peak rut':'Late season';
 // muzzle speed (fps), G1 ballistic coefficient and bullet weight are typical factory figures; cyc is seconds between shots, tip the metres from grip to muzzle
 export const GUNS={
  g270:{name:'Ridgeline 270',v:3060,bc:.433,gr:130,mag:4,cyc:1.25,kick:1,tip:0.8,price:0,note:'Walnut stock, fast and flat. A good rifle for deer or elk.'},
