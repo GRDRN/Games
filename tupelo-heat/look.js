@@ -89,7 +89,7 @@ MAT.water = std({ color: 0x0d1c1c, roughness: .07, metalness: 0, envMapIntensity
 MAT.creek = flat({ color: 0x1a241d, roughness: .12 }); MAT.pool = flat({ color: 0x2a9fc0, roughness: .06 });
 MAT.rail = flat({ map: tex(canv(128, 128, (g, w, h) => { lum(g, 0, 0, w, h, '#77706a'); noise(g, w, h, 3000, .4); for (let y = 6; y < h; y += 32) lum(g, 18, y, 92, 13, '#4b3a2d'); for (const x of [34, 88]) { lum(g, x, 0, 6, h, '#6d5a4c'); lum(g, x + 2, 0, 2.5, h, '#d9dade'); } })), roughness: .8 });
 const WT = { value: 0 };
-MAT.water.onBeforeCompile = s => { s.uniforms.wt = WT; s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 vWP; uniform float wt;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec2 q=vWP.xz; vec2 dn=vec2(sin(q.x*1.3+wt*1.1)+sin(q.x*.7+q.y*1.9-wt*.8)+sin(q.y*3.1+q.x*2.3+wt*1.7)*.6, sin(q.y*1.1-wt)+sin(q.y*.8-q.x*1.7+wt*.9)+sin(q.x*3.7-q.y*1.9-wt*1.5)*.6)*.016; normal=normalize((viewMatrix*vec4(dn.x,1.,dn.y,0.)).xyz);'); };
+MAT.water.onBeforeCompile = s => { s.uniforms.wt = WT; s.vertexShader = 'varying vec3 vWP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'varying vec3 vWP; uniform float wt;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec2 q=vWP.xz; float wd=length(cameraPosition-vWP), wk=1./(1.+wd*.012); q+=vec2(sin(q.y*.13+q.x*.05+wt*.2),sin(q.x*.11-q.y*.07-wt*.17))*3.1+vec2(sin(q.y*.031),sin(q.x*.027))*9.; vec2 dn=vec2(sin(q.x*1.3+wt*1.1)+sin(q.x*.7+q.y*1.9-wt*.8)+sin(q.y*3.1+q.x*2.3+wt*1.7)*.6, sin(q.y*1.1-wt)+sin(q.y*.8-q.x*1.7+wt*.9)+sin(q.x*3.7-q.y*1.9-wt*1.5)*.6)*.016*wk; dn+=vec2(sin(vWP.x*.021+vWP.z*.013+wt*.05),sin(vWP.z*.019-vWP.x*.016))*.0035; normal=normalize((viewMatrix*vec4(dn.x,1.,dn.y,0.)).xyz);'); };
 // ---------------------------------------------------------------- geometry builder
 class GB {
   constructor(extra) { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.x = extra ? { aR: [], aT: [] } : null; }
@@ -120,7 +120,7 @@ class GB {
     const g = new T3.BufferGeometry(), F = a => new T3.Float32BufferAttribute(a, 3);
     g.setAttribute('position', F(this.p)); g.setAttribute('normal', F(this.n)); g.setAttribute('uv', new T3.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', F(this.c));
     if (this.x) { g.setAttribute('aR', new T3.Float32BufferAttribute(this.x.aR, 4)); g.setAttribute('aT', new T3.Float32BufferAttribute(this.x.aT, 3)); }
-    g.setIndex(this.i); g.computeBoundingSphere(); return g;
+    g.setIndex(this.i); g.computeBoundingSphere(); this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; if (this.x) this.x = { aR: [], aT: [] }; return g;   // the lists would otherwise stay in memory with every block
   }
 }
 const WHITE = [1, 1, 1], _lc = {}, lin = h => { if (_lc[h]) return _lc[h]; const c = new T3.Color(h).convertSRGBToLinear(); return _lc[h] = [c.r, c.g, c.b]; };

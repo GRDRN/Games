@@ -77,7 +77,7 @@ const wheelG = (() => {                  // tyre and five-spoke rim, radius 1, w
   return g.geo();
 })();
 const wheels = new T3.InstancedMesh(wheelG, MAT.trim, 420); wheels.frustumCulled = false; wheels.castShadow = true; scene.add(wheels);
-const beams = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, .5), new T3.MeshBasicMaterial({ transparent: true, opacity: .5, blending: T3.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -90, color: 0xffe2b0, map: tex(canv(128, 256, (g, w, h) => { for (const x of [44, 84]) { const k = g.createRadialGradient(x, 200, 4, x, 120, 120); k.addColorStop(0, 'rgba(255,255,255,.7)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.beginPath(); g.moveTo(x - 6, 256); g.lineTo(x - 44, 0); g.lineTo(x + 44, 0); g.lineTo(x + 6, 256); g.fill(); } }), false) }), 60); beams.frustumCulled = false; beams.renderOrder = -20; scene.add(beams);
+const beams = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, .5), new T3.MeshBasicMaterial({ transparent: true, opacity: .5, blending: T3.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -90, color: 0xffe2b0, map: tex(canv(64, 128, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = 1 - y / h; let a = 0; for (const c of [-.09, .09]) { const s = (x / w - .5 - c) / (.035 + u * .20); a += Math.exp(-s * s * 1.6); } const o = (y * w + x) * 4; d.data[o] = d.data[o + 1] = d.data[o + 2] = 255; d.data[o + 3] = 170 * a * (1 - u) ** 1.7 * Math.min(1, u * 9) * Math.min(1, x / 5, (w - 1 - x) / 5); } g.putImageData(d, 0, 0); }), false) }), 60); beams.frustumCulled = false; beams.renderOrder = -20; scene.add(beams);
 const blob = new T3.InstancedMesh(quadG, new T3.MeshBasicMaterial({ map: glowT, color: 0, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -60 }), 120); blob.frustumCulled = false; blob.renderOrder = -21; scene.add(blob);
 
 const PAINT = ['#d8d8d4', '#6d1f1d', '#1f3148', '#e4e2dc', '#17191c', '#8d9296', '#5b6064', '#32423a', '#8a7d68', '#40272c', '#50677a', '#c4bda9', '#3a3e43', '#e6e6e2', '#a9adb0', '#26282b', '#74402c', '#707579', '#a3281e', '#24507e', '#b5822c', '#7d1d22', '#2f5a45', '#3a3e43', '#1c2430'];
@@ -85,12 +85,55 @@ let VID = 0; const vehicles = [];
 function addCar(type, x, z, h, o = {}) { const s = VT[type]; const v = Object.assign({ id: ++VID, type, s, x, z, y: ground(x, z, 999), h, vx: 0, vz: 0, vy: 0, w: 0, st: 0, thr: 0, brk: 0, hand: 0, roll: 0, pitch: 0, spin: 0, hp: s.hp, col: new T3.Color(pick(PAINT)).convertSRGBToLinear(), driver: null, ai: null, siren: 0, dead: 0, burn: 0, age: 0, lastHit: 0 }, o); vehicles.push(v); return v; }
 const fwd = v => v.vx * Math.sin(v.h) + v.vz * Math.cos(v.h);
 
-// Arcade bicycle model. Controls: thr -1..1, brk 0..1, st -1..1 (right positive), hand 0/1.
+// How each type is built: share of weight on the front axle, driven wheels, tyre grip (m/s2), height of the weight, body roll and pitch per m/s2, spring rate (Hz), stability help, brake strength.
+const RIG = {
+  sedan: [.60, 'f', 14.2, .54, .0046, .0034, 1.3, 3], hatch: [.62, 'f', 14.4, .54, .0044, .0036, 1.5, 2.8], pickup: [.58, 'r', 12.4, .70, .0060, .0046, 1.35, 2.4], suv: [.55, 'a', 13, .70, .0064, .0044, 1.3, 3],
+  muscle: [.55, 'r', 14, .52, .0044, .0044, 1.45, 1.9], sport: [.45, 'r', 18.5, .44, .0022, .0020, 2, 1.7], van: [.53, 'r', 11.6, .82, .0082, .0050, 1.15, 3], cruiser: [.54, 'r', 16.4, .54, .0036, .0030, 1.6, 2.4], copsuv: [.53, 'a', 15.4, .68, .0050, .0036, 1.5, 2.8], tac: [.5, 'a', 12.6, .9, .0060, .0036, 1.2, 3.2]
+}, WLOAD = [0, 0, 0, 0], RIGN = { front: 0, rear: 0, load: WLOAD, ax: 0, ay: 0 };
+const onBrick = (x, z) => BLK.on && BLK.brick && BLK.brick(x, z);
+const tyre = a => { const x = Math.abs(a) / .15; return Math.sign(a) * (x < 1 ? x * (1.5 - .5 * x * x) : Math.max(.78, 1 - (x - 1) * .09)); };   // grip builds with slip angle, peaks near 8 degrees, then lets go a little
+const gripAt = (x, z, y) => { if (inWater(x, z) && y < waterAt(x, z) + .4) return .35; const w = ENV.wet || 0; return onRoad(x, z) ? (onBrick(x, z) ? .9 - w * .3 : 1 - w * .3) : .62 - w * .14; };
+
+// The player's car: four tyres, each with its own load and surface. Weight moves back under power, forward under braking and outward in a bend.
+function tyreStep(v, dt, max, wet, on) {
+  const s = v.s, [fw, dr, mu0, hc] = RIG[v.type] || RIG.sedan, mu = mu0 * 1.18, stab = (RIG[v.type] || RIG.sedan)[7], L = s.wb[1] - s.wb[0], a = L * (1 - fw), b = L * fw, tr = s.W - .25, N = 4, h = dt / N, Iz = a * b * 1.05 + .3, F = v.F || (v.F = { t: 0, ax: 0, ay: 0, g: [1, 1, 1, 1] });
+  if ((F.t -= dt) <= 0) { F.t = .06; const si = Math.sin(v.h), co = Math.cos(v.h); for (let i = 0; i < 4; i++) { const f = i < 2 ? a : -b, r = i & 1 ? tr / 2 : -tr / 2; F.g[i] = gripAt(v.x + si * f - co * r, v.z + co * f + si * r, v.y); } }
+  let slip = 0;
+  for (let k = 0; k < N; k++) {
+    const si = Math.sin(v.h), co = Math.cos(v.h), vf = v.vx * si + v.vz * co, vl = -v.vx * co + v.vz * si, r = -v.w, sp = Math.abs(vf), sg = vf < -.3 ? -1 : 1, V = Math.max(sp, 2.2);
+    const lim = Math.atan(L * mu * 1.02 / Math.max(vf * vf, 9)) + .12, beta = Math.atan2(vl, V), d = clamp(v.st * Math.min(lim, .62) + (sg > 0 && Math.abs(beta) > .06 ? clamp(beta * .5, -.35, .35) : 0), -.68, .68);
+    const lx = F.ax * hc / L / 9.8 * .5, ly = F.ay * hc / tr / 9.8 * .5;    // share of the weight that has moved
+    const W = [(fw / 2 - lx) + ly * 1.1, (fw / 2 - lx) - ly * 1.1, ((1 - fw) / 2 + lx) + ly * .9, ((1 - fw) / 2 + lx) - ly * .9]; for (let i = 0; i < 4; i++) W[i] = Math.max(.02, W[i]);
+    let want = 0, brk = 0; if (on && v.thr > 0) want = s.acc * v.thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / max, 2.2)) * (vf < 0 ? 1.8 : 1); if (v.thr < 0) { if (vf > .8) brk = 19 * -v.thr; else if (on) want = s.acc * .6 * v.thr * Math.max(0, 1 + vf / 11); } if (v.brk) brk = Math.max(brk, 22 * v.brk);
+    const af = Math.atan2(vl + a * r, V) - d * sg, ar = Math.atan2(vl - b * r, V); let Fx = 0, Fy = 0, Mz = 0;
+    for (let i = 0; i < 4; i++) {
+      const fr = i < 2, st0 = (fr ? fw : 1 - fw) / 2, cap = mu * F.g[i] * W[i] * (1.1 - .1 * W[i] / st0), al = fr ? af : ar; let fx = 0, fy;
+      if (!fr && v.hand && hyp(vf, vl) > .6) { const vy = vl - b * r, m = hyp(vf, vy) || 1; fx = -cap * .72 * vf / m; fy = -cap * .72 * vy / m; slip = Math.max(slip, Math.min(12, m * .7)); }
+      else {
+        if (dr === 'a') fx = want / 4; else if (fr === (dr === 'f')) fx = want / 2; const push = Math.abs(fx); if (brk) fx -= Math.sign(vf) * Math.min(brk * (fr ? .62 : .38) / 2, sp / h / 4);
+        const top = cap * (brk ? .86 : lerp(.92, stab < 2 ? .8 : .55, clamp(Math.abs(al) / .16, 0, 1))); if (Math.abs(fx) > top) { if (push > cap * 1.12 && sp < 14) slip = Math.max(slip, 4.4); fx = Math.sign(fx) * top; }
+        fy = -tyre(al) * Math.sqrt(cap * cap - fx * fx); if (Math.abs(al) > .2 && sp > 5) slip = Math.max(slip, Math.min(12, Math.abs(Math.sin(al)) * sp * 1.1));
+      }
+      const c = fr ? Math.cos(d) : 1, q = fr ? Math.sin(d) : 0, X = fx * c - fy * q, Y = fy * c + fx * q; Fx += X; Fy += Y; Mz += Y * (fr ? a : -b) - X * (i & 1 ? tr / 2 : -tr / 2); WLOAD[i] = W[i];
+    }
+    const roll = .045 + (F.g[0] + F.g[2] < 1.3 ? .1 : 0) + (wet ? 1.5 : 0); let ad = -vf * roll - (Math.abs(v.thr) < .05 ? Math.sign(vf) * Math.min(1.2, sp / h) : 0); if (vf > max) ad -= (vf - max) * 1.2;
+    const ax = Fx + ad, tx = v.vx + (si * ax - co * Fy) * h, tz = v.vz + (co * ax + si * Fy) * h; let r2 = r + Mz / Iz * h;
+    // slow manoeuvres follow the wheels exactly; stability help fades in with speed
+    const kin = vf * Math.tan(d) / L, slow = 1 - clamp((sp - 2) / 4, 0, 1); r2 += (kin - r2) * slow * Math.min(1, h * 14);
+    if (!v.hand) { const lm = mu * 1.05 / Math.max(sp, 3), goal = clamp(kin, -lm, lm); r2 += (goal - r2) * Math.min(1, h * stab * .9); r2 += beta * sg * (stab + Math.max(0, Math.abs(beta) - .22) * 26) * 1.6 * h * clamp(sp / 8, 0, 1); }
+    v.w = -r2 * Math.exp(-h * .25); v.vx = tx; v.vz = tz; if (slow > 0) { const vl2 = -v.vx * co + v.vz * si, dl = vl2 * Math.min(1, h * 9) * slow; v.vx += co * dl; v.vz -= si * dl; } v.h += v.w * h;
+    const e = 1 - Math.exp(-h * 11); F.ax += (clamp(ax, -22, 22) - F.ax) * e; F.ay += (clamp(Fy, -22, 22) - F.ay) * e;
+  }
+  v.slip = lerp(v.slip || 0, slip, 1 - Math.exp(-dt * 14)); RIGN.ax = F.ax; RIGN.ay = F.ay;
+}
+// Everyone else drives a lighter arcade model. Controls: thr -1..1, brk 0..1, st -1..1 (right positive), hand 0/1.
 function driveStep(v, dt) {
   const s = v.s, si = Math.sin(v.h), co = Math.cos(v.h); let vf = v.vx * si + v.vz * co, vl = -v.vx * co + v.vz * si; const air = v.y > ground(v.x, v.z, v.y) + .25;
   v.off = v.ground2 === undefined || (v.id + (v.age * 8 | 0)) % 4 === 0 ? (v.ground2 = !onRoad(v.x, v.z)) : v.ground2; const wet = (v.age * 5 | 0) % 2 ? v.wet : (v.wet = inWater(v.x, v.z) && v.y < waterAt(v.x, v.z) + .4);
   const max = s.max * (v.boost || 1) * (v.off ? .62 : 1) * (wet ? .18 : 1) * (v.hp < 25 ? .75 : 1);
-  if (!air && !v.dead) {
+  const own = v === P.car && !air && !v.dead;
+  if (own) { tyreStep(v, dt, max, wet, v.engine !== 0); vf = v.vx * Math.sin(v.h) + v.vz * Math.cos(v.h); }
+  else if (!air && !v.dead) {
     let a = 0; const on = v.engine !== 0;
     if (v.thr > 0 && on) a += s.acc * v.thr * Math.max(0, 1 - Math.pow(Math.max(0, vf) / max, 2.2)) * (vf < 0 ? 1.8 : 1);
     if (v.thr < 0 && on) a += (vf > .8 ? -20 : s.acc * .6) * (vf > .8 ? -v.thr : v.thr * Math.max(0, 1 + vf / 11));
@@ -100,9 +143,9 @@ function driveStep(v, dt) {
     vf += a * dt;
     const g = (v.hand ? 1.5 : s.grip * (v.off ? .55 : 1)) * (Math.abs(vl) > 5 ? .6 : 1); const nl = vl * Math.exp(-g * dt); v.slip = Math.abs(vl); vl = nl; vf += (Math.abs(v.slip) - Math.abs(nl)) * .25 * Math.sign(vf);
     const sp = Math.abs(vf), turn = v.st * Math.min(sp / 5.5, 1) * lerp(2.35, .78, clamp(sp / 48, 0, 1)) * (v.hand && sp > 6 ? 1.55 : 1) * Math.sign(vf || 1);
-    v.w = lerp(v.w, -turn, 1 - Math.exp(-dt * (v.hand ? 6 : 10)));
+    const tc = 21 / Math.max(sp, 4); v.w = lerp(v.w, -clamp(turn, -tc, tc), 1 - Math.exp(-dt * (v.hand ? 6 : 10)));
   } else { v.w *= Math.exp(-dt * .6); if (v.dead) { vf *= Math.exp(-dt * 1.6); vl *= Math.exp(-dt * 3); } }
-  v.vx = vf * si - vl * co; v.vz = vf * co + vl * si; v.h += v.w * dt; v.vf = vf;
+  if (!own) { v.vx = vf * si - vl * co; v.vz = vf * co + vl * si; v.h += v.w * dt; } const acl = clamp((vf - (v.vf || 0)) / Math.max(dt, .008), -22, 22); v.vf = vf;
   v.x += v.vx * dt; v.z += v.vz * dt; const gm = ground(v.x, v.z, v.y), wb = s.L * .3, g1 = ground(v.x + si * wb, v.z + co * wb, v.y), g2 = ground(v.x - si * wb, v.z - co * wb, v.y), gy = Math.abs(g1 - gm) + Math.abs(g2 - gm) > .7 ? gm : (g1 + g2) / 2;   // riding on both axles
   v.gy = gy;
   const fall = v.y + (v.vy - 11 * dt) * dt;   // where it would be with no road under it: only a real drop leaves the ground, a downhill doesn't
@@ -111,7 +154,10 @@ function driveStep(v, dt) {
   { if (v.yb === undefined || Math.abs(v.yb - v.y) > .6) { v.yb = v.yl = v.y; v.vb = 0; } const rv = (v.y - v.yl) / dt; v.yl = v.y; const n = dt > .02 ? 2 : 1, h = dt / n; for (let k = 0; k < n; k++) { v.vb += (64 * (v.y - v.yb) + 10 * (clamp(rv, -12, 12) - v.vb)) * h; v.yb += v.vb * h; } const o = v.yb - v.y; if (o > .09) v.yb = v.y + .09; else if (o < -.09) v.yb = v.y - .09; }
   if (v.y < gy + .3) { const wp = s.L * .32, a = ground(v.x + si * wp, v.z + co * wp, v.y + .6), b = ground(v.x - si * wp, v.z - co * wp, v.y + .6), k = 1 - Math.exp(-dt * 8); v.pitch = lerp(v.pitch, Math.abs(a - b) > 1.6 ? 0 : Math.atan2(b - a, wp * 2), k); const c = ground(v.x + co, v.z - si, v.y + .6), d = ground(v.x - co, v.z + si, v.y + .6); v.tilt = lerp(v.tilt || 0, Math.abs(c - d) > 1.4 ? 0 : Math.atan2(c - d, 2), k); }
   v.x = clamp(v.x, X0 + 8, X0 + META.w - 8); v.z = clamp(v.z, Z0 + 8, Z0 + META.h - 8);
-  v.roll = lerp(v.roll, clamp(v.w * vf * .0032, -.09, .09), 1 - Math.exp(-dt * 7)); v.dive = lerp(v.dive || 0, clamp((v.brk ? .03 : 0) - v.thr * .015, -.03, .04), 1 - Math.exp(-dt * 6)); v.spin += vf * dt / s.wr; v.age += dt;
+  { // the body leans, dives and squats on its springs
+    const H = RIG[v.type] || RIG.sedan, ks = H[6] * 2 * PI, kz = 2 * .42 * ks, ay = air ? 0 : own ? v.F.ay : -v.w * vf, ax = air || v.dead ? 0 : own ? v.F.ax : acl, n = dt > .02 ? 2 : 1, h = dt / n, R = clamp(-ay * H[4], -.12, .12), D_ = clamp(-ax * H[5], -.075, .075); v.vr = v.vr || 0; v.vd = v.vd || 0; v.dive = v.dive || 0;
+    for (let k = 0; k < n; k++) { v.vr += (ks * ks * (R - v.roll) - kz * v.vr) * h; v.roll += v.vr * h; v.vd += (ks * ks * (D_ - v.dive) - kz * v.vd) * h; v.dive += v.vd * h; } v.roll = clamp(v.roll, -.16, .16); v.dive = clamp(v.dive, -.1, .1); }
+  v.spin += vf * dt / s.wr; v.age += dt;
   // walls: three circles along the body
   const L = s.L / 2 - s.W / 2;
   for (const o of [L, 0, -L]) { const p = { x: v.x + Math.sin(v.h) * o, y: v.y + .5, z: v.z + Math.cos(v.h) * o }, px = p.x, pz = p.z;
@@ -130,13 +176,14 @@ function carHits() {
   }
 }
 const _e = new T3.Euler(0, 0, 0, 'YXZ'), _w = new T3.Matrix4(), _x = new T3.Matrix4();
+const wheelY = (v, x, z) => v.s.wr - x * v.roll + z * (v.dive || 0) - ((v.yb ?? v.y) - v.y);   // wheels stay on the road while the body moves above them
 function drawCars(t) {
-  const n = {}; for (const k in VM) n[k] = 0; let w = 0, b = 0, sh = 0; const lit = ENV.night > .25 || BLK.on ? 1 : 0;
+  const n = {}; for (const k in VM) n[k] = 0; let w = 0, b = 0, sh = 0; const lit = ENV.lamp > .1 || SKW.rain > .3 || BLK.on && LMU.uBk.value > .5 ? 1 : 0;
   for (const v of vehicles) {
     const k = v.type, i = n[k]; if (i >= CAP || hyp(v.x - camera.position.x, v.z - camera.position.z) > Q_.view) continue; n[k]++;
     _w.compose(_v.set(v.x, v.yb ?? v.y, v.z), _q.setFromEuler(_e.set(v.pitch + (v.dive || 0), v.h, v.roll + (v.tilt || 0))), _s.set(1, 1, 1)); VM[k].setMatrixAt(i, _w); VM[k].setColorAt(i, v.col);
     VM[k].geometry.attributes.aFx.array.set([v.brk > .1 || (v.thr < 0 && v.vf > 1) ? 1 : 0, lit && v.engine !== 0 && !v.dead && (v.driver || v.ai) ? 1 : 0, v.siren ? 1 + ((t * 7 + v.id) % 2 | 0) : 0, v.dead ? 1 : clamp(1 - v.hp / v.s.hp - .45, 0, .4)], i * 4);
-    if (w < 416 && !v.s.gar) for (const [q, z] of v.s.wb.entries()) for (const sd of [1, -1]) { _x.compose(_v.set(sd * (v.s.W / 2 - .1), v.s.wr, z), _q.setFromEuler(_e.set(v.spin, q ? -v.st * .5 : 0, 0)), _s.set(.24, v.s.wr, v.s.wr)); wheels.setMatrixAt(w++, _m.multiplyMatrices(_w, _x)); }
+    if (w < 416 && !v.s.gar) for (const [q, z] of v.s.wb.entries()) for (const sd of [1, -1]) { _x.compose(_v.set(sd * (v.s.W / 2 - .1), wheelY(v, sd * (v.s.W / 2 - .1), z), z), _q.setFromEuler(_e.set(v.spin, q ? -v.st * .5 : 0, 0)), _s.set(.24, v.s.wr, v.s.wr)); wheels.setMatrixAt(w++, _m.multiplyMatrices(_w, _x)); }
     if (sh < 60) blob.setMatrixAt(sh++, _m.compose(_v.set(v.x, v.y + .04, v.z), _q.setFromEuler(_e.set(v.pitch, v.h, v.tilt || 0)), _s.set(v.s.W * 1.5, 1, v.s.L * 1.35)));
     if (lit && !v.dead && (v.driver || v.ai) && b < 60) beams.setMatrixAt(b++, _m.compose(_v.set(v.x + Math.sin(v.h) * v.s.L * .45, v.y + .1 - Math.sin(v.pitch) * v.s.L * .45, v.z + Math.cos(v.h) * v.s.L * .45), _q.setFromEuler(_e.set(v.pitch, v.h, v.tilt || 0)), _s.set(9, 1, 20)));
   }
