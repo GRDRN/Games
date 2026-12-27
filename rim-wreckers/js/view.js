@@ -102,7 +102,7 @@ export class View {
   }
   drawFloor() { const g = this.g, z0 = 34.5, z1 = -5.5, E = 76, a = this.P(-E, 0, z0), b = this.P(E, 0, z0), c = this.P(E, 0, z1), d = this.P(-E, 0, z1), U0 = .5 - E / 104, U1 = .5 + E / 104, wa = (z0 + D) / 100, wc = (z1 + D) / 100; g.use(this.floor); g.tint(); g.room(6); g.v(a[0], a[1], U0, 0, wa); g.v(b[0], b[1], U1, 0, wa); g.v(c[0], c[1], U1, 1, wc); g.v(a[0], a[1], U0, 0, wa); g.v(c[0], c[1], U1, 1, wc); g.v(d[0], d[1], U0, 1, wc); }
   opts(p, sim) {
-    const b = sim.ball, has = b.h === p; let st = p.st; if (st === 'dunk' && !has) st = 'oop'; if (st === 'rocket' || (p.stamp > 0 && st === 'move')) st = 'stampede'; const k = p.dk; if (st === 'move' && has && p.y > .5) st = 'hold';
+    const b = sim.ball, has = b.h === p; let st = p.st; if (st === 'dunk' && !has) st = 'oop'; if (st === 'rocket' || (p.stamp > 0 && st === 'move')) st = 'stampede'; const k = p.dk; if (st === 'move' && has && (p.y > .5 || (sim.inb && sim.inb.p === p && sim.inb.set))) st = 'hold';
     const o = { st, t: p.t, speed: Math.hypot(p.vx, p.vz * 1.1), ball: has, air: p.y, dur: p.dur, rel: p.rel, hot: p.hot, big: p.big, guard: b.h && b.h.team !== p.team && Math.hypot(b.h.x - p.x, b.h.z - p.z) < 14, u: k && p.st === 'dunk' ? p.t / k.T : 0, dk: k ? k.d : 0, spin: k && p.st === 'dunk' ? k.spin : 0, flip: k && p.st === 'dunk' ? k.flip : 0, jet: p.st === 'rocket' || (k && k.jet && p.st === 'dunk'), bigHead: this.bigHead ? 1.45 : 1 }; if (st === 'stampede' && has) o.st = 'move', o.speed = 34; if (st === 'cheer') o.dance = p.slot; return o;
   }
   update(sim, rigs, dt, me) {
