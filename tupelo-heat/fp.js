@@ -111,7 +111,7 @@ const FP = (() => {
       const I = interior(v.type), s = v.s, E = I.E; if (G.camHold <= 0) { G.camY += angd(G.camY, v.vf < -2.5 && false ? v.h + PI : v.h) * (1 - Math.exp(-dt * 4.5)); G.camP = lerp(G.camP, port ? -.02 : LITE ? .07 : .13, 1 - Math.exp(-dt * 3)); } const y = clamp(angd(v.h, G.camY), -2.5, 2.5); G.camP = clamp(G.camP, -.7, .8);
       const ac = clamp(((v.vf || 0) - (F.pv || 0)) / Math.max(dt, .008), -25, 25); F.pv = v.vf || 0; F.ac = lerp(F.ac || 0, ac, 1 - Math.exp(-dt * 5)); const lat = clamp(v.w * (v.vf || 0), -14, 14); F.lat = lerp(F.lat || 0, lat, 1 - Math.exp(-dt * 6)); const rough = Math.min(1, Math.abs(v.vf || 0) / 30) * (v.off ? .006 : .0004);
       A.compose(V1.set(v.x, v.yb ?? v.y, v.z), Q.setFromEuler(Eu.set(v.pitch + (v.dive || 0), v.h, v.roll + (v.tilt || 0))), V2.set(1, 1, 1)); I.m.visible = true; I.m.matrixWorld.copy(A); I.m.matrix.copy(A); I.m.updateMatrixWorld(true);
-      CAB.cbI.value.copy(A).invert(); CAB.cbS.value.copy(skyU.dir.value).transformDirection(CAB.cbI.value); CAB.cbA.value.set(s.belt - .03, s.H - .08, s.W / 2 * .885, s.W / 2 * (s.solid ? .86 : .72)); CAB.cbZ.value.set(s.cab[0], s.cab[1], s.top[0], s.top[1]);
+      CAB.cbI.value.copy(A).invert(); CAB.cbS.value.copy(LDIR).transformDirection(CAB.cbI.value); CAB.cbA.value.set(s.belt - .03, s.H - .08, s.W / 2 * .885, s.W / 2 * (s.solid ? .86 : .72)); CAB.cbZ.value.set(s.cab[0], s.cab[1], s.top[0], s.top[1]);
       const ey = E[1] + Math.sin(F.t * 31) * rough + rnd(-1, 1) * rough * .5; A.multiply(Bm.compose(V1.set(E[0] + F.lat * .0035 - Math.sin(y) * -.05, ey, E[2] - F.ac * .0022 + (1 - Math.cos(y)) * .02), Q.setFromEuler(Eu.set(0, PI, 0)), V2.set(1, 1, 1)));   // now in driver space, -z forward
       camera.matrixAutoUpdate = true; Bm.compose(V1.set(0, 0, 0), Q.setFromEuler(Eu.set(-G.camP + rnd(-sh, sh), y + rnd(-sh, sh), F.lat * .0022 + rnd(-sh, sh))), V2.set(1, 1, 1)); Bm.premultiply(A); Bm.decompose(camera.position, camera.quaternion, V1);
       // wheel and hands sit in the car, not on your head
@@ -140,5 +140,5 @@ const FP = (() => {
     put(hR, Om.clone().multiply(tf(.001, -.006, .016, .25, 0, 0))); if (!foot) return; const l = g.l; put(hL, Om.clone().multiply(l ? tf(l[0] - .004, l[1], l[2] + .035, .95, -.18, .62) : tf(-.0035, -.017, .001, .22, .30, -.10)));
   }
   F.setView = on => { F.on = on; F.hideAll(); camSnap = 1; document.body.classList.toggle('fp', on); if (!on) G.camP = .2; };
-  F.interior = interior; F.cmat = cmat; F.dialT = dialT; F.INT = INT; F.CAB = CAB; F.dial = dial; F.mirRT = mirRT; return F;
+  F.hands = [cR, cL]; F.skin = () => { mat.skin.sk.value.copy(P.skin); mat.skin.cl.value.copy(P.sleeve && P.sleeve !== P.skin ? P.sleeve : P.shirt); }; F.interior = interior; F.cmat = cmat; F.dialT = dialT; F.INT = INT; F.CAB = CAB; F.dial = dial; F.mirRT = mirRT; return F;
 })();
