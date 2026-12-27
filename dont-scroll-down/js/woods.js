@@ -5,7 +5,7 @@ const PATH=[[0,44],[-3,34],[-14,27],[-27,22],[-34,8],[-28,-6],[-15,-10],[-4,-4],
 const curve=new THREE.CatmullRomCurve3(PATH.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.5),pts=curve.getSpacedPoints(180);
 const h=(x,z)=>Math.sin(x*.11+1)*.45+Math.cos(z*.13)*.4+Math.sin((x+z)*.07)*.5+Math.sin(x*.31)*Math.cos(z*.27)*.14;
 const near=(x,z)=>{let d=1e9;for(const p of pts)d=Math.min(d,hyp(p.x-x,p.z-z));return d;};
-export default{id:'woods',floor:'leaf',cre:'tree',face:'tree',sounds:['s_amb_woods','m_dread','s_st_leaf1','s_st_leaf2','s_groan','s_snap','s_tear','s_swell','s_sting1','s_truck','s_static'],
+export default{id:'woods',haze:1,floor:'leaf',cre:'tree',face:'tree',sounds:['s_amb_woods','m_dread','s_st_leaf1','s_st_leaf2','s_groan','s_snap','s_tear','s_swell','s_sting1','s_truck','s_static'],
  async load(){
   const s=this.scene=new THREE.Scene(),S=this.solid=new Solid(),R=seeded(11);s.background=new THREE.Color(.006,.009,.014);s.fog=new THREE.FogExp2(0x05080c,PHONE?.042:.038);
   s.add(new THREE.HemisphereLight(0x6a86a8,0x141a12,.95));const moon=new THREE.DirectionalLight(0x86a4cc,.42);moon.position.set(-20,40,-30);s.add(moon);

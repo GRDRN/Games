@@ -4,7 +4,7 @@ export const $=i=>document.getElementById(i),clamp=(v,a=0,b=1)=>Math.min(b,Math.
 export const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 export const store={get(k,d){try{return JSON.parse(localStorage.getItem('dsd-'+k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem('dsd-'+k,JSON.stringify(v));}catch{}}};
 export const PHONE=window.__touch??matchMedia('(pointer:coarse)').matches;
-export const opt=Object.assign({look:1,bright:1,vol:1,flash:true,scare:true},store.get('opt',{}));
+export const opt=Object.assign({look:1,bright:1,vol:1,flash:true,scare:true,beam:true},store.get('opt',{}));
 export const saveOpt=()=>store.set('opt',opt);
 
 // ---------------------------------------------------------------- picture
@@ -16,13 +16,13 @@ const main=rt(PHONE?2:4,true),b1=rt(0,false),b2=rt(0,false),oc=new THREE.Orthogr
 const sm=(f,u)=>new THREE.ShaderMaterial({vertexShader:V,fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
 const blur=sm('varying vec2 u;uniform sampler2D t;uniform vec2 d;uniform float cut,oy;vec3 S(vec2 p){return max(min(texture2D(t,p).rgb,vec3(8.))-cut,0.);}void main(){vec3 c=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float g=exp(-float(i*i)/22.);vec2 p=u+d*float(i);c+=(S(p+vec2(0.,oy))+S(p-vec2(0.,oy)))*.5*g;w+=g;}gl_FragColor=vec4(c/w,1.);}',{t:{value:null},d:{value:new THREE.Vector2()},cut:{value:0},oy:{value:0}});
 // everything the levels can do to the picture
-export const FX={stat:0,lid:0,fade:1,chroma:0,grain:1,vig:1,face:0,faceTex:null,tint:new THREE.Color(1,1,1),sat:1,expo:1,poster:0,lines:0,pix:0,shake:0,flash:0};
-const out=sm(`varying vec2 u;uniform sampler2D t,b,f;uniform float time,stat,lid,fade,chroma,grain,vig,face,sat,expo,poster,lines,asp,flash;uniform vec3 tint;
+export const FX={stat:0,lid:0,fade:1,chroma:0,grain:1,vig:1,face:0,faceTex:null,tint:new THREE.Color(1,1,1),sat:1,expo:1,poster:0,lines:0,pix:0,shake:0,flash:0,haze:0};
+const out=sm(`varying vec2 u;uniform sampler2D t,b,f,hz;uniform vec3 hc;uniform vec2 hp;uniform float time,stat,lid,fade,chroma,grain,vig,face,sat,expo,poster,lines,asp,flash;uniform vec3 tint;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 q=u,c=u-.5;float r=dot(c,c);
  float band=stat*step(.86,h(vec2(floor(u.y*38.),floor(time*14.))));q.x+=band*(h(vec2(floor(u.y*90.),floor(time*30.)))-.5)*.14*stat;
- float ca=(chroma+stat*.6)*.012*(.3+r*3.);vec3 k=vec3(texture2D(t,q+c*ca).r,texture2D(t,q).g,texture2D(t,q-c*ca).b)+texture2D(b,q).rgb*.5;
+ float ca=(chroma+stat*.6)*.012*(.3+r*3.);vec3 k=vec3(texture2D(t,q+c*ca).r,texture2D(t,q).g,texture2D(t,q-c*ca).b)+texture2D(b,q).rgb*.5;if(hc.r>0.)k+=hc*.25*(texture2D(hz,q+hp).r+texture2D(hz,q-hp).r+texture2D(hz,q+vec2(hp.x,-hp.y)).r+texture2D(hz,q+vec2(-hp.x,hp.y)).r);
  k=aces(k*expo*tint);float l=dot(k,vec3(.3,.59,.11));k=mix(vec3(l),k,sat);k*=1.-vig*smoothstep(.14,.62,r)*.7;k=pow(k,vec3(1./2.2));
  if(poster>0.){k=floor(k*poster+h(floor(gl_FragCoord.xy/3.))*.6+.2)/poster;}
  float n=h(u*vec2(711.,533.)+fract(time)*vec2(37.,91.));k+=(n-.5)*.05*grain*(1.1-l);
@@ -30,16 +30,26 @@ void main(){vec2 q=u,c=u-.5;float r=dot(c,c);
  if(face>0.){vec2 z=c*vec2(asp,1.)/(1.05+face*.5)+vec2(.5,.52);z.x+=(h(vec2(floor(u.y*50.),floor(time*30.)))-.5)*.05;vec3 g=texture2D(f,clamp(z,0.,1.)).rgb;g=pow(g,vec3(1./2.2));k=mix(k,g*(.75+.5*n)*step(abs(z.x-.5),.5),min(face*2.,1.));}
  k=mix(k,vec3(n*.9),clamp(stat*stat*.95,0.,.92));k+=flash;
  float e=abs(c.y)*2.+(1.-pow(abs(c.x)*2.,2.))*-.18+.18;k*=1.-smoothstep(1.-lid*1.25-.10,1.-lid*1.25+.02,e)*step(.001,lid);
- k*=1.-fade;gl_FragColor=vec4(k,1.);}`,{t:{value:null},b:{value:null},f:{value:null},time:{value:0},stat:{value:0},lid:{value:0},fade:{value:1},chroma:{value:0},grain:{value:1},vig:{value:1},face:{value:0},sat:{value:1},expo:{value:1},poster:{value:0},lines:{value:0},asp:{value:1},flash:{value:0},tint:{value:FX.tint}});
+ k*=1.-fade;gl_FragColor=vec4(k,1.);}`,{t:{value:null},b:{value:null},f:{value:null},hz:{value:null},hc:{value:new THREE.Color(0,0,0)},hp:{value:new THREE.Vector2()},time:{value:0},stat:{value:0},lid:{value:0},fade:{value:1},chroma:{value:0},grain:{value:1},vig:{value:1},face:{value:0},sat:{value:1},expo:{value:1},poster:{value:0},lines:{value:0},asp:{value:1},flash:{value:0},tint:{value:FX.tint}});
+// haze in the flashlight beam: a few steps along each view ray through the torch's own shadow map, at quarter size, so walls stop it and trunks cut shafts in it
+const hzT=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false}),STEPS=PHONE?8:12;
+const haze=sm(`varying vec2 u;uniform highp sampler2DShadow sh;uniform mat4 S,C;uniform vec2 fv;uniform float time;
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0.,1.,57.,58.)+dot(i,vec3(1.,57.,113.));vec4 l=fract(sin(a)*437.5453),h=fract(sin(a+113.)*437.5453);vec4 m=mix(l,h,f.z);return mix(mix(m.x,m.y,f.x),mix(m.z,m.w,f.x),f.y);}
+void main(){vec3 d=(C*vec4((u*2.-1.)*fv,-1.,0.)).xyz,o=C[3].xyz;vec4 A=S*vec4(o,1.),B=S*vec4(d,0.);vec2 g=mod(floor(gl_FragCoord.xy),2.);float j=(g.x*2.+abs(g.x-g.y)*1.+.5)*.25,sum=0.,L=length(d);
+ for(int i=0;i<STEPS;i++){float z=.4*pow(42.,(float(i)+j)/float(STEPS));vec4 q=A+B*z;if(q.w<=0.)continue;vec3 s=q.xyz/q.w;float r=length(s.xy-.5)*2.;if(r>1.)continue;
+  float c=.13*(1.-smoothstep(.55,1.,r))+.87*exp(-r*r*19.);vec3 w=o+d*z;vec3 v=w*vec3(1.1,2.1,1.1)+vec3(time*.17,-time*.08,time*.12);float n=n3(v)*.65+n3(v*2.3+7.)*.35;n=.2+2.6*n*n;
+  sum+=c*n*texture(sh,vec3(s.xy,s.z-.0006))*z*L/(.5+z*z)*exp(-z*.06);}
+ gl_FragColor=vec4(sum*3.738/float(STEPS));}`.replaceAll('STEPS',STEPS),{sh:{value:null},S:{value:new THREE.Matrix4()},C:{value:cam.matrixWorld},fv:{value:new THREE.Vector2()},time:{value:0}});
 let W=1,H=1,qual=store.get('q',PHONE?.8:1),slow=0,lastPix=-1;
 function size(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,PHONE?2:1.5);R.setPixelRatio(1);const s=FX.pix?FX.pix/H:d*qual*Math.min(1,1300/Math.max(W,H)/d*(PHONE?1:1.5));
   R.setSize(Math.round(W*(FX.pix?Math.min(d,1.5):Math.max(s,Math.min(d,1)))),Math.round(H*(FX.pix?Math.min(d,1.5):Math.max(s,Math.min(d,1)))),false);main.setSize(Math.max(2,W*s|0),Math.max(2,H*s|0));
-  main.texture.minFilter=main.texture.magFilter=FX.pix?THREE.NearestFilter:THREE.LinearFilter;main.texture.needsUpdate=true;main.dispose();const a=Math.max(2,main.width>>2),b=Math.max(2,main.height>>2);b1.setSize(a,b);b2.setSize(a,b);cam.aspect=W/H;cam.fov=W>H?68:80;cam.updateProjectionMatrix();lastPix=FX.pix;}
+  main.texture.minFilter=main.texture.magFilter=FX.pix?THREE.NearestFilter:THREE.LinearFilter;main.texture.needsUpdate=true;main.dispose();const a=Math.max(2,main.width>>2),b=Math.max(2,main.height>>2);b1.setSize(a,b);b2.setSize(a,b);hzT.setSize(a,b);cam.aspect=W/H;cam.fov=W>H?68:80;cam.updateProjectionMatrix();lastPix=FX.pix;}
 addEventListener('resize',size);size();
-const pass=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(qs,oc);};
-export function draw(scene,t){if(lastPix!==FX.pix)size();R.setRenderTarget(main);R.render(scene,cam);const sa=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;
+const HAZE=.052,pass=(m,to)=>{quad.material=m;R.setRenderTarget(to);R.render(qs,oc);};
+export function draw(scene,t){if(lastPix!==FX.pix)size();R.setRenderTarget(main);R.render(scene,cam);const sa=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;const hs=opt.beam&&torch.parent&&torch.shadow.map?FX.haze*torch.intensity/TORCH:0;
+  if(hs>.004){const h=haze.uniforms,T=Math.tan(cam.fov*Math.PI/360);h.sh.value=torch.shadow.map.depthTexture;h.S.value.copy(torch.shadow.matrix);h.fv.value.set(T*cam.aspect,T);h.time.value=t%600;pass(haze,hzT);}
   const B=blur.uniforms;B.t.value=main.texture;B.d.value.set(1.15/b1.width,0);B.cut.value=FX.pix?9:.8;B.oy.value=.27/b1.height;pass(blur,b1);B.t.value=b1.texture;B.d.value.set(0,1.15/b1.height);B.cut.value=0;B.oy.value=0;pass(blur,b2);
-  const o=out.uniforms;o.t.value=main.texture;o.b.value=b2.texture;o.f.value=FX.faceTex;o.time.value=t%97;for(const k of['stat','lid','fade','chroma','grain','vig','sat','poster','lines'])o[k].value=FX[k];o.stat.value*=opt.flash?1:.6;o.face.value=FX.faceTex?FX.face:0;o.flash.value=opt.flash?FX.flash:0;o.expo.value=FX.expo*opt.bright*1.45;o.asp.value=W/H;pass(out,null);R.shadowMap.autoUpdate=sa;}
+  const o=out.uniforms;o.t.value=main.texture;o.hz.value=hzT.texture;o.hp.value.set(.5/hzT.width,.5/hzT.height);o.hc.value.setRGB(1,.84,.6).multiplyScalar(hs>.004?hs*HAZE:0);o.b.value=b2.texture;o.f.value=FX.faceTex;o.time.value=t%97;for(const k of['stat','lid','fade','chroma','grain','vig','sat','poster','lines'])o[k].value=FX[k];o.stat.value*=opt.flash?1:.6;o.face.value=FX.faceTex?FX.face:0;o.flash.value=opt.flash?FX.flash:0;o.expo.value=FX.expo*opt.bright*1.45;o.asp.value=W/H;pass(out,null);R.shadowMap.autoUpdate=sa;}
 export function pace(dt){if(FX.pix||document.hidden)return;slow=lerp(slow||dt,dt,.02);if(slow>.03&&qual>.55){qual-=.1;slow=.02;size();store.set('q',qual);}else if(slow<.0145&&qual<1&&!PHONE){qual=Math.min(1,qual+.1);slow=.02;size();}}
 
 // ---------------------------------------------------------------- sound
@@ -111,8 +121,17 @@ export const hand=new THREE.Group();
 {const g=new THREE.Group(),bl=new THREE.MeshStandardMaterial({color:0x08080a,roughness:.4,metalness:.3}),C=(a,b,l,z,m=bl)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,l,20).rotateX(-Math.PI/2),m);q.position.z=z;g.add(q);return q;};C(.0165,.0165,.17,-.02);C(.028,.0175,.045,-.125);C(.029,.029,.03,-.16);C(.025,.025,.002,-.1762,new THREE.MeshBasicMaterial({color:0xfff2d0}));for(let i=0;i<5;i++)C(.0175,.0175,.004,.045-i*.012);
  const fl=new THREE.PointLight(0xffd9ae,.05,.8,1.6);fl.position.set(-.05,.12,.06);g.add(fl);g.position.set(.245,-.2,-.36);g.rotation.set(.04,.06,0);hand.add(g);
  fetch('a/hand.json').then(r=>r.json()).then(o=>{const d=(s,T)=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer);},p=Float32Array.from(d(o.p,Int16Array),v=>v/1e4),q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(p,3));q.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(d(o.n,Int8Array),v=>v/127),3));q.setAttribute('color',new THREE.BufferAttribute(Float32Array.from(d(o.c,Uint8Array),v=>(v/255)**2.2),3));q.setIndex(new THREE.BufferAttribute(d(o.i,Uint16Array),1));const m=new THREE.Mesh(q,new THREE.MeshStandardMaterial({color:0x100a08,vertexColors:true,roughness:.62}));m.rotation.z=.7;g.add(m);}).catch(()=>{});}
-export function rig(scene){scene.add(torch,torch.target,near,hand);tq.copy(cam.quaternion);}
-function torchUp(dt,on){tq.slerp(cam.quaternion,1-Math.exp(-11*dt));tv.set(.2,-.17,-.12).applyQuaternion(cam.quaternion);torch.position.copy(cam.position).add(tv);tv.set(-.02,.0,-6).applyQuaternion(tq);torch.target.position.copy(cam.position).add(tv);torch.intensity=TORCH*P.light*on;near.position.copy(cam.position);near.intensity=1.5*Math.max(.3,P.light);hand.position.copy(cam.position);hand.quaternion.copy(cam.quaternion).slerp(tq,.35);hand.visible=P.light>0&&!P.noHand;hand.rotateX(Math.sin(P.bob)*.006*Math.min(1,P.sp));hand.translateY(Math.abs(Math.cos(P.bob))*.008*Math.min(1,P.sp));}
+// dust: one batch of soft specks in a box that wraps around you, lit only inside the beam
+const DUST=2,DN=PHONE?260:520,DB=4.4;
+export const dust=(()=>{const g=new THREE.BufferGeometry(),r=seeded(77),a=new Float32Array(DN*3),b=new Float32Array(DN);for(let i=0;i<DN;i++){a[i*3]=r()*DB;a[i*3+1]=r()*DB;a[i*3+2]=r()*DB;b[i]=r();}g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setAttribute('s',new THREE.BufferAttribute(b,1));
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,uniforms:{o:{value:new THREE.Vector3()},lp:{value:new THREE.Vector3()},ld:{value:new THREE.Vector3()},time:{value:0},px:{value:400},k:{value:0}},
+  vertexShader:`attribute float s;uniform vec3 o,lp,ld;uniform float time,px,k;varying float a;void main(){float t=time*(.5+s);vec3 p=position+vec3(sin(t*.31+s*40.)*.35+time*.035,sin(t*.23+s*71.)*.22-time*.02*(s+.3),cos(t*.27+s*23.)*.35);p=o+mod(p-o,${DB.toFixed(1)})-${(DB/2).toFixed(2)};vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
+   vec3 l=p-lp;float d=length(l),c=dot(l/d,ld),z=-v.z;float b=smoothstep(.83,.95,c)*(.35+.65*smoothstep(.95,.995,c))/(.6+d*d*.35)*smoothstep(.45,.9,z)*(1.-smoothstep(1.5,2.2,length(p-o)));
+   float w=(.005+.013*s*s*s)*px/max(z,.1);gl_PointSize=clamp(w,1.8,12.);b*=min(1.,w*w/2.56)*min(1.,81./(w*w)+.25);a=b*k*(.7+.3*sin(time*(.6+s)+s*90.));if(a<.002)gl_Position=vec4(2.,2.,2.,1.);}`,
+  fragmentShader:'varying float a;void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c);if(r>1.)discard;gl_FragColor=vec4(vec3(1.,.9,.72)*a*(1.-r)*(1.-r),0.);}'});
+ const q=new THREE.Points(g,m);q.frustumCulled=false;q.renderOrder=5;return q;})();
+export function rig(scene){scene.add(torch,torch.target,near,hand,dust);tq.copy(cam.quaternion);}
+function torchUp(dt,on){tq.slerp(cam.quaternion,1-Math.exp(-11*dt));tv.set(.2,-.17,-.12).applyQuaternion(cam.quaternion);torch.position.copy(cam.position).add(tv);tv.set(-.02,.0,-6).applyQuaternion(tq);torch.target.position.copy(cam.position).add(tv);torch.intensity=TORCH*P.light*on;near.position.copy(cam.position);near.intensity=1.5*Math.max(.3,P.light);hand.position.copy(cam.position);hand.quaternion.copy(cam.quaternion).slerp(tq,.35);hand.visible=P.light>0&&!P.noHand;const D=dust.material.uniforms;dust.visible=opt.beam&&FX.haze>0&&torch.intensity>.2;D.lp.value.copy(torch.position);D.ld.value.copy(torch.target.position).sub(torch.position).normalize();D.o.value.set(0,0,-2.3).applyQuaternion(cam.quaternion).add(cam.position);D.time.value=G.t%3600;D.px.value=main.height/Math.tan(cam.fov*Math.PI/360)/2;D.k.value=torch.intensity/TORCH*DUST;hand.rotateX(Math.sin(P.bob)*.006*Math.min(1,P.sp));hand.translateY(Math.abs(Math.cos(P.bob))*.008*Math.min(1,P.sp));}
 
 // ---------------------------------------------------------------- the player
 let beatT=0;export const fear={v:0,want:0};
