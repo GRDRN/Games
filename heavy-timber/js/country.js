@@ -1,11 +1,11 @@
 // The same woods, seen while you move. The stand view is painted around one spot and cannot be moved through,
 // so this keeps the whole ground as tiles: solid earth, every tree, and brush laid down near you as you go.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,fbm,cover,height,creekX,creekD,TRUNK,KIND,TALL,STRIP} from './world.js?v=11';
-import {land,mid,half,toUV,toXZ,riverHeight,gravel,boulder} from './river.js?v=11';
-import {track,trackD,glsl,GATE,fenceZ} from './roads.js?v=11';
-import {STANDS,here} from './data.js?v=11';
-import * as V from './valley.js?v=11';
+import {rnd,fbm,cover,height,creekX,creekD,TRUNK,KIND,TALL,STRIP} from './world.js?v=12';
+import {land,mid,half,toUV,toXZ,riverHeight,gravel,boulder} from './river.js?v=12';
+import {track,trackD,glsl,GATE,fenceZ} from './roads.js?v=12';
+import {STANDS,here} from './data.js?v=12';
+import * as V from './valley.js?v=12';
 const VTALL=[17,14.5,19,16,23,18,6.2,8.5],VTRUNK=[.34,.30,.24,.42,.26,.27,.8,.3]; // kind 4 in the valley is a tall loblolly pine
 let HALF,N,TN;const G=2,TILE=80,BT=40,V3=THREE.Vector3,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 const instanced=F=>{const g=new THREE.InstancedBufferGeometry(),pq=new THREE.PlaneGeometry(1,1);g.index=pq.index;g.setAttribute('position',pq.attributes.position);g.setAttribute('uv',pq.attributes.uv);g.instanceCount=F.length;for(const[n,k]of[['iPos','p'],['iB','b'],['iR','r'],['iC','c']]){const a=new Float32Array(F.length*4);F.forEach((f,i)=>a.set(f[k],i*4));g.setAttribute(n,new THREE.InstancedBufferAttribute(a,4))}return g};

@@ -1,8 +1,8 @@
 // The herd and the hunt: who shows up, what they smell, hear and see, and what a bullet does.
-import {floats,land,toRiver} from './river.js?v=11';
-import {Deer,growAntlers,score} from './deer.js?v=11';
-import {rnd,cover,height} from './world.js?v=11';
-import {STANDS,GEAR,YD,phaseOf,elkRut,homeOf} from './data.js?v=11';
+import {floats,land,toRiver} from './river.js?v=12';
+import {Deer,growAntlers,score} from './deer.js?v=12';
+import {rnd,cover,height} from './world.js?v=12';
+import {STANDS,GEAR,YD,phaseOf,elkRut,homeOf} from './data.js?v=12';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),pick=(a,R)=>a[Math.min(a.length-1,R()*a.length|0)];
 const COL=['Split Brow','Longshanks','Crab Claw','Old Tines','The Drifter','Patches','High Rack','Kicker','Two-Step','Ridge Runner','Chocolate','Broadside','Slipper','Hook','Wide Load','Sticker','Tall Boy','Ghost Eight','The Deacon','Ladder'];
 
@@ -130,6 +130,8 @@ export class Hunt{
  brain(d,dt){
   const R=this.R,k=(x,to,r)=>x+(to-x)*Math.min(1,dt*r);
   if(d.dead){d.dead=Math.min(1,d.dead+dt*1.15);d.bed=Math.min(d.bed,1-d.dead);d.v=k(d.v,0,3);d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt;d.y=height(d.x,d.z);d.y+=(floats(d.x,d.z,d.y)-d.y)*d.dead;d.flag=k(d.flag,0,4);d.graze=k(d.graze,0,4);d.lookY=k(d.lookY,0,3);d.bugle=k(d.bugle,0,5);if(d.dead<1||d.v>.02)d.pose(dt);return}
+  // the quarter second a bullet it can't hear yet is in the air: it carries on with the step it was taking
+  if(d.hold&&!d.hit){d.x+=Math.sin(d.h)*d.v*dt;d.z-=Math.cos(d.h)*d.v*dt;d.y=height(d.x,d.z);d.pose(dt);return}
   const dx=d.x-this.x,dz=d.z-this.z,dist=Math.hypot(dx,dz),toMe=wrap(Math.atan2(-dx,dz)-d.h);if((d.hq=(d.hq??0)-dt)<0){d.hq=.3;d.hid=this.hidden(d.x,d.z)}d.unseen=!d.hid&&this.sees(d.x,d.z)?0:(d.unseen||0)+dt;let speed=0,goal=null,graze=0,browse=0,alert=0,bugle=0,look=0,lookP=0,flag=0,turn=1.8;
   // ---- senses
   if(!d.hit&&d.st!=='flee'){let s=scentAt(this,d.x,d.z)*(d.rec.age>3?1.15:.9);if(this.save.gear.lure&&d.rec.sex==='buck'&&this.rut>.3)s*=.55;d.smell=s;if(s>.03)d.nerv+=s*dt*.30;

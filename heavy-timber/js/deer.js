@@ -1,7 +1,7 @@
 // Whitetail deer and elk: skinned body, fur, antlers grown and scored the Boone and Crockett way, gaits and anatomy.
 // Both share one skeleton layout. A record with sp:'elk' makes an elk; load it once with loadElk.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,mesh} from './world.js?v=11';
+import {rnd,mesh} from './world.js?v=12';
 const V3=THREE.Vector3,IN=.0254,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t;
 
 let W,shellTex;
@@ -59,9 +59,10 @@ function hair(S,kind,count){
 
 function coat(o,shell=-1){
  const m=new THREE.MeshStandardMaterial({map:o.S.map,roughness:.86,envMapIntensity:.9});if(shell>=0){m.side=THREE.DoubleSide;m.alphaTest=.42;m.alphaToCoverage=true}else{m.bumpMap=o.S.map;m.bumpScale=1.6}
- W.atm(m,{key:shell<0?'coat3':'hair2',uniforms:{uW:{value:o.wounds},uTone:{value:o.tone},uCow:{value:o.cow},uSh:{value:shell},uNoise:{value:shellTex},uTuft:{value:tuft||null},uWet:{value:0}},
-  vh:(shell<0?'':'attribute vec2 aT;varying vec2 vT;')+'attribute vec4 aAux;varying vec4 vA;varying vec3 vM;uniform float uSh;',
-  v:'vA=aAux;vM=position;'+(shell<0?'':'vT=aT;'),
+ W.atm(m,{key:shell<0?'coat4':'hair3',uniforms:{uW:{value:o.wounds},uRip:{value:o.rip},uTone:{value:o.tone},uCow:{value:o.cow},uSh:{value:shell},uNoise:{value:shellTex},uTuft:{value:tuft||null},uWet:{value:0}},
+  vh:(shell<0?'':'attribute vec2 aT;varying vec2 vT;')+'attribute vec4 aAux;varying vec4 vA;varying vec3 vM;uniform float uSh;uniform vec2 uRip;uniform vec4 uW[2];',
+  // the hide ripples away from where a bullet went in, seen only in slow motion
+  v:'vA=aAux;vM=position;if(uRip.y>0.){float rd=distance(position,uW[0].xyz),rf=uRip.x*.62;transformed+=normal*uRip.y*.022*exp(-uRip.x*2.6)*sin((rd-rf)*34.)*smoothstep(rf+.05,rf-.02,rd)*exp(-rd*3.2)*step(aAux.y,.3);}'+(shell<0?'':'vT=aT;'),
   fh:(shell<0?'':'#undef DOUBLE_SIDED\nvarying vec2 vT;uniform sampler2D uTuft;')+'varying vec4 vA;varying vec3 vM;uniform vec4 uW[2];uniform vec3 uTone;uniform float uCow;uniform float uSh;uniform sampler2D uNoise;float gW=0.;',
   f:`#include <map_fragment>
    diffuseColor.rgb*=mix(vec3(1.),uTone,step(vA.z,.1));
@@ -143,7 +144,7 @@ export class Deer{
   this.rec=rec;const R=rnd(rec.seed+11),buck=rec.sex==='buck',S=this.S=spOf(rec),elk=this.elk=S===SP.elk,rig=S.rig;
   this.scale=elk?(rec.legend?1.60:rec.age<1?.92+R()*.06:buck?1.45*Math.pow(rec.weight/700,.26):1.30*Math.pow(rec.weight/500,.26)):(rec.legend?1.235:rec.age<1?.70+R()*.05:Math.pow(rec.weight/(buck?195:165),.26)*(buck?1:.93));
   this.kind=rec.legend?'heavy':rec.age<1?'fawn':!buck?'doe':rec.age<=2?'young':rec.age>=6&&rec.weight>(elk?740:240)?'heavy':'mature';
-  this.wounds=[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)];const d=.9+R()*.2;this.cow=elk&&!buck?1.2:0;this.tone=elk?new V3(d*(rec.legend?.9:1.0),d*(rec.legend?.88:.99),d*(rec.legend?.86:.97)):rec.legend?new V3(.80,.74,.70):new V3(d*(1+R()*.06),d,d*(.96+R()*.05));
+  this.wounds=[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)];this.rip=new THREE.Vector2(9,0);const d=.9+R()*.2;this.cow=elk&&!buck?1.2:0;this.tone=elk?new V3(d*(rec.legend?.9:1.0),d*(rec.legend?.88:.99),d*(rec.legend?.86:.97)):rec.legend?new V3(.80,.74,.70):new V3(d*(1+R()*.06),d,d*(.96+R()*.05));
   this.root=new THREE.Group();this.body=new THREE.Group();this.root.add(this.body);this.body.scale.set(this.scale*S.len,this.scale,this.scale);
   this.B={};const bones=rig.names.map((n,i)=>{const b=new THREE.Bone();b.name=n;b.rotation.order='YZX';const h=rig.heads[i],p=rig.par[i];b.position.fromArray(p<0?h:h.map((v,k)=>v-rig.heads[p][k]));b.r0=b.position.clone();this.B[n]=b;return b});
   rig.par.forEach((p,i)=>p<0?this.body.add(bones[i]):bones[p].add(bones[i]));this.body.updateMatrixWorld(true);

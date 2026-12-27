@@ -1,19 +1,20 @@
 // Heavy Timber: the hunter's side. Camp, stand, rifle, bullet, trail and tape measure.
-import {buildRifle as makeRifle} from './rifle.js?v=11';
+import {buildRifle as makeRifle} from './rifle.js?v=12';
 import * as THREE from '../lib/three.min.js?v=2';
-import {land,wet,ashore} from './river.js?v=11';
-import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=11';
-import {Country} from './country.js?v=11';
-import {Truck} from './truck.js?v=11';
-import {loadPickup} from './pickup.js?v=11';
-import {Blood,HIT} from './blood.js?v=11';
-import {line,trackD,posted,start as gate} from './roads.js?v=11';
-import {LABELS,PENS,DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=11';
-import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=11';
-import {Hunt,buckRecord,newHerd,ageHerd,addElk,legendOf,VALLEY,scentAt,scentLevel} from './ai.js?v=11';
-import {Sound} from './audio.js?v=11';
-import {Wild,loadWild} from './wild.js?v=11';
-import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,PLACES,here,standsOf,kindOf,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths,elkRut,homeOf} from './data.js?v=11';
+import {land,wet,ashore} from './river.js?v=12';
+import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=12';
+import {Country} from './country.js?v=12';
+import {Truck} from './truck.js?v=12';
+import {loadPickup} from './pickup.js?v=12';
+import {KillShot,VITAL,ready as slug} from './killshot.js?v=12';
+import {Blood,HIT} from './blood.js?v=12';
+import {line,trackD,posted,start as gate} from './roads.js?v=12';
+import {LABELS,PENS,DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=12';
+import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=12';
+import {Hunt,buckRecord,newHerd,ageHerd,addElk,legendOf,VALLEY,scentAt,scentLevel} from './ai.js?v=12';
+import {Sound} from './audio.js?v=12';
+import {Wild,loadWild} from './wild.js?v=12';
+import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,PLACES,here,standsOf,kindOf,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths,elkRut,homeOf} from './data.js?v=12';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,R2D=57.29578,MOA=1/3437.75,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2400,grass:3400,far:360,grassFar:260,taps:12,msaa:4,dpr:1.35,hair:12000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:330,taps:20,msaa:4,dpr:1.5,hair:26000,brush:.17,brushFar:125};
@@ -30,7 +31,7 @@ const gunOf=()=>{const g=GUNS.find(g=>g.id===sv.gun),l=LOADS.find(l=>l.id===sv.l
 // the forecast is fixed once a hunt comes round, so planning around it means something
 function forecast(evening){const south=sv.place==='valley',R=rnd(sv.seed+sv.season*131+sv.hunt*17),late=sv.hunt>=7,r=R(),wx=late&&r<.45?south?r<.07?'snow':'grey':'snow':r<.45?'clear':r<.68?'mist':'grey';const from=Math.round(R()*16)*22.5+(evening?45:0),mph=wx==='mist'?1.5+R()*1.5:3+R()*R()*11+(evening?1.5:0),temp=Math.round((wx==='snow'?24:58-sv.hunt*3.6)+(south?4:0)+R()*9+(evening?11:0));return{wx,from:from%360,mph,temp}}
 
-let mode='load',H=null,yaw=0,pitch=0,home=0,scoped=false,sk=0,zoom=6,sway=new THREE.Vector2(),air=1,breath=false,rec=0,recV=0,kickY=0,t=0,ff=false,ffK=1,cyc=0,mag=0,bul=null,flash=0,focusD=60,range=null,dial=0,stand=STANDS[0],evening=false,titleDeer=[],after=null,wasFar=0,buckFever=0,puff=null,shots=0,shell=null;
+let mode='load',H=null,yaw=0,pitch=0,home=0,scoped=false,sk=0,zoom=6,sway=new THREE.Vector2(),air=1,breath=false,rec=0,recV=0,kickY=0,t=0,ff=false,ffK=1,cyc=0,mag=0,bul=null,flash=0,focusD=60,range=null,dial=0,stand=STANDS[0],evening=false,titleDeer=[],after=null,wasFar=0,cut=null,soon=[],buckFever=0,puff=null,shots=0,shell=null;
 const keys={},cam=W.cam;W.scene.add(cam);
 
 // ---------- rifle in the hands
@@ -52,7 +53,7 @@ const fade=async f=>{$('fade').classList.add('on');if(!window.__manual)await new
 function goHunt(st,eve,drive){
  const f=forecast(eve);clearTitle();stand=st;evening=eve;H=new Hunt({save:sv,stand:st,evening:eve,wx:WX[f.wx],windFrom:f.from,mph:f.mph,temp:f.temp,scene:W.scene,sound:S,seed:sv.seed+sv.season*977+sv.hunt*53+(eve?7:0)});
  H.wx0=f.wx;H.reach=line();H.base0=st;H.tk=[];BL?.clear();land.k=kindOf(st);H.reach=line();W.faceYaw=st.yaw/R2D;W.sunYaw=(st.yaw-(eve?80:120))/R2D;
- zoom=clamp(8,scopeOf().min,scopeOf().max);if(scopeOf().id==='iron')zoom=1.6;mag=gunOf().mag;range=null;dial=0;air=1;shots=0;buildRifle();
+ zoom=clamp(8,scopeOf().min,scopeOf().max);if(scopeOf().id==='iron')zoom=1.6;mag=gunOf().mag;range=null;dial=0;air=1;shots=0;buildRifle();slug(W,cam,gunOf());
  if(drive){H.truck=gate(st);H.mark=st;mount();say(`${st.name} is ahead. ${phone?'Gas on the right, wheel on the left.':'W gas, S brake, A and D steer, E to get out.'}`,6)}
  else{H.truck=null;sit(st);say(`${st.name}. ${eve?'Last light':'First light'}, ${f.temp}°. Settle in and listen.`,6)}}
 // up in a stand: the long view, painted for this one spot
@@ -62,7 +63,7 @@ function sit(st){
  if(st.valley){W.real=false;ground();C.show(true);C.seat(st);flat();W.uEye.value.set(st.x,2,st.z);W.u.uMistY.value=height(st.x,st.z)-1;H.close=near3;H.near=C.trunks(st.x,st.z,420);if(H.parked)H.parked.root.visible=true}
  else{W.setFocus(st.x,st.z,st.yaw,st.arc,null,st.h);H.near=W.near}W.setWeather(H.wx0,(st.yaw-(evening?80:120))/R2D,evening);W.shadowAt.set(1e9,0,0);H.yaw=home=yaw=st.yaw/R2D;pitch=-.03;cam.position.set(st.x,height(st.x,st.z)+st.h+(st.type==='ground'?0:1.1),st.z);S.x=st.x;S.z=st.z;settle()}
 // gun down, hands empty, right buttons showing
-function settle(){scoped=false;$('scope').classList.remove('on');$('wait').classList.remove('on');range=null;$('rng').textContent='';sk=0;ff=false;ffK=1;cyc=0;bul=null;after=null;rifle.visible=true;$('hud').classList.remove('drv');$('hud').classList.toggle('foot',!!H.foot);$('calls').classList.remove('open');show('hud');hudInit();places();H.ht=0;rose()}
+function settle(){scoped=false;$('scope').classList.remove('on');$('wait').classList.remove('on');range=null;$('rng').textContent='';sk=0;ff=false;ffK=1;cyc=0;bul=null;after=null;soon=[];rifle.visible=true;$('hud').classList.remove('drv');$('hud').classList.toggle('foot',!!H.foot);$('calls').classList.remove('open');show('hud');hudInit();places();H.ht=0;rose()}
 const canCall=k=>H.elk?(k==='mew'||k==='bugle')&&sv.gear.elkcall:sv.gear[k]; // you only carry calls for what you’re after
 function hudInit(){const c=[['grunt','Grunt'],['bleat','Bleat'],['rattle','Rattle'],['mew','Cow call'],['bugle','Bugle']].filter(k=>canCall(k[0]));c.push(['stop','“Meh” stop'],['wind','Check wind']);if(sv.scope==='iron')c.push(['range','Range']);$('calls').innerHTML=c.map(([k,n])=>`<button data-c="${k}">${n}</button>`).join('');$('trackb').style.display='none';$('turret').style.display='none';$('rng').textContent='';$('scope').textContent=sv.scope==='iron'?'Aim':'Scope'}
 const CALLT={grunt:'You grunt, two short notes.',bleat:'You tip the can. A long estrus bleat.',rattle:'You crash the antlers together.',mew:'You mew like a cow elk.',bugle:'You rip a bugle across the valley.'};
@@ -76,14 +77,44 @@ function doRange(){const a=aimAt(),yd=Math.round(a.d/YD),r=solve(gunOf(),sv.zero
 const crossMph=()=>H.mph*Math.sin(wrap(H.windTo-yaw)); // positive pushes the bullet right
 
 // ---------- the shot
+// things that happen a moment later, on the hunt's own clock, so slow motion holds them back too
+const later=(t,f)=>soon.push({t,f}),upcoming=dt=>{for(const q of soon.splice(0)){if((q.t-=dt)>0)soon.push(q);else q.f()}};
 function fire(){
- if(mode!=='hunt'||cyc>0||bul)return;S.start();const g=gunOf();if(mag<=0){reload();return}
+ if(mode!=='hunt'||cyc>0||bul||cut)return;S.start();const g=gunOf();if(mag<=0){reload();return}
  mag--;shots++;const can=sv.up.can,trig=[1,.72,.5,.32][sv.up.trigger||0],hip=scoped?0:1,n=()=>{let s=0;for(let i=0;i<4;i++)s+=Math.random()-.5;return s*.87},sd=g.moa*.5*MOA,j=trig*1.5*MOA*(1+(1-air)*.8)+hip*38*MOA;
  const z=zeroAngle(g,sv.zero)+dial*MOA,yw=yaw+sway.x+n()*sd+n()*j,pt=pitch+sway.y+rec+n()*sd+(n()-.35)*j+z,v=g.v*FPS*(1+n()*.004);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(pt,-yw,0,'YXZ')),d=new V3(0,0,-1).applyQuaternion(q),o=new V3(0,-SIGHT,0).applyQuaternion(q).add(cam.position);
  bul={p:[o.x,o.y,o.z],v:[d.x*v,d.y*v,d.z*v],o:o.clone(),g,t:0,at:aimAt().deer,near:9,hip:!scoped};
- S.play(can?'supp':g.id==='g12'||g.id==='gml'?'slug':'rifle',{gain:can?.7:1});flash=can?.12:.5;const k=g.recoil/16*[1,.72,.5][sv.up.pad||0];recV+=(scoped?.30:.5)*k/Math.sqrt(scoped?zoom/3:1);kickY=(Math.random()-.4)*.012*k;cyc=g.cycle*(g.mag===1?1:1);if(g.mag>1&&mag>0)S.play('bolt',{delay:.35,gain:.5});
- H.shotAt=H.t;for(const x of H.deer){if(x.dead||x.hit)continue;const r=Math.hypot(x.d,0);x.nerv+=can?.18:.5;setTimeout(()=>{if(H&&!x.dead&&!x.hit&&x.st!=='flee')Math.random()<(can?.30:.72)?H.flee(x):H.toAlert(x)},180+Math.random()*700)}
- WL?.noise(can?58:78);if(mag<=0)setTimeout(()=>mode==='hunt'&&reload(),900);after={say:1.1,hit:null}}
+ S.play(can?'supp':g.id==='g12'||g.id==='gml'?'slug':'rifle',{gain:can?.7:1});flash=can?.12:.5;const k=g.recoil/16*[1,.72,.5][sv.up.pad||0];recV+=(scoped?.30:.5)*k/Math.sqrt(scoped?zoom/3:1);kickY=(Math.random()-.4)*.012*k;cyc=g.cycle*(g.mag===1?1:1);if(g.mag>1&&mag>0)later(.35,()=>S.play('bolt',{gain:.5}));
+ H.shotAt=H.t;for(const x of H.deer){if(x.dead||x.hit)continue;const r=Math.hypot(x.x-H.x,x.z-H.z);x.nerv+=can?.18:.5;/* the report comes after the bullet */later(r/334+.06+Math.random()*.7,()=>{if(!x.dead&&!x.hit&&x.st!=='flee')Math.random()<(can?.30:.72)?H.flee(x):H.toAlert(x)})}
+ WL?.noise(can?58:78);if(mag<=0)later(.9,reload);after={say:1.1,hit:null};if(scoped&&!sv.fast)rideAlong()}
+// ---------- slow motion on a killing shot (killshot.js)
+// fly a copy of the bullet ahead of time. Where it would land, if that is in the vitals of an animal
+function foresee(b){const s={p:[...b.p],v:[...b.v]},w=[Math.sin(H.windTo)*H.mph*.447,0,-Math.cos(H.windTo)*H.mph*.447],a=new V3(...s.p),c=new V3(),m=new V3(),real=H.foot||land.valley;let past=0;
+ for(let t=0;t<2.2;){step(s,w,b.g.bc,.0012);t+=.0012;c.set(...s.p);if(c.y<height(c.x,c.z))return null;const near=C.close(c.x,c.z,.05);if(near.some(q=>!q.small&&c.y<(q.top??C.y(q.x,q.z)+9))){if(real)return null;past=b.o.distanceTo(c)}
+  for(const d of H.deer){if(d.dead)continue;m.set(Math.sin(d.h)*d.v*t,0,-Math.cos(d.h)*d.v*t);m.y=height(d.x+m.x,d.z+m.z)-height(d.x,d.z);const A=a.clone().sub(m),B=c.clone().sub(m),h=d.trace(A,B);if(!h.length)continue;const dir=c.clone().sub(a).normalize(),all=d.trace(A,A.clone().addScaledVector(dir,3)),o=all.map(q=>q.o),dist=b.o.distanceTo(c);
+   return dist>45&&dist-past>32&&(o.includes('lungL')&&o.includes('lungR')||o.some(q=>VITAL.slice(2).includes(q)))?{deer:d,at:A.clone().addScaledVector(dir,Math.min(...all.map(q=>q.t))*3).add(m),from:b.o.clone(),dir:c.clone().sub(b.o).normalize(),past}:null}
+  a.copy(c)}return null}
+// can a camera there see the animal: open ground, no trunk or brush pile in the way
+function sees(x,y,z,tx,ty,tz){if(C.close(x,z,.55).length)return false;const n=9;for(let i=0;i<n-1;i++){const u=i/n,X=x+(tx-x)*u,Y=y+(ty-y)*u,Z=z+(tz-z)*u;if(Y<height(X,Z)+.25||i&&C.close(X,Z,.12).some(q=>!q.small||q.rock))return false}return true}
+function rideAlong(){if(!C?.ready||C.k!==land.k)return;const b0=bul,f=foresee(bul);if(!f)return;const k=new KillShot(W,cam,gunOf(),f,sees,height);if(!k.ok){k.end();return}cut=k;k.deer.hold=1;
+ // the walking ground has trunks a painted stand leaves out: pick the bullet up on the far side of the last one
+ if(f.past)while(bul&&b0.o.distanceTo(new V3(...b0.p))<f.past+1.5){H.update(.002,1);flyBullet(.002)}
+ // a painted stand gives way to the ground you can walk on, where the camera can go anywhere
+ if(!H.foot&&!land.valley){k.paint={real:W.uReal.value,riv:W.uRiv.value,drops:W.river.drops.visible};C.show(true);C.seat(null);C.around(f.at.x,f.at.z,true);flat()}
+ k.eye=W.uEye.value.clone();k.mist=W.u.uMistY.value;k.deer.fur(Q.lite?0:Q.hair);rifle.visible=false;$('hud').classList.add('cut');X.clearRect(0,0,innerWidth,innerHeight);S.rush?.(1.2)}
+function endCut(){const k=cut;cut=null;k.end();k.deer.rip.set(9,0);k.deer.hold=0;W.uEye.value.copy(k.eye);W.u.uMistY.value=k.mist;$('hud').classList.remove('cut');S.x=H.x;S.z=H.z;S.rush?.(0);
+ if(k.paint){C.show(false);W.uReal.value=k.paint.real;W.uRiv.value=k.paint.riv;W.river.drops.visible=k.paint.drops}else if(H.foot)C.sod(FT.x,FT.z,true);else C.sod(H.x,H.z,true);W.shadowAt.set(1e9,0,0);last=performance.now()}
+function ride(dt){const k=cut,b=bul,spd=b?Math.hypot(...b.v):1,left=b?new V3(...b.p).distanceTo(k.at):0,s=dt*k.pace(dt,left,spd);t+=s;recV=rec=kickY=flash=0;
+ S.x=cam.position.x;S.z=cam.position.z;H.look.yaw=yaw;H.update(s,1);H.log.length=0;H.heard=0;upcoming(s);wildTick(s);bleed();W.setTime(H.light);
+ if(bul){flyBullet(s);if(!bul){if(k.deer.hit){k.landed(k.deer.hit.drop);tuft(k.at,k.dir,k.deer);S.play('thump',{gain:1,rate:.62});S.rush?.(0)}else{endCut();return}}}
+ if(k.hitT!==null)k.deer.rip.set(k.hitT,1);
+ k.frame(dt,bul&&new V3(...bul.p),bul&&new V3(...bul.v).normalize());W.uEye.value.set(cam.position.x,2,cam.position.z);W.u.uMistY.value=height(cam.position.x,cam.position.z)-1;W.expoK=1;C.sod(k.at.x,k.at.z);
+ W.shadowFocus(new V3(k.deer.x,k.deer.y,k.deer.z),9*k.deer.scale);if(!phone||frame%2)W.r.shadowMap.needsUpdate=true;if(k.done)endCut()}
+// tap to skip: the rest happens at full speed in one step
+function skipCut(){if(!cut||cut.t<.25)return;for(let i=0;i<400&&bul;i++){H.update(.01,1);flyBullet(.01)}endCut()}
+for(const n of['pointerdown','keydown'])addEventListener(n,e=>{if(cut){e.stopPropagation();e.preventDefault();if(!e.repeat)skipCut()}},{capture:true,passive:false});
+// hair and dust off the hide
+function tuft(p,dir,d){const N=90,m=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3)),new THREE.PointsMaterial({color:0x8a7b66,size:.019,transparent:true,opacity:.75,depthWrite:false}));m.position.copy(p);m.frustumCulled=false;const j=()=>Math.random()-.5,v=[...Array(N)].map(()=>{const q=Math.random()**2*26+1,s=2+q*.35;return[-dir.x*q+j()*s,-dir.y*q+j()*s+.6,-dir.z*q+j()*s]});W.scene.add(m);dust.push({m,v,t:0,drag:14})}
 function reload(){const g=gunOf();if(cyc>.1&&g.mag>1)return;cyc=g.mag===1?g.cycle:3.2;mag=g.mag;S.play('bolt',{gain:.5,delay:cyc-.6});H.noise(30);say(g.mag===1?'Powder, bullet, primer…':'Reloading.',2)}
 function flyBullet(dt){
  const b=bul,w=[Math.sin(H.windTo)*H.mph*.447,0,-Math.cos(H.windTo)*H.mph*.447];let left=dt;
@@ -197,7 +228,7 @@ for(const[n0,go]of[['fire',()=>fire()],['scope',()=>{S.start();setScope(!scoped)
 for(const[n,v]of[['pointerdown',true],['pointerup',false],['pointercancel',false],['pointerleave',false]])$('breath').addEventListener(n,()=>{breath=v;$('breath').classList.toggle('on',v)});
 $('calls').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)doCall(b.dataset.c)});$('wait').onclick=()=>{if(mode!=='hunt')return;ff=!ff;$('wait').classList.toggle('on',ff);if(ff){scoped=false;$('scope').classList.remove('on')}};$('leave').onclick=()=>{if(mode==='hunt'&&!bul)endHunt()};$('tup').onclick=()=>dial+=.5;$('tdn').onclick=()=>dial-=.5;
 $('trackb').onclick=()=>mode==='hunt'&&!bul&&trackGo();
-$('start').onclick=()=>{S.start();mode='camp';tab='hunt';show('camp');camp()};$('snd').onclick=()=>{sv.mute=!sv.mute;S.mute(sv.mute);$('snd').textContent=sv.mute?'Sound off':'Sound on';save()};
+$('start').onclick=()=>{S.start();mode='camp';tab='hunt';show('camp');camp()};const slowBtn=()=>{$('slow').textContent=sv.fast?'Slow motion off':'Slow motion on'};slowBtn();$('slow').onclick=()=>{sv.fast=sv.fast?0:1;slowBtn();save()};$('snd').onclick=()=>{sv.mute=!sv.mute;S.mute(sv.mute);$('snd').textContent=sv.mute?'Sound off':'Sound on';save()};
 addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(mode==='drive'){if(e.code==='KeyE')DR.out=1;if(e.code==='KeyW'||e.code==='ArrowUp')DR.out=0;if(e.code==='Space')e.preventDefault();return}if(mode!=='hunt')return;if(e.code==='KeyX')$('stb').click();if(e.code==='KeyZ')$('truckb').click();const k={KeyG:'grunt',KeyB:'bleat',KeyT:'rattle',KeyM:'stop',KeyC:'mew',KeyV:'bugle',KeyQ:'wind',KeyR:'range'}[e.code];if(k&&(k==='stop'||k==='wind'||canCall(k)))doCall(k);if(e.code==='KeyE')setScope(!scoped);if(e.code==='Space'){e.preventDefault();breath=true}if(e.code==='Enter'){e.preventDefault();fire()}if(e.code==='KeyF')$('wait').click();if(scopeOf().turret&&e.code==='BracketRight')dial+=.5;if(scopeOf().turret&&e.code==='BracketLeft')dial-=.5});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')breath=false});
 
@@ -338,7 +369,7 @@ function hunt(dt){
  if(H.next>n0){const d=H.deer[H.deer.length-1],q=S.rel(d),side=wrap(Math.atan2(d.x-H.x,-(d.z-H.z))-yaw);say(`${d.elk?'Brush cracks, something heavy':'Leaves crunch'}, ${side<-.25?'to your left':side>.25?'to your right':'out front'}.`,3.5)}
  if(H.log.length){const e=H.deer.some(d=>d.elk&&d.st==='flee');H.log.length=0;say(e?'A sharp bark. The herd is leaving.':'A sharp blow. They’re onto you.',3)}
  if(H.heard){H.heard=0;say('Way off, a bull elk bugles.',3.5)}
- wildTick(dt);bleed();const live=H.deer.filter(d=>!d.gone);if(land.river)for(const d of live)if(d.v>.15&&!d.dead&&(d.wt=(d.wt||0)-dt*d.v)<0&&wet(d.x,d.z)){d.wt=d.v>3?.45:.38;const o=(Math.random()<.5?.45:-.5)*d.scale;W.river.splash(d.x+Math.sin(d.h)*o,0,d.z-Math.cos(d.h)*o,Math.min(2.6,.35+d.v*.24))}W.setTime(H.light);
+ upcoming(dt);wildTick(dt);bleed();const live=H.deer.filter(d=>!d.gone);if(land.river)for(const d of live)if(d.v>.15&&!d.dead&&(d.wt=(d.wt||0)-dt*d.v)<0&&wet(d.x,d.z)){d.wt=d.v>3?.45:.38;const o=(Math.random()<.5?.45:-.5)*d.scale;W.river.splash(d.x+Math.sin(d.h)*o,0,d.z-Math.cos(d.h)*o,Math.min(2.6,.35+d.v*.24))}W.setTime(H.light);
  // steadiness: breathing, heartbeat, nerves about a big one
  let big=0;for(const d of live)if(d.rec.ant&&!d.dead){d.sc??=score(d.rec.ant).net;big=Math.max(big,clamp(d.elk?(d.sc-240)/200:(d.sc-110)/110))}buckFever+=((scoped?big:0)-buckFever)*dt*.5;
  if(breath&&air>0){air=Math.max(0,air-dt/5.5)}else if(!breath)air=Math.min(1,air+dt/4);const rest=[1,.72,.5,.34][sv.up.stock||0],hold=breath&&air>.05?.2:breath?1.7:1,A=2.8*MOA*rest*hold*(H.foot?1.35+FT.v*1.1:1)*(1+buckFever*1.1)*(1+(1-air)*(breath?0:.6));t+=dt;
@@ -362,11 +393,11 @@ function hunt(dt){
  if((H.ht=(H.ht||0)-dt)<0){H.ht=.2;const left=Math.max(0,H.len-H.min);$('clock').textContent=H.clock;$('cond').innerHTML=`${H.mph.toFixed(0)} mph from ${compass(H.windTo*R2D+180)}<br>${H.temp}°, ${mag} in the gun`;rose();const z=scopeOf(),v=sk>.8&&z.max>z.min;$('zoomw').style.display=v?'block':'none';if(v)drawZoom();$('turret').style.display=v&&z.turret?'flex':'none';$('tval').textContent=`${dial>=0?'+':''}${dial.toFixed(1)} MOA`;$('calls').classList.toggle('hide',scoped);places();S.yaw=yaw;S.ambient(H.mph,live,W.wx.snow)}
  if(H.min>H.len&&!bul&&!tr&&!live.some(d=>d.hit&&!d.dead)){say('Time’s up.',2);endHunt()}}
 let last=0,frame=0,slow=0,frames=0;
-function tick(dt){frame++;for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t/1.2);if(p.t>1.2){p.m.removeFromParent();p.dead=1}}dust=dust.filter(p=>!p.dead);
- if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;if(mode==='hunt'){W.u.uWind.value.set(Math.sin(H.windTo),-Math.cos(H.windTo)).multiplyScalar(.12+H.mph*.075);hunt(dt)}else if(mode==='drive')driveTick(dt);else if(mode==='title'||mode==='camp')for(const d of titleDeer){d.t0=(d.t0||0)+dt;d.lookY+=((d.graze>.5?0:Math.sin(d.t0*.23)*.8)-d.lookY)*dt;d.pose(dt)}
+function tick(dt){frame++;const real=dt;if(cut)dt*=cut.rate;for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt;if(p.drag){const e=Math.exp(-p.drag*dt);for(let q=0;q<3;q++)v[q]*=e}});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t/1.2);if(p.t>1.2){p.m.removeFromParent();p.dead=1}}dust=dust.filter(p=>{if(p.dead){p.m.geometry.dispose();p.m.material.dispose()}return!p.dead});dt=real;
+ if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;if(mode==='hunt'){W.u.uWind.value.set(Math.sin(H.windTo),-Math.cos(H.windTo)).multiplyScalar(.12+H.mph*.075);cut?ride(dt):hunt(dt)}else if(mode==='drive')driveTick(dt);else if(mode==='title'||mode==='camp')for(const d of titleDeer){d.t0=(d.t0||0)+dt;d.lookY+=((d.graze>.5?0:Math.sin(d.t0*.23)*.8)-d.lookY)*dt;d.pose(dt)}
  // the ground you can walk on is built a little at a time, while you plan or sit
  if(ready&&!window.__manual&&['camp','hunt','title'].includes(mode)){const c=country(mode==='hunt'?land.k:kindOf(STANDS.find(s=>s.id===pickS)));if(!c.ready)c.work(mode==='hunt'?3:mode==='camp'?30:6)}}
-function draw(dt){W.render(dt);overlay()}
+function draw(dt){W.render(cut?dt*Math.max(.12,cut.rate):dt);if(!cut)overlay()}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);if((mode==='camp'||mode==='card')&&now-last<(mode==='card'?120:60))return;last=now;tick(dt);if(mode!=='load')draw(dt);
  if(mode==='hunt'||mode==='drive'){frames++;slow+=dt;if(frames===50){const f=slow/50;frames=slow=0;if(f>.030&&Q.dpr>.75){Q.dpr=Math.max(.75,Math.min(Q.dpr,devicePixelRatio||1)*.84);size()}else if(f>.040&&!Q.lite){Q.lite=1;W.mFinal.defines.TAPS=0;W.mFinal.needsUpdate=true}}}}
 
@@ -374,4 +405,4 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
  let n=0;const tot=17,tk=()=>{$('load').querySelector('b').style.width=(++n/tot*100)+'%'};
  try{await W.load(tk);await loadDeer(W,tk);await loadElk(W,tk);await loadPickup(W);loadWild(W).then(k=>kits=k,()=>{});tk();size();S.mute(sv.mute);$('snd').textContent=sv.mute?'Sound off':'Sound on';title();W.render(0);ready=true;mode='title';show('title');try{if(sessionStorage.getItem('ht-camp')){sessionStorage.removeItem('ht-camp');sv.place==='valley'&&(mode='camp',show('camp'),camp())}}catch{}if(!window.__manual)requestAnimationFrame(loop)}
  catch(e){$('lmsg').textContent=/WebGL/i.test(e.message)?'This browser can’t start 3D graphics. Try Chrome with hardware acceleration on.':'Something failed to load. Check your connection and reload.';console.error(e)}
- window.__cov=d=>cover(d.x,d.z).timber<.5&&Math.abs(wrap(Math.atan2(d.x-H.x,-(d.z-H.z))-home))<stand.arc/R2D/2+.2;window.__ht={get WL(){return WL},get kits(){return kits},FT,DR,sit,afoot,mount,getOut,trackGo,places,openTrails,ground,get BL(){return BL},get C(){return C},W,S,cam,Q,THREE,goHunt,fire,setScope,setZoom,doCall,tick,draw,camp,recover,trackCard,endHunt,Deer,buckRecord,score,legendOf,STANDS,save,forecast,windRead,height,cover,cam,get H(){return H},get sv(){return sv},get mode(){return mode},get bul(){return bul},set tab(v){tab=v},aim(p){const d=p.clone().sub(cam.position);yaw=Math.atan2(d.x,-d.z)-sway.x;pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))-sway.y-rec},set yaw(v){yaw=v},get yaw(){return yaw},steady(){sway.set(0,0);air=1;breath=true;buckFever=0},shut}})();
+ window.__cov=d=>cover(d.x,d.z).timber<.5&&Math.abs(wrap(Math.atan2(d.x-H.x,-(d.z-H.z))-home))<stand.arc/R2D/2+.2;window.__ht={get WL(){return WL},get kits(){return kits},FT,DR,sit,afoot,mount,getOut,trackGo,places,openTrails,ground,get BL(){return BL},get C(){return C},W,S,cam,Q,THREE,goHunt,fire,setScope,setZoom,doCall,tick,draw,camp,recover,trackCard,endHunt,Deer,buckRecord,score,legendOf,STANDS,save,forecast,windRead,height,cover,cam,get H(){return H},get sv(){return sv},get mode(){return mode},get bul(){return bul},get cut(){return cut},skipCut,solveUp:yd=>{const r=solve(gunOf(),sv.zero,yd,Math.abs(crossMph()));return[-r.drop*.0254,r.drift*.0254]},set tab(v){tab=v},aim(p){const d=p.clone().sub(cam.position);yaw=Math.atan2(d.x,-d.z)-sway.x;pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))-sway.y-rec},set yaw(v){yaw=v},get yaw(){return yaw},steady(){sway.set(0,0);air=1;breath=true;buckFever=0},shut}})();

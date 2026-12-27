@@ -1,9 +1,9 @@
 // The truck under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {cover} from './world.js?v=11';
-import {land,riverHeight,gravel} from './river.js?v=11';
-import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=11';
-import {truckParts} from './pickup.js?v=11';
+import {cover} from './world.js?v=12';
+import {land,riverHeight,gravel} from './river.js?v=12';
+import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=12';
+import {truckParts} from './pickup.js?v=12';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 const WB=3.34,AX=[1.72,-1.62],wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{

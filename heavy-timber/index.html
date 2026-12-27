@@ -35,7 +35,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;
 .club{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}.clubmap{position:relative;max-width:420px}.clubmap img{display:block;width:100%;height:auto;border-radius:6px}.clubmap button{position:absolute;transform:translate(-50%,-50%);width:44px;min-height:44px;padding:0;border-radius:50%;background:rgba(17,24,22,.82);border:2px solid #fff;font-size:20px}.clubmap button.sel{background:var(--blaze);color:#1a0d04}
 #card:has(.club)>div{background:#17201d}.parts{display:grid;gap:6px}.parts button{text-align:left;white-space:normal;display:block}.parts b{display:block;font-size:18px}.parts span{font:500 14px/1.35 Barlow,sans-serif;color:var(--dim)}.parts button.sel{border-color:var(--blaze)}@media(max-width:620px){.club{grid-template-columns:minmax(0,1fr)}}
 /* field HUD */
-#hud{pointer-events:none}#hud>*{position:absolute}#hud button{pointer-events:auto;text-shadow:0 1px 3px rgba(0,0,0,.5);touch-action:none}
+#hud{pointer-events:none}#hud.cut{visibility:hidden}#hud>*{position:absolute}#hud button{pointer-events:auto;text-shadow:0 1px 3px rgba(0,0,0,.5);touch-action:none}
 #tl{left:calc(14px + var(--sl));top:calc(10px + var(--st));display:flex;gap:10px;align-items:center;text-shadow:0 1px 4px rgba(0,0,0,.75);background:rgba(15,22,20,.42);border-radius:42px 8px 8px 42px;padding:0 12px 0 0;font:600 18px/1.2 "Barlow Condensed"}#tl canvas{width:76px;height:76px}#tl small{display:block;font:500 14px/1.25 Barlow;color:#e3e9e5}
 #tr{right:calc(14px + var(--sr));top:calc(10px + var(--st));display:flex;gap:8px}
 #say{left:50%;top:calc(16px + var(--st));transform:translateX(-50%);width:min(46vw,460px);text-align:center;font-size:17px;line-height:1.3;text-shadow:0 1px 5px #000,0 0 14px rgba(0,0,0,.6);transition:opacity .4s}
@@ -66,7 +66,7 @@ body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Heavy Timber</h2><i><b></b></i><p class="dim small" id="lmsg">Walking in before daylight</p></div>
-<div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Heavy Timber</h1><p>Play the wind. Wait for them to step out. Somewhere on this ground lives a whitetail nobody has ever put a tape on, and a bull elk to match.</p><div class="row"><button class="go" id="start">Start hunting</button><button id="snd">Sound on</button></div></div>
+<div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Heavy Timber</h1><p>Play the wind. Wait for them to step out. Somewhere on this ground lives a whitetail nobody has ever put a tape on, and a bull elk to match.</p><div class="row"><button class="go" id="start">Start hunting</button><button id="snd">Sound on</button><button id="slow">Slow motion on</button></div></div>
 <div class="scr" id="camp"><header><h2 id="date"></h2><span class="m" id="money"></span><nav id="tabs"></nav></header><div id="body"></div></div>
 <div class="scr" id="hud">
  <div id="tl"><canvas id="rose" width="152" height="152"></canvas><div><span id="clock"></span><small id="cond"></small></div></div>
@@ -81,7 +81,7 @@ body:has(#card.show) #hud,body:has(#card.show) #ov{visibility:hidden}#card{align
  <div id="act"><button id="scope">Scope</button><button id="fire">Fire</button><button id="breath">Breath</button></div>
 </div>
 <div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/game.js?v=11"></script>
+<script type="module" src="js/game.js?v=12"></script>
 <style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show"></script>
 </body></html>
