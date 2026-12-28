@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dryline</title>
+<meta name="description" content="Dryline is a free 3D storm chasing game in your browser. Drive a chase truck across open prairie, read a live radar, film tornadoes, drop probes in their path and get home in one piece. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Dryline">
+<meta property="og:description" content="Drive into tornado country, get the shot, and get out before it gets you. Free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/dryline.jpg?v=1"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#0c1113">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="gl"></canvas>
+<div id="look"></div>
+<div id="hud" hidden>
+ <button id="radar" aria-label="Open the radar"><canvas></canvas></button>
+ <div id="where"><svg viewBox="-12 -12 24 24"><path d="M0-10L7 8 0 4-7 8Z"/></svg><span></span></div>
+ <div id="top"><div id="live"><i></i><b id="view">0</b><span>watching</span><b id="cash">$0</b></div><p id="say" hidden></p><p id="tip" hidden></p></div>
+ <button id="pz" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+ <div id="acts">
+  <button id="bF" class="act"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4z"/></svg><span>Film</span></button>
+  <button id="bP" class="act"><svg viewBox="0 0 24 24"><path d="M4 18h16l-3-7H7zM12 11V4M9 6l3-2 3 2"/></svg><span>Probe</span><em>1</em></button>
+  <button id="bR" class="act"><svg viewBox="0 0 24 24"><path d="M5 9v6h4l6 4V5L9 9zM18 9q2 3 0 6"/></svg><span>Report</span></button>
+  <button id="bV" class="act"><svg viewBox="0 0 24 24"><path d="M2 12q10-13 20 0-10 13-20 0zM12 9a3 3 0 100 6 3 3 0 000-6"/></svg><span>View</span></button>
+  <button id="bX" class="act" hidden><svg viewBox="0 0 24 24"><path d="M5 4h14M8 4v9l-2 7M16 4v9l2 7M12 4v14"/></svg><span>Spikes</span></button>
+ </div>
+ <div id="steer"><svg id="wheel" viewBox="-50 -50 100 100"><circle r="43"/><path d="M-41-4H-12M41-4H12M0 42V12"/><circle r="13" class="hub"/><path class="top" d="M-9-43A44 44 0 019-43"/></svg></div>
+ <div id="gauge"><div><b id="mph">0</b><span>mph</span></div><div id="wnd"><b>0</b><span>wind</span></div><div id="hp"><i></i><span>Truck</span></div></div>
+ <button id="brk" class="ped"><span>Brake</span></button><button id="gas" class="ped"><span>Gas</span></button>
+ <div id="cam" hidden><div class="fr"></div><div id="rec"><i></i>REC <b>00:00</b></div><div id="shot"><i></i><span></span></div><div id="zoom"><i></i></div><button id="cx">Drive</button></div>
+</div>
+<div id="big" hidden><canvas></canvas><button class="x">Back to the road</button></div>
+<div id="hurt"></div><div id="fade"></div>
+<div id="ui"></div>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#ui>*"></script>
+<script src="../plays.js" defer></script>
+</body></html>
