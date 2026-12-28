@@ -1,0 +1,298 @@
+{
+ "a1": {
+  "when": "hilltop graveyard, start, first handbell",
+  "text": "THE LATE GRAVES"
+ },
+ "a2": {
+  "when": "sunken lane by the hay field",
+  "text": "THE UNCUT FIELD"
+ },
+ "a3": {
+  "when": "ruined gatehouse, second handbell",
+  "text": "THE LONG WATCH"
+ },
+ "a4": {
+  "when": "side chapel, greatsword",
+  "text": "CHAPEL OF THE RELIEF"
+ },
+ "a5": {
+  "when": "causeway",
+  "text": "THE LAST MILE"
+ },
+ "a6": {
+  "when": "roofless cathedral, third handbell outside",
+  "text": "THE SILENT CATHEDRAL"
+ },
+ "s_open1": {
+  "when": "",
+  "text": "Every evening they rang the bell, and the sun went down."
+ },
+ "s_open2": {
+  "when": "",
+  "text": "One evening, nobody rang it."
+ },
+ "s_open3": {
+  "when": "",
+  "text": "You rode a day and a night to stand with them."
+ },
+ "s_open4": {
+  "when": "",
+  "text": "You came too late."
+ },
+ "s_open5": {
+  "when": "",
+  "text": "That was a hundred years ago."
+ },
+ "s_open6": {
+  "when": "",
+  "text": "It is still that day."
+ },
+ "s_title": {
+  "when": "title",
+  "text": "THE UNSETTING SUN"
+ },
+ "s_start": {
+  "when": "start button",
+  "text": "Begin the same day"
+ },
+ "s_death": {
+  "when": "you fall",
+  "text": "NOT YET"
+ },
+ "s_bell": {
+  "when": "first rest at a handbell",
+  "text": "THE HOUR BEGINS AGAIN"
+ },
+ "s_hours": {
+  "when": "picking up dropped Hours",
+  "text": "HOURS RECOVERED"
+ },
+ "s_lost": {
+  "when": "falling again before reaching them",
+  "text": "HOURS LOST"
+ },
+ "s_boss": {
+  "when": "boss health bar",
+  "text": "Orsolo, Who Stopped the Bell"
+ },
+ "s_ring": {
+  "when": "prompt after he falls",
+  "text": "Ring the bell"
+ },
+ "s_win": {
+  "when": "after the bell",
+  "text": "NIGHT FALLS"
+ },
+ "c1": {
+  "when": "graveyard, on open and empty graves",
+  "text": "READY SINCE THE LAST EVENING"
+ },
+ "c2": {
+  "when": "the lane, facing the giant",
+  "text": "HE KNEELS UNTIL THE PRAYER IS DONE"
+ },
+ "c3": {
+  "when": "gatehouse, scratched in tallies",
+  "text": "RELIEF COMES AT SUNDOWN"
+ },
+ "c4": {
+  "when": "causeway",
+  "text": "WALK SOFTLY. SHE IS SLEEPING."
+ },
+ "c5": {
+  "when": "cathedral door, over an older carving",
+  "text": "NO BELLS"
+ },
+ "p1": {
+  "when": "first talk",
+  "text": "Lamplighter. Don't laugh. I had a very good year, a hundred years ago."
+ },
+ "p2": {
+  "when": "second",
+  "text": "You'll be the late one. We kept you a grave, if you want to sit down."
+ },
+ "p3": {
+  "when": "third",
+  "text": "Put someone down here and they get up again. You will too. Nobody's allowed to finish."
+ },
+ "p4": {
+  "when": "fourth",
+  "text": "Mind the field hands. They only want to go in for supper."
+ },
+ "p5": {
+  "when": "after the gatehouse",
+  "text": "See the big fellow kneeling? When the sun touched his brow, we rang the bell. Look how close it is."
+ },
+ "p6": {
+  "when": "after reaching the cathedral",
+  "text": "Orsolo rang me to work every night of my life. Then one night he didn't."
+ },
+ "p7": {
+  "when": "after losing to Orsolo",
+  "text": "He had a daughter. Has. That's the trouble, isn't it? Has."
+ },
+ "p8": {
+  "when": "repeats",
+  "text": "Go on. I've got lamps to light, one of these days."
+ },
+ "p9": {
+  "when": "after the boss, first talk",
+  "text": "Look at that. Still lights. So do I, nearly."
+ },
+ "p10": {
+  "when": "after the boss, second",
+  "text": "It's quiet. I'd forgotten people could be this quiet."
+ },
+ "p11": {
+  "when": "after the boss, third",
+  "text": "Was he kneeling like that before? I thought he had his head down."
+ },
+ "p12": {
+  "when": "after the boss, repeats",
+  "text": "Take a light with you. It gets dark now."
+ },
+ "i1": {
+  "when": "first handbell",
+  "text": "A bell. It's been so long. Are you new, or only late?"
+ },
+ "i2": {
+  "when": "second handbell",
+  "text": "The soldiers can't go home until someone relieves them. I think that's you."
+ },
+ "i3": {
+  "when": "third handbell",
+  "text": "There's a bigger bell inside. Will you ring it for me?"
+ },
+ "i4": {
+  "when": "third handbell, second line",
+  "text": "He'll try to stop you. He's a good man. Please remember that."
+ },
+ "i5": {
+  "when": "after losing to Orsolo once",
+  "text": "I heard. I hear everything from here. Go again."
+ },
+ "i6": {
+  "when": "when the sun has set",
+  "text": "Thank you. Oh, look. It's getting dark."
+ },
+ "b1": {
+  "when": "Haymaker, idle",
+  "text": "Nearly done. Nearly done."
+ },
+ "b2": {
+  "when": "Haymaker, sees you",
+  "text": "Is it supper?"
+ },
+ "b3": {
+  "when": "Haymaker, falls",
+  "text": "Just a minute's rest."
+ },
+ "b4": {
+  "when": "Watchman, idle",
+  "text": "Any moment now."
+ },
+ "b5": {
+  "when": "Watchman, sees you",
+  "text": "Are you our relief?"
+ },
+ "b6": {
+  "when": "Watchman, falls",
+  "text": "Your post, then."
+ },
+ "k1": {
+  "when": "you enter",
+  "text": "Go home, knight. The day's not over."
+ },
+ "k2": {
+  "when": "you enter, second line",
+  "text": "It is never over. I saw to that."
+ },
+ "k3": {
+  "when": "first hit on the bell",
+  "text": "Quiet! You'll wake the evening!"
+ },
+ "k4": {
+  "when": "phase two begins",
+  "text": "No. No! She is still breathing!"
+ },
+ "k5": {
+  "when": "phase two, first slam",
+  "text": "One more hour."
+ },
+ "k6": {
+  "when": "phase two, nearly beaten",
+  "text": "I only ever asked for one more hour."
+ },
+ "k7": {
+  "when": "he beats you",
+  "text": "Sleep a while. We all come back."
+ },
+ "k8": {
+  "when": "he falls",
+  "text": "It's so quiet. Is she asleep?"
+ },
+ "k9": {
+  "when": "he falls, second line",
+  "text": "Then ring it. Softly. She never liked it loud."
+ },
+ "s_hook": {
+  "when": "the last shot",
+  "text": "The prayer is finished."
+ },
+ "t1": {
+  "when": "Latecomer's Longsword",
+  "text": "Sharp, clean and never used in the battle it was made for. You would give anything for one notch in it."
+ },
+ "t2": {
+  "when": "Latecomer's Shield",
+  "text": "The paint is still bright. Everyone who carried its twin is buried on the hill."
+ },
+ "t3": {
+  "when": "Latecomer's Cape",
+  "text": "Red, so your friends could find you on the field. It tore on the road, on the way to being late."
+ },
+ "t4": {
+  "when": "Flask of Morning Dew",
+  "text": "The last dew that ever fell in the vale. Drink to mend, and a handbell will fill it again."
+ },
+ "t5": {
+  "when": "Greatsword of the Relief",
+  "text": "Laid on the altar by a knight who was due at the gate by sundown. He is grateful, every hour, that sundown never came."
+ },
+ "t6": {
+  "when": "Haymaker's Scythe",
+  "text": "Its blade is worn thin as a ribbon. The field is still half cut."
+ },
+ "t7": {
+  "when": "Watchman's Horn",
+  "text": "Blown to call the relief. The mouthpiece is worn through."
+ },
+ "t8": {
+  "when": "Small Hour",
+  "text": "An hour nobody got around to using. Crush it to make it yours."
+ },
+ "t9": {
+  "when": "Orsolo's Clapper",
+  "text": "The tongue of the great bell, carried a hundred years so it could not speak. It rings once for every life it ends."
+ },
+ "t10": {
+  "when": "Ilse's Handbell",
+  "text": "A child's bell, for calling her father up the stairs. He always came."
+ },
+ "l1": {
+  "when": "Heart, health",
+  "text": "How much you can take."
+ },
+ "l2": {
+  "when": "Wind, stamina",
+  "text": "How long you can keep going."
+ },
+ "l3": {
+  "when": "Arm, damage",
+  "text": "How hard you hit."
+ },
+ "l4": {
+  "when": "button",
+  "text": "Spend Hours"
+ }
+}
