@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Last Skate</title>
+<meta name="description" content="Last Skate is a free first person horror game in your browser. You clean a closed 1980s roller rink at night, and a robot ram on skates hunts you. Sneak, hide, watch the cameras and get out by six. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Last Skate">
+<meta property="og:description" content="Midnight to six in a closed roller rink. Nobody goes home until the song is over. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/last-skate.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="goalBox"><b id="hour"></b><span id="goal"></span></div>
+  <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <div id="eye"><i></i></div>
+  <div id="stam"><i></i></div>
+  <div id="say" role="status"></div>
+  <div id="prompt"></div>
+  <div id="dot"></div>
+  <div id="mark"><i></i><span></span></div>
+  <div id="tip"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bUse" class="act"><span id="useT"></span></button>
+  <button id="bLight" class="act side">Light</button>
+  <button id="bCrouch" class="act side">Crouch</button>
+  <button id="bWatch" class="act side">Watch</button>
+</div>
+<div id="watch" hidden>
+  <div id="wName"></div>
+  <svg id="map" viewBox="-0.5 -0.5 51 31" aria-label="Map of the wing"></svg>
+  <div class="row"><button id="wLure" class="go">Ring this speaker</button><button id="wClose">Lower the watch</button></div>
+  <p id="wTip"></p>
+</div>
+<section id="title" class="scr">
+  <div class="name"><h1>Last<br>Skate</h1><p>Midnight to six. One rink. Nobody goes home until the song is over.</p>
+  <div class="row"><button id="tGo" class="go">Start the shift</button><button id="tNew">New shift</button><button id="tSet">Settings</button><a href="../">All games</a></div>
+  <p class="fine">Headphones on. Jump scares and flickering light. You can turn both down in Settings. The voices are computer-made.</p></div>
+</section>
+<section id="load" class="scr"><div><p id="loadT">Unlocking the rink</p><div class="bar"><i id="loadF"></i></div></div></section>
+<section id="note" class="scr" hidden><div class="paper"><p id="noteT"></p><button id="nGo">Put it down</button></div></section>
+<section id="dead" class="scr" hidden><div><h2>Skate with me</h2><p id="deadR"></p><div class="row"><button id="dGo" class="go">Try again</button><button id="dQuit">Leave</button></div></div></section>
+<section id="pause" class="scr" hidden><div class="panel">
+  <h2>Settings</h2>
+  <div class="set"><span>Shift</span><div class="seg" data-o="level"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
+  <div class="set"><span>Look speed</span><div class="seg" data-o="look"><button data-v="0">Slow</button><button data-v="1">Normal</button><button data-v="2">Fast</button><button data-v="3">Fastest</button></div></div>
+  <label class="set"><span>Brightness</span><input type="range" id="oB" min=".7" max="2.2" step=".05"></label>
+  <label class="set"><span>Volume</span><input type="range" id="oV" min="0" max="1.5" step=".05"></label>
+  <label class="set"><span>Music</span><input type="range" id="oM" min="0" max="1.5" step=".05"></label>
+  <div class="set"><span>Flashing light</span><div class="seg" data-o="flash"><button data-v="true">Full</button><button data-v="false">Reduced</button></div></div>
+  <div class="set"><span>Jump scares</span><div class="seg" data-o="scare"><button data-v="true">Full</button><button data-v="false">Quieter</button></div></div>
+  <div class="set"><span>Floor reflections</span><div class="seg" data-o="refl"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+  <p class="fine" id="keysT"></p>
+  <div class="row"><button id="pGo" class="go">Back</button><button id="pQuit">Leave the shift</button></div>
+</div></section>
+<section id="end" class="scr" hidden><div><p id="endA"></p><p id="endB" class="sign"></p><div class="row"><button id="eGo" class="go">Clock out</button></div></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#dead,#pause,#end"></script>
+</body></html>
