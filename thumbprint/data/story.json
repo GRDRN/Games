@@ -1,0 +1,150 @@
+{
+ "s_open1": {
+  "when": "",
+  "text": "Somebody made you."
+ },
+ "s_open2": {
+  "when": "",
+  "text": "They pressed too hard, just here, and it left a mark."
+ },
+ "s_open3": {
+  "when": "",
+  "text": "Miss Smooth says she can fix that."
+ },
+ "s_open4": {
+  "when": "",
+  "text": "Don't let her."
+ },
+ "m1": {
+  "when": "outside the door, first visit",
+  "text": "Are we asleep, little one?"
+ },
+ "m2": {
+  "when": "looking around",
+  "text": "I can feel a rough edge in here."
+ },
+ "m3": {
+  "when": "near the wardrobe",
+  "text": "Hiding makes creases, dear."
+ },
+ "m4": {
+  "when": "leaving, first visit",
+  "text": "Tomorrow, then. We'll do your cheek tomorrow."
+ },
+ "m5": {
+  "when": "second visit",
+  "text": "Who lit that? Somebody lit that."
+ },
+ "m6": {
+  "when": "at the shelf",
+  "text": "Look how calm they are. No frowns."
+ },
+ "m7": {
+  "when": "almost finds her",
+  "text": "Come out. It only hurts until it doesn't."
+ },
+ "m8": {
+  "when": "leaving, second visit",
+  "text": "I had a face once. Such a bother."
+ },
+ "m9": {
+  "when": "sees Nib",
+  "text": "There's that nasty mark."
+ },
+ "m10": {
+  "when": "reaching",
+  "text": "Hold still. You'll smudge."
+ },
+ "n1": {
+  "when": "iron bed",
+  "text": "Four legs, all different. We get along."
+ },
+ "n2": {
+  "when": "dollhouse",
+  "text": "A little room, with a little bed, and nobody in it."
+ },
+ "n3": {
+  "when": "wardrobe",
+  "text": "Room for one coat, or one me."
+ },
+ "n4": {
+  "when": "potter's wheel",
+  "text": "It's still turning. She was just here."
+ },
+ "n5": {
+  "when": "shelf, first look",
+  "text": "Dolls. She never finished their faces."
+ },
+ "n6": {
+  "when": "shelf, after the candle",
+  "text": "They were finished. She rubbed them out."
+ },
+ "n7": {
+  "when": "fireplace",
+  "text": "Warm. If I stay too long I'll droop."
+ },
+ "n8": {
+  "when": "jar of wet clay",
+  "text": "Something's at the bottom. Ugh. Fine."
+ },
+ "n9": {
+  "when": "kiln door, locked",
+  "text": "Locked. It's warm on the other side."
+ },
+ "n10": {
+  "when": "mirror or window glass",
+  "text": "There's my mark. Still mine."
+ },
+ "c1": {
+  "when": "shelf child, once the candle is close",
+  "text": "She did my mouth last. Take the key. Hurry."
+ },
+ "x1": {
+  "when": "caught, big line",
+  "text": "ALL SMOOTH"
+ },
+ "x2": {
+  "when": "caught, small line",
+  "text": "There. Doesn't that feel like nothing?"
+ },
+ "d1": {
+  "when": "door opens",
+  "text": "It wasn't a cupboard. There are stairs, and someone down there is counting."
+ },
+ "d2": {
+  "when": "from below, last line of the room",
+  "text": "Ninety-eight. Ninety-nine. One missing."
+ },
+ "j1": {
+  "when": "",
+  "text": "Light the candle"
+ },
+ "j2": {
+  "when": "",
+  "text": "Look closer at the shelf"
+ },
+ "j3": {
+  "when": "",
+  "text": "Hide"
+ },
+ "j4": {
+  "when": "",
+  "text": "Find the key"
+ },
+ "j5": {
+  "when": "",
+  "text": "Open the kiln door"
+ },
+ "z1": {
+  "when": "Nib, at the end",
+  "text": "Somebody pressed too hard on you, too."
+ },
+ "z2": {
+  "when": "Miss Smooth",
+  "text": "I thought it was gone."
+ },
+ "z3": {
+  "when": "last line",
+  "text": "It isn't a flaw. It's where they held on."
+ }
+}

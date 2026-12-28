@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Thumbprint</title>
+<meta name="description" content="Thumbprint is a free spooky claymation game in your browser. You are Nib, a small clay girl with a candle, hiding in a potter's attic from Miss Smooth, who has no face and wants to rub yours off. One room, about two minutes. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Thumbprint">
+<meta property="og:description" content="Miss Smooth has no face, and she wants to rub yours off. A two-minute claymation scare, free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/thumbprint.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0b0d10">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap"><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="stage"><canvas id="c"></canvas><p id="goal"></p><p id="cap" role="status"></p></div>
+<div id="hud" hidden><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><div id="pad"><i id="knob"></i></div><button id="act"><svg id="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" pathLength="1"/></svg><span id="actl"></span></button></div>
+<section id="black" hidden><img id="blackimg" alt="" src="art/cheek.webp"><p id="blackt"></p><button id="skip">Skip</button></section>
+<section id="title"><img class="bg" alt="Nib holds a candle while tall, faceless Miss Smooth leans over them" src="art/title.webp"><div class="tbox"><h1><img src="art/logo.webp" alt="Thumbprint"></h1><p id="load">Setting the stage</p><div id="go" hidden><button class="big" id="play">Play</button><button id="opts">Settings</button><a class="btn" href="../">All games</a></div></div></section>
+<section id="menu" hidden><div class="card"><h2 id="mt">Paused</h2><label>Music <input type="range" id="vm" min="0" max="1" step=".05"></label><label>Sounds <input type="range" id="vf" min="0" max="1" step=".05"></label><label class="ck"><input type="checkbox" id="easy"> Kinder Miss Smooth <small>more time to cover the flame</small></label><p id="keys">Move with the arrow keys or A and D. Use things with Space or E.</p><button class="big" id="resume">Back to the attic</button><button id="again">Start over</button></div></section>
+<section id="end" hidden><img class="bg" id="endimg" alt="" src="art/blank.webp"><div class="ebox"><h2 id="et"></h2><p id="ep"></p><button class="big" id="eb"></button></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#menu,#end" data-lock></script>
+</body></html>
