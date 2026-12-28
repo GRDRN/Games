@@ -13,7 +13,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
+<link rel="preload" href="https://games-play-counter.grdrn-games.workers.dev/" as="fetch" crossorigin>
+<script>document.documentElement.className = 'wait'</script>
 </head>
 <body>
 <div class="sister" role="navigation" aria-label="League sites">
@@ -40,6 +42,9 @@
   </div>
 </header>
 <main>
+  <div class="sort" role="group" aria-label="Sort the games">
+    <span>Sort</span><button type="button" data-s="plays" aria-pressed="true">Most played</button><button type="button" data-s="new" aria-pressed="false">New and updated</button>
+  </div>
   <article class="card g" id="naskart" data-genre="racing">
     <a class="cover" href="naskart/" tabindex="-1" aria-hidden="true"><img src="covers/naskart.webp" width="1280" height="720" alt=""></a>
     <div class="bd">
@@ -283,10 +288,11 @@
   </article>
 </main>
 <footer>
-  <p>Your saves stay in this browser, on this device.</p>
+  <p>Your saves stay in this browser, on this device. Play counts are totals only, with nothing kept about who played.</p>
   <div class="fhub">League Hub · <a href="/madden-league/">🏈 GML Football</a> <a href="/lbrl/">🏁 LBRL Racing</a></div>
 </footer>
 <dialog id="sheet" aria-labelledby="sh"><h2 id="sh"></h2><div id="sb"></div><div class="act"><a class="play">Play</a><button class="how" type="button">Close</button></div></dialog>
+<script src="plays.js?v=1"></script>
 <script src="site.js?v=2"></script>
 </body>
 </html>

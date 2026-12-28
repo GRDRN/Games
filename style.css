@@ -97,6 +97,16 @@ h2{font:800 italic 40px/1 var(--H);text-transform:uppercase;color:#fff;margin:12
   .g .how{min-height:44px;font-size:16px;font-weight:700;border:0;padding:0;color:var(--mut)}
 }
 
+/* sorting, and each game's plays and date */
+.sort{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.sort span{font:700 13px var(--H);letter-spacing:2.6px;text-transform:uppercase;color:var(--mut);margin-right:4px}
+.sort button{font:700 16px/1 var(--H);letter-spacing:1px;text-transform:uppercase;min-height:44px;padding:0 16px;border:1px solid var(--line2);color:var(--mut)}
+.sort button:hover{color:#fff}.sort button[aria-pressed=true]{color:#fff;border-color:var(--gold);background:rgba(212,166,63,.12)}
+.stat{display:flex;flex-wrap:wrap;gap:0 14px;min-height:21px;margin:-2px 0 10px;color:var(--mut);font-size:14px}
+.stat b{color:var(--gold2);font-weight:600}
+.wait main{visibility:hidden}
+@media(max-width:719px){.sort button{flex:1;padding:0 8px}.stat{font-size:12.5px;min-height:19px;margin:-4px 0 8px;gap:0 10px}}
+
 dialog{margin:auto;width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line2);border-top:3px solid var(--gold);padding:20px}
 dialog::backdrop{background:rgba(0,0,0,.75)}
 dialog h2{font-size:34px;margin:0 0 10px}
