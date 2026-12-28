@@ -12,7 +12,8 @@ export const noise=(x,y)=>{const i=floor(x),j=floor(y),f=x-i,g=y-j,u=f*f*(3-2*f)
 // Shared uniforms. uSky: r = how much sky a spot on the ground sees, g = height of the ground there / 16.
 export const U={uTime:{value:0},uSky:{value:null},uWind:{value:.5},uWet:{value:0},uYou:{value:new T.Vector4(0,0,0,1)},uWarm:{value:new T.Color(1,.9,.7)},uLampPos:{value:Array.from({length:4},()=>new T.Vector3(0,-99,0))},uLampCol:{value:Array.from({length:4},()=>new T.Color(0,0,0))}};
 export const WX=90,WZ=70; // half size of the light map
-const leafChunk=T.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );','float ndl0 = dot( geometryNormal, directLight.direction );\nfloat dotNL = ndl0 > 0. ? ndl0 : -ndl0 * gLeaf * .62;');
+const leafChunk=T.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );','float ndl0 = dot( geometryNormal, directLight.direction );\nfloat dotNL = ndl0 > 0. ? ndl0 : -ndl0 * gLeaf * .62;')
+  .replaceAll('directSpecular += irradiance *','directSpecular += step(0.,ndl0) * irradiance *'); // no shine on the far side of a leaf: it blew up to white along the edges
 if(leafChunk===T.ShaderChunk.lights_physical_pars_fragment)console.warn('leaf light patch did not apply');
 // o: {toy, leaf, wind(glsl editing vec3 transformed; wp = world position before wind), frag(glsl after color), rough(glsl after roughness), norm, lift}
 export function dress(m,o={}){
