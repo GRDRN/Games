@@ -64,9 +64,20 @@ button:focus-visible{outline:3px solid var(--gold)}button.hot{background:var(--h
 @media(max-width:560px){#obj{top:calc(214px + var(--st));max-width:92vw}#mini{width:122px;height:122px}.touch #act{bottom:calc(262px + var(--sb))}}
 @media (max-width:560px){body.touch #toast{bottom:40%;width:80vw}}body.air #cross,body.air #hit,body.air #act,body.air #lock{display:none!important}body:not(.x) #obj{margin-top:50px}#blk{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:6;pointer-events:auto}#blk button{font:600 14px/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em;padding:9px 12px;min-height:36px;border:0;border-radius:6px;background:rgba(16,26,35,.82);color:#fff4dc;cursor:pointer;white-space:nowrap}#blk button.on{background:#d9542b}body.air #touch{visibility:hidden!important}@media (max-width:560px){#blk{top:206px;left:12px;transform:none}}
 
-/* nearly square screens (an unfolded phone): the view buttons go on a second row, clear of Pause */
-@media(max-width:830px) and (min-width:641px) and (min-height:431px){#blk{top:calc(64px + var(--st))}body:not(.x) #obj{margin-top:98px}}
-@media(max-width:640px) and (min-width:561px) and (min-height:431px){#blk{top:calc(206px + var(--st))}body:not(.x) #obj{margin-top:240px}}#home{position:absolute;left:calc(32px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}
+/* touch: nothing in the middle of the view (layout.py) */
+.touch #msgs{position:absolute;display:flex;flex-direction:column;align-items:flex-start;gap:6px;left:calc(12px + var(--sl));top:calc(216px + var(--st));width:172px}
+body.touch #obj,body.touch #toast{position:static;transform:none;width:auto;max-width:100%;margin:0;text-align:left;font-size:15px;line-height:1.2;border-radius:8px;padding:5px 9px;background:#101a23b8}
+body.touch #obj:empty,body.touch #toast:empty{display:none}
+body.touch #blk{top:calc(12px + var(--st));left:auto;right:calc(256px + var(--sr));transform:none;gap:6px}body.touch #blk button{min-height:44px;padding:6px 9px;max-width:96px;white-space:normal;line-height:1.05}
+body.touch #bPause{width:70px;padding:4px 6px}
+body.touch #banner{top:calc(66px + var(--st));left:176px;right:176px;font-size:30px;line-height:1.05}body.touch #banner small{font-size:16px;margin-top:4px}
+@media(max-height:430px){.touch #msgs{left:calc(140px + var(--sl));top:calc(12px + var(--st));width:min(210px,24vw)}}
+@media(max-height:370px){.touch #bFireL{left:calc(158px + var(--sl));bottom:calc(30px + var(--sb))}.touch.incar #bUse{right:calc(206px + var(--sr));bottom:calc(28px + var(--sb))}.touch.incar #bFire2{right:calc(206px + var(--sr));bottom:calc(88px + var(--sb))}}
+@media(max-width:599px){.touch #msgs{top:calc(188px + var(--st));width:min(46vw,190px)}body.touch #blk{top:calc(62px + var(--st));right:auto;left:calc(142px + var(--sl));flex-direction:column}body.touch #bPause{right:auto;left:calc(142px + var(--sl))}body.touch #blk button{max-width:70px;font-size:13px}body.touch #banner{left:12px;right:12px;top:auto;bottom:calc(312px + var(--sb))}}
+/* Tupelo additions: police message clear of the buttons, banner beside the hints when upright, flying numbers clear of Power on short screens */
+@media(max-width:599px){.touch #street{font-size:14.5px}.touch #heatmsg{max-width:150px;margin-left:auto;font-size:13px;line-height:1.1}body.touch #banner{left:auto;right:12px;top:calc(306px + var(--st));bottom:auto;width:42vw;text-align:right;font-size:24px}}
+@media(max-height:430px){.touch #speed{position:absolute;right:192px;top:78px;margin:0;font-size:24px;line-height:1.05;white-space:nowrap}.touch #speed span{font-size:13px}}
+#home{position:absolute;left:calc(32px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}
 </style></head>
 <body class="onfoot">
 <canvas id="c"></canvas>
@@ -75,7 +86,7 @@ button:focus-visible{outline:3px solid var(--gold)}button.hot{background:var(--h
   <div id="mapwrap" role="button" aria-label="Open the city map"><canvas id="mini" width="300" height="300"></canvas><div id="street"></div></div>
   <div id="right"><div id="cash" class="slab">$0</div><div id="heat"><i></i><i></i><i></i><i></i><i></i></div><div id="heatmsg"></div><div id="gun"></div><div class="bar"><b id="hp"></b></div><div class="bar" id="carbar"><b></b></div><div id="speed" class="slab"></div></div>
   <div id="blk"><button id="bAir">See it from above</button><button id="bOld">View from behind</button></div>
-  <div id="obj"></div><div id="toast"></div><div id="banner" class="slab"></div><div id="act"></div>
+  <div id="msgs"><div id="obj"></div><div id="toast"></div></div><div id="banner" class="slab"></div><div id="act"></div>
   <div id="talk"><b id="tn"></b><p id="tt"></p><div id="tb"></div></div>
 </div>
 <div id="touch" style="visibility:hidden">
