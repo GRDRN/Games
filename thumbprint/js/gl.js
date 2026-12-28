@@ -20,7 +20,8 @@ float shad(vec3 P,vec3 L){ // Nib's own shadow, thrown huge on the wall
 void main(){
   vec2 s=w; vec2 uv=ruv(s); if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){ o=vec4(0,0,0,1); return; }
   // small parallax from the set's real depth, so a pan feels like a camera on rails
-  for(int i=0;i<3;i++){ float y=texture(tN,uv).b*3.4-.816; uv=ruv(s+uPar*(y-.55)); }
+  // the depth is averaged over a small patch, or the edges of near things tear
+  { vec2 u0=uv; float y=0.; for(int i=0;i<8;i++){ float a=float(i)*2.4,r=(float(i)+.5)*.0011; y+=texture(tN,u0+vec2(cos(a),sin(a)*3.3)*r).b; } uv=ruv(s+uPar*.6*(y/8.*3.4-.816-.55)); }
   vec3 n=texture(tN,uv).xyz; float y=n.b*3.4-.816; vec3 P=world(s,y);
   vec3 m=lin(texture(tMoon,uv).rgb),f=lin(texture(tFire,uv).rgb);
   if(uVar.x<uVar.y&&uv.x>uVar.x+.0005&&uv.x<uVar.y-.0005){ vec2 v=vec2((uv.x-uVar.x)/(uVar.y-uVar.x),uv.y); m=lin(texture(tVM,v).rgb); f=lin(texture(tVF,v).rgb); }
