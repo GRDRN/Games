@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Windup Acres</title>
+<meta name="description" content="Windup Acres is a free open world farming game in your browser, played at toy size. You are Tully, a tin wind-up farmer who grows a secret backyard garden, trades with other toys, drives a toy tractor and plays dead whenever Nana comes outside. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Windup Acres">
+<meta property="og:description" content="A tin wind-up farmer, a giant backyard and a secret garden. Free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/windup-acres.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2f4a2a">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="tl"><div id="clock" aria-hidden="true"><i id="sun"></i></div><b id="day">Day 1</b></div>
+  <div id="goal" hidden><i id="garrow"><svg viewBox="0 0 24 24"><path d="M12 3l7 9h-4.500v9h-5v-9H5z"/></svg></i><span id="gtext"></span></div>
+  <div id="tr"><span class="tag"><i class="bt"></i><b id="btn">0</b></span><span class="tag" id="smile"><svg viewBox="0 0 24 24"><path d="M12 21C5 16 2.500 12.500 2.500 8.800A5 5 0 0 1 12 6.700a5 5 0 0 1 9.500 2.100C21.500 12.500 19 16 12 21z"/></svg><u><i id="smf"></i></u><b id="sml">1</b></span></div>
+  <div id="corner"><button id="mapb" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M9 4L3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg></button><button id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="eye" hidden><svg viewBox="0 0 48 30"><path d="M2 15C10 3 38 3 46 15 38 27 10 27 2 15z"/><circle cx="24" cy="15" r="7"/></svg><span id="eyet"></span></div>
+  <div id="shout" hidden></div><div id="mutter" hidden></div><div id="toasts" aria-live="polite"></div>
+  <div id="kit"><div id="spring"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24"/><circle id="coil" cx="28" cy="28" r="24"/><path d="M28 30v9M21 23a5 5 0 1 1 7 3 5 5 0 1 1 7-3"/></svg></div><span class="tag"><svg viewBox="0 0 24 24"><path d="M3.500 10h17L18.500 20h-13zM7 10c0-7 10-7 10 0"/></svg><b id="cap">0/4</b></span><span class="tag"><svg viewBox="0 0 24 24"><path d="M12 3c4 5 6.500 8 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 11 8 8 12 3z"/></svg><b id="wat">0/5</b></span></div>
+  <div id="stick"><i id="nub"></i></div>
+  <button id="seed" aria-label="Choose seeds"><img id="seedimg" alt=""><b id="seedn">0</b></button>
+  <button id="jump"><svg viewBox="0 0 48 48"><path d="M24 38V12M13 22l11-11 11 11"/></svg><span>Jump</span></button>
+  <button id="flop"><svg viewBox="0 0 48 48"><path d="M6 34h36M12 27a4 4 0 1 0 .1 0M20 28l9-4 6 4 6-1M23 26l1-9"/></svg><span id="flopl">Flop</span></button>
+  <button id="act"><i id="aicon"></i><span id="alabel"></span></button>
+  <button id="go"><svg viewBox="0 0 48 48"><path d="M24 38V12M13 22l11-11 11 11"/></svg><span>Go</span></button>
+  <button id="rev"><svg viewBox="0 0 48 48"><path d="M24 10v26M13 26l11 11 11-11"/></svg><span>Back</span></button>
+</div>
+<div id="talk" hidden><b id="who"></b><p id="line"></p><div id="opts"></div></div>
+<div id="panel" hidden><header><h2 id="ptitle"></h2><button id="px" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="pbody"></div></div>
+<div id="card" hidden><div><small id="ctop"></small><span id="cicon"></span><h2 id="ctitle"></h2><p id="ctext"></p><em>Tap to carry on</em></div></div>
+<div id="cards" hidden><p></p><button id="skip">Skip</button></div>
+<div id="title"><h1><span>Windup</span><span>Acres</span></h1><div id="load"><div id="bar"><i></i></div><p></p></div><nav><button id="cont" class="main" hidden>Keep farming</button><button id="new" class="main">Play</button><a id="home" href="../">All games</a></nav></div>
+<div id="lost" hidden><p>The picture was lost. Your garden is saved.</p><button onclick="location.reload()">Reload</button></div>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title, #panel.pause"></script>
+</body></html>
