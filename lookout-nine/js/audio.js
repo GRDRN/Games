@@ -1,0 +1,23 @@
+// Sound: one player for everything, with separate volumes for music and effects.
+import { opt } from './gfx.js';
+let A = null, sfx, mus, verb; const buf = {}, wait = {}, live = {};
+const load = n => wait[n] ??= fetch('s/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => A.decodeAudioData(b)).then(b => buf[n] = b).catch(() => null);
+export const snd = {
+  get ctx() { return A; },
+  init() { if (A) { if (A.state !== 'running') A.resume?.(); return; } try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } const c = A.createDynamicsCompressor(); c.threshold.value = -13; c.ratio.value = 5; c.connect(A.destination); sfx = A.createGain(); mus = A.createGain(); sfx.connect(c); mus.connect(c); this.vol();
+    verb = A.createConvolver(); const n = A.sampleRate * 2.2 | 0, b = A.createBuffer(2, n, A.sampleRate); for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * .35; d[i] = l * Math.pow(1 - i / n, 3.4) * (i < 900 ? .2 : 1); } } verb.buffer = b; const w = A.createGain(); w.gain.value = .22; verb.connect(w); w.connect(sfx); },
+  vol() { if (A) { sfx.gain.value = opt.sfxOn === false ? 0 : opt.sfx; mus.gain.value = opt.musicOn === false ? 0 : opt.music; } },
+  mute(m) { if (A) m ? A.suspend() : A.resume(); }, load: L => A ? Promise.all(L.map(load)) : Promise.resolve(), dur: n => buf[n]?.duration || 0,
+  // o: v volume, r rate, at [x,y,z], ref distance, loop, id, music, fade
+  play(n, o = {}) {
+    if (!A) return null; if (!buf[n]) { if (o.loop) live[o.id] = 'wait'; load(n).then(b => { if (b && (!o.loop || live[o.id] === 'wait')) { if (o.loop) live[o.id] = null; this.play(n, o); } }); return null; } if (o.loop && live[o.id] && live[o.id] !== 'wait') return live[o.id];
+    const s = A.createBufferSource(), g = A.createGain(); s.buffer = buf[n]; s.loop = !!o.loop; s.playbackRate.value = o.r || 1; g.gain.value = o.fade ? 0 : o.v ?? 1; if (o.fade) g.gain.linearRampToValueAtTime(o.v ?? 1, A.currentTime + o.fade); s.connect(g); let l = g, p = null;
+    if (o.at) { p = A.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = o.ref || 3; p.rolloffFactor = 1.1; p.maxDistance = 120; this.put(p, o.at); g.connect(p); l = p; } l.connect(o.music ? mus : sfx); if (o.at || o.wet) l.connect(verb);
+    s.start(0, o.loop && !o.at ? Math.random() * s.buffer.duration * .5 : 0); const h = { s, g, stop(f = .3) { try { g.gain.cancelScheduledValues(A.currentTime); g.gain.setValueAtTime(g.gain.value, A.currentTime); g.gain.linearRampToValueAtTime(0, A.currentTime + f); s.stop(A.currentTime + f + .05); } catch { } if (o.id && live[o.id] === h) live[o.id] = null; }, vol(v, t = .15) { g.gain.setTargetAtTime(v, A.currentTime, t); }, at(q) { if (p) snd.put(p, q); } }; if (o.id) { if (live[o.id]?.stop) live[o.id].stop(); live[o.id] = h; } s.onended = () => { if (o.id && live[o.id] === h) live[o.id] = null; }; return h;
+  },
+  put(p, q) { const t = A.currentTime; if (p.positionX) { p.positionX.setTargetAtTime(q[0], t, .03); p.positionY.setTargetAtTime(q[1], t, .03); p.positionZ.setTargetAtTime(q[2], t, .03); } else p.setPosition(...q); },
+  get: id => live[id]?.vol ? live[id] : null, stop(id, f) { const h = live[id]; if (h === 'wait') live[id] = null; else h?.stop(f); }, stopAll(f = .6) { for (const k in live) this.stop(k, f); },
+  ears(c) { if (!A) return; const l = A.listener, e = c.matrixWorld.elements, p = [e[12], e[13], e[14]], f = [-e[8], -e[9], -e[10]], u = [e[4], e[5], e[6]]; if (l.positionX) { l.positionX.value = p[0]; l.positionY.value = p[1]; l.positionZ.value = p[2]; l.forwardX.value = f[0]; l.forwardY.value = f[1]; l.forwardZ.value = f[2]; l.upX.value = u[0]; l.upY.value = u[1]; l.upZ.value = u[2]; } else { l.setPosition(...p); l.setOrientation(...f, ...u); } },
+  beat(v) { if (!A) return; const t = A.currentTime; for (const [d, a] of [[0, 1], [.17, .7]]) { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(62, t + d); o.frequency.exponentialRampToValueAtTime(34, t + d + .12); g.gain.setValueAtTime(.0001, t + d); g.gain.exponentialRampToValueAtTime(v * a, t + d + .015); g.gain.exponentialRampToValueAtTime(.0005, t + d + .17); o.connect(g); g.connect(sfx); o.start(t + d); o.stop(t + d + .2); } },
+  tick(f = 700, v = .05) { if (!A) return; const t = A.currentTime, o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0004, t + .06); o.connect(g); g.connect(sfx); o.start(t); o.stop(t + .07); },
+};
