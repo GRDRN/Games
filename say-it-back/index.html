@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Say It Back</title>
+<meta name="description" content="Say It Back is a free first person horror game in your browser. Search a dead toy factory with a pair of wired gloves, solve its machines, and hide from Mister Huff, a giant squeeze-box dog who hunts by sound. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Say It Back">
+<meta property="og:description" content="My mother made toys. One night she didn't come home. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/say-it-back.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0706">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="goal"></div><div id="count"></div></div>
+  <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <div id="breath"><div id="bel"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="breathT"></span></div>
+  <div id="aim"><i id="aimT"></i></div>
+  <div id="say" role="status"></div>
+  <div id="prompt"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="bUse"><span id="useT"></span></button>
+  <button id="bL" class="hand" aria-label="Left glove"><svg viewBox="0 0 24 24"><path transform="matrix(-1 0 0 1 24 0)" d="M6 21v-5l-3-4c-1-1.6.9-2.8 2-1.500l2 2V5a1.3 1.3 0 0 1 2.6 0v5V3.500a1.3 1.3 0 0 1 2.6 0V10 4.500a1.3 1.3 0 0 1 2.6 0V11 7a1.3 1.3 0 0 1 2.6 0v8l-1.4 3v3z"/></svg></button>
+  <button id="bR" class="hand" aria-label="Right glove"><svg viewBox="0 0 24 24"><path d="M6 21v-5l-3-4c-1-1.6.9-2.8 2-1.500l2 2V5a1.3 1.3 0 0 1 2.6 0v5V3.500a1.3 1.3 0 0 1 2.6 0V10 4.500a1.3 1.3 0 0 1 2.6 0V11 7a1.3 1.3 0 0 1 2.6 0v8l-1.4 3v3z"/></svg></button>
+  <div id="dots"><i hidden></i><i hidden></i><i hidden></i><i hidden></i><i hidden></i><i hidden></i><i hidden></i><i hidden></i></div><div id="tap"></div>
+  <div id="edge"></div>
+</div>
+<section id="title" class="scr">
+  <h1>Say It<br>Back</h1>
+  <div id="menu"><button id="tPlay" class="go">Start</button><button id="tNew" hidden>Start over</button><button id="tAreas" hidden>Pick an area</button><button id="tSet">Settings</button><a href="../">All games</a></div>
+  <div id="areas" hidden></div>
+  <p class="fine">Headphones on. Jump scares and chases, no blood. About 15 to 20 minutes. The voices are computer-made.</p>
+</section>
+<section id="load" class="scr"><div><p id="loadT">Opening the gates</p><div class="bar"><i id="loadF"></i></div></div></section>
+<section id="note" class="scr" hidden><article id="paper"><p id="noteT"></p><button id="nClose">Put it back</button></article></section>
+<section id="dead" class="scr" hidden><div><h2 id="deadT"></h2><p id="deadR"></p><div class="row"><button id="dRetry" class="go">Try again</button><button id="dEasy">Try again, easier</button><button id="dQuit">Leave</button></div></div></section>
+<section id="pause" class="scr" hidden><div class="panel">
+  <h2>Paused</h2>
+  <div class="set"><span>Difficulty</span><div class="seg" data-o="easy"><button data-v="false">Normal</button><button data-v="true">Easier</button></div></div>
+  <div class="set"><span>Look speed</span><div class="seg" data-o="look"><button data-v="0">Slow</button><button data-v="1">Normal</button><button data-v="2">Fast</button><button data-v="3">Fastest</button></div></div>
+  <label class="set"><span>Brightness</span><input type="range" id="o_bright" min=".7" max="2.2" step=".05"></label>
+  <label class="set"><span>Effects</span><input type="range" id="o_vol" min="0" max="1.5" step=".05"></label>
+  <label class="set"><span>Voices</span><input type="range" id="o_voc" min="0" max="1.5" step=".05"></label>
+  <label class="set"><span>Music</span><input type="range" id="o_mus" min="0" max="1.5" step=".05"></label>
+  <div class="set"><span>Subtitles</span><div class="seg" data-o="words"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+  <div class="set"><span>Jump scares</span><div class="seg" data-o="scare"><button data-v="true">Full</button><button data-v="false">Quieter</button></div></div>
+  <div class="set"><span>Flashing lights</span><div class="seg" data-o="flash"><button data-v="true">Full</button><button data-v="false">Reduced</button></div></div>
+  <div class="set"><span>Beam dust and haze</span><div class="seg" data-o="beam"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+  <p class="fine" id="keys"></p>
+  <div class="row"><button id="pGo" class="go">Resume</button><button id="pQuit">Leave the factory</button></div>
+</div></section>
+<section id="end" class="scr" hidden><div id="label"><b>HUFFAM TOY WORKS</b><p id="endP"></p><small id="endS"></small><div class="row"><button id="eGo" class="go">Back to the gates</button></div></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#dead,#pause,#end"></script>
+</body></html>
