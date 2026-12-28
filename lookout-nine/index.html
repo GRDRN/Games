@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lookout Nine</title>
+<meta name="description" content="Lookout Nine is a free first person survival horror game in your browser. Cut trees, build walls and traps by day, and keep the campfire burning through seven nights in the woods. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Lookout Nine"><meta property="og:url" content="https://grdrn.github.io/Games/lookout-nine/">
+<meta property="og:description" content="Build by day. Keep the fire by night. Seven nights. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/lookout-nine.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#07090c">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="bars"><div class="bar hp"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.4A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15 12 20 12 20Z"/></svg><i><b id="hp"></b></i></div><div class="bar food"><svg viewBox="0 0 24 24"><path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16 3c-2 2-2 7 0 9v9"/></svg><i><b id="food"></b></i></div><div class="bar fire"><svg viewBox="0 0 24 24"><path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 2 3-4Z"/></svg><i><b id="fuel"></b></i></div></div>
+  <div id="clock"><span id="dayno">Day 1</span><i><b id="time"></b></i><p id="goal"></p></div>
+  <div id="bag"><span class="wood"><svg viewBox="0 0 24 24"><path d="M5 9h11a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6ZM5 9a3 3 0 0 1 0 6"/></svg><b id="wood">0</b></span><span><svg viewBox="0 0 24 24"><path d="M4 17l3-8 6-3 6 5 1 6Z"/></svg><b id="stone">0</b></span><span><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2 2M16.4 16.4l2 2M5.6 18.4l2-2M16.4 7.6l2-2"/></svg><b id="scrap">0</b></span><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="aim"></div><div id="mark" hidden><svg viewBox="0 0 24 24"><path d="M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12Z"/></svg><b></b></div><div id="threat"></div>
+  <div id="cap" hidden></div><div id="tell" role="status"></div><div id="pop"></div>
+  <button id="use" class="btn"><span id="useT">Use</span><kbd>E</kbd></button>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="axe" class="btn big"><svg viewBox="0 0 24 24"><path d="M6 21 15 6M12.5 4.5c3-2 6-1 7.5 1.5-1 3-3.5 4.500-6.500 4Z"/></svg><span id="axeT">Axe</span></button>
+  <button id="build" class="btn"><svg viewBox="0 0 24 24"><path d="M5 20V8l2-3 2 3v12M10 20V8l2-3 2 3v12M15 20V8l2-3 2 3v12M4 13h16"/></svg><span id="buildT">Build</span><kbd>B</kbd></button>
+  <button id="flare" class="btn sm"><svg viewBox="0 0 24 24"><path d="M12 21V11M12 8V3M8 9 5 6M16 9l3-3M9 21h6"/></svg><b id="flareN">0</b><kbd>Q</kbd></button>
+  <button id="eat" class="btn sm"><svg viewBox="0 0 24 24"><path d="M9 13a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM16 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM9 13c1-5 4-8 8-9-1 3-1 5-1 7"/></svg><b id="foodN">0</b><kbd>F</kbd></button>
+  <button id="turn" class="btn sm" hidden><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5"/></svg><b>Turn</b><kbd>R</kbd></button>
+  <button id="flip" class="btn sm" hidden><svg viewBox="0 0 24 24"><path d="M12 4v16M9 8l-5 4 5 4ZM15 8l5 4-5 4Z"/></svg><b>Flip</b><kbd>T</kbd></button>
+  <button id="take" class="btn sm" hidden><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v7M9 9l3 3 3-3M6 19h12"/></svg><b>Take down</b><kbd>X</kbd></button>
+  <div id="pieces" hidden></div>
+  <button id="skipT" hidden>Skip the lesson</button>
+</div>
+<div id="card"></div>
+<div id="title" class="screen"><div class="wrap"><h1>Lookout Nine</h1><p class="sub">Build by day. Keep the fire by night. Seven nights.</p><p id="load"><span id="loadT">Loading the woods</span><i><b id="loadB"></b></i></p><div id="menu" hidden><button id="cont" hidden>Continue</button><button id="new">New game</button><button id="set">Settings</button></div><p class="hint" id="hintT">Best with headphones, in a dark room.</p><p class="credit">The radio voice is computer-made. <a href="../">All games</a></p></div></div>
+<div id="lines" class="screen" hidden><div class="wrap"><p id="lineT"></p></div><button id="lineS" class="skip">Skip</button></div>
+<div id="paused" class="screen dim" hidden><div class="wrap"><h2>Paused</h2><button id="resume">Keep playing</button><button id="notes">Notebook</button><button id="set2">Settings</button><button id="wait">Wait for dark</button><button id="quit">Save and leave</button></div></div>
+<div id="settings" class="screen dim" hidden><div class="wrap wide"><h2>Settings</h2><div id="opts"></div><button id="setX">Done</button></div></div>
+<div id="page" class="screen dim" hidden><div class="paper"><h3 id="pageH"></h3><p id="pageT"></p><div class="row"><button id="prev">Back</button><button id="pageX">Close</button><button id="nextP">Next</button></div></div></div>
+<div id="bench" class="screen dim" hidden><div class="wrap wide"><h2>Workbench</h2><div id="crafts"></div><button id="benchX">Done</button></div></div>
+<div id="dead" class="screen" hidden><div class="wrap"><p id="deadT"></p><p id="deadS" class="sub"></p><button id="again">Try the night again</button><button id="morn">Go back to that morning</button><button id="menuB">Main menu</button></div></div>
+<div id="end" class="screen" hidden><div class="wrap"><p id="endT"></p><p id="endS" class="sub"></p><button id="endB" hidden>Main menu</button></div></div>
+<div id="lost" class="screen" hidden><div class="wrap"><p>The picture was lost. Your last save is safe.</p><button onclick="location.reload()">Open it again</button></div></div>
+<script src="fullscreen.js" data-show="#title:not([hidden]),#paused:not([hidden]),#dead:not([hidden]),#end:not([hidden])"></script>
+<script type="module" src="js/main.js"></script></body></html>
