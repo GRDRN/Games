@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Sleep Eyes</title>
+<meta name="description" content="Sleep Eyes is a free first person horror game in your browser. You are the night inspector in a doll factory. Check nine porcelain dolls and decide which to pass, repair or burn. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Sleep Eyes">
+<meta property="og:description" content="Night inspection. One desk. One shift. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/sleep-eyes.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#060504">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="ticket" role="button" tabindex="0"></div><div id="scale"></div>
+ <div id="edge"></div>
+ <div id="tools"><button data-t="listen"><i></i>Listen</button><button data-t="mirror"><i></i>Mirror</button><button data-t="lay"><i></i><span>Lay down</span></button><button data-t="cord"><i></i><span>Pull cord</span></button></div>
+ <div id="left"><button data-t="book">Handbook</button><button data-t="lamp">Lamp</button><button data-t="menu" aria-label="Pause">II</button></div>
+ <div id="stamps"><button data-s="pass">Pass</button><button data-s="repair">Repair</button><button data-s="burn">Furnace</button><button data-s="keep" hidden>Under the desk</button></div>
+</div>
+<div id="cap" aria-live="polite"></div>
+<div id="paper" hidden><div class="sheet"><div id="ptext"></div><div class="row"><button id="pprev">Back</button><button id="pnext">Next</button><button id="pclose">Close</button></div></div></div>
+<div id="menu"><div class="in">
+ <h1 id="mt">SLEEP EYES</h1><p id="ms"></p><p id="note"></p>
+ <div class="row"><button id="go">Begin the shift</button><button id="again" hidden>Restart the shift</button><a class="home" href="../">All games</a></div>
+ <div class="opts"><label>Sounds<input id="vfx" type="range" min="0" max="1" step=".05"></label><label>Music<input id="vmu" type="range" min="0" max="1" step=".05"></label><label>Brightness<input id="vbr" type="range" min=".7" max="1.8" step=".05"></label><label>Look speed<input id="vlk" type="range" min=".5" max="2" step=".1"></label><button id="mute">Sound on</button><button id="gfx">Graphics: high</button></div>
+ <p id="ends"></p></div></div>
+<div id="end" hidden><div class="in"><h2 id="et"></h2><p id="eb"></p><p id="es"></p><div class="row"><button id="eagain">Work another night</button></div></div></div>
+<div id="load">Unlocking the booth</div>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#menu,#end"></script>
+</body></html>
