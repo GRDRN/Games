@@ -85,7 +85,7 @@ const SPAL = [['#b3261e', '#fff3d6'], ['#f4ead2', '#7a1f16'], ['#1f4a63', '#ffe9
 const signRow = (g, t, x, y, w, h, i, sf) => { const [a, b] = SPAL[i % SPAL.length]; lum(g, x, y, w, h, a); g.strokeStyle = b; g.lineWidth = 2; g.strokeRect(x + 4, y + 4, w - 8, h - 8); g.fillStyle = b; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${sf ? '700' : '400'} ${h * .62}px ${sf ? '"Barlow Condensed","Arial Narrow",sans-serif' : '"Alfa Slab One",Rockwell,serif'}`; g.fillText(t, x + w / 2, y + h * .54, w - 26); };
 
 const flat = o => std(Object.assign({ depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, roughness: .95 }, o));
-MAT.water = std({ color: 0x0d1c1c, roughness: .07, metalness: 0, envMapIntensity: 1.25 });
+MAT.water = std({ color: 0x070d0b, roughness: .07, metalness: 0, envMapIntensity: 1.25 });
 MAT.creek = flat({ color: 0x1a241d, roughness: .12 }); MAT.pool = flat({ color: 0x2a9fc0, roughness: .06 });
 MAT.rail = flat({ map: tex(canv(128, 128, (g, w, h) => { lum(g, 0, 0, w, h, '#77706a'); noise(g, w, h, 3000, .4); for (let y = 6; y < h; y += 32) lum(g, 18, y, 92, 13, '#4b3a2d'); for (const x of [34, 88]) { lum(g, x, 0, 6, h, '#6d5a4c'); lum(g, x + 2, 0, 2.5, h, '#d9dade'); } })), roughness: .8 });
 const WT = { value: 0 };
