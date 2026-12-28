@@ -1,0 +1,186 @@
+{
+"_about": "Sleep Eyes lines, Quill's pass on lines.json. Same ids, array shapes, placeholders and handbook facts.",
+"title": "SLEEP EYES",
+"sub": "Night inspection. One desk. One shift.",
+"start": "Begin the shift",
+"sound": "Best with headphones",
+"works": "Tenterden & Daughter, Dollmakers",
+"book": [
+[
+"The work",
+"Every doll comes with a ticket. Look until you are sure.\n\nWHOLE: pass it.\nBROKEN: send it to repair.\nAWAKE: send it to the furnace.\n\nIf you are not sure, look again. It will wait."
+],
+[
+"Broken means",
+"A crack in the bisque.\nA finger missing.\nEyes that do not match, or one that sticks open.\nA number that on the tag that differs from the ticket.\nThe wrong hair, eyes or dress.\nMore than an ounce off the ticket weight.\nNo voice when the cord is pulled."
+],
+[
+"Awake means",
+"A heartbeat.\nBreath on the mirror.\nBoth eyes open when laid down.\nEyes that follow you.\nA voice that says anything but Mama."
+],
+[
+"The room",
+"Keep the pressure above the red. The wheel is to your right.\n\nTwo bells: count the shelf behind you. There are twelve. If there are thirteen, put out your lamp and wait for one bell."
+],
+[
+"Yourself",
+"Keep your gloves on. Bare hands mark the bisque.\nDo not name them.\nWhen the window is lit, someone is watching the work. Let them."
+]
+],
+"calls": {
+"c0": [
+"Good evening, Inspector.",
+"You have never missed a shift. We do notice.",
+"Your light, first. Look down at the desk for me. Now up at the lamp. Lovely.",
+"The handbook is on your left. Dolls come from the left and leave to the right.",
+"I will ring if anything changes."
+],
+"c1": [
+"A clean pass. You have such a steady hand.",
+"The pressure falls at this hour. The wheel is on your right. You needn't get up."
+],
+"c2": [
+"You haven't touched your tea. No matter. We only like you to have it.",
+"Two bells means count the shelf. You know how many."
+],
+"c3": [
+"You sound well. You came to us in perfect condition, you know.",
+"Some of tonight's are restless. Don't be sentimental. It's so hard to undo."
+],
+"c4": [
+"One more after this, Inspector.",
+"It is a special order. Take as long as you need.",
+"I have enjoyed our talks. I will not ring again."
+],
+"bad1": [
+"The last one came back to us.",
+"That is one mark. I use pencil, for the first."
+],
+"bad2": [
+"Two marks, Inspector. That one is in ink.",
+"We have always been able to find another."
+],
+"breath": [
+"...",
+"...",
+"(Somebody is listening to you listen.)"
+],
+"press": [
+"The belt has stopped. Your pressure, Inspector."
+]
+},
+"notes": {
+"n0": [
+"Pinned inside the drawer, in pencil",
+"You wrote this. You won't remember. Count your own fingers."
+],
+"n1": [
+"In a dress pocket",
+"They only burn the ones who answer. So we stopped answering."
+],
+"n2": [
+"In a dress pocket",
+"There is room under the desk. It is dry, and the window can't see it."
+],
+"n3": [
+"In a dress pocket",
+"The next one is cracked behind the ear. I heard it happen. She was very brave."
+],
+"n4": [
+"In a dress pocket",
+"Has the tea ever been hot?"
+]
+},
+"equip": [
+"Equipment, Booth 9",
+"1 desk, oak\n1 lamp\n1 stand, plain\n1 stand, seated\n1 cup, for show\n12 samples, shelf\n1 inspector's coat, 26 inch"
+],
+"voice": {
+"ok": "Mama.",
+"none": "The cord pulls. Nothing.",
+"odd": [
+"Cold hands.",
+"Not that one.",
+"Inspector?",
+"Is it morning?",
+"Don't write it down."
+]
+},
+"tools": {
+"listen_ok": "Sawdust. Nothing else.",
+"listen_awake": "A heartbeat. Slow, and then, as you lean in, not slow.",
+"mirror_ok": "The glass stays clear.",
+"mirror_awake": "The glass fogs. Clears. Fogs.",
+"lay_ok": "Both eyes roll shut.",
+"lay_stuck": "One eye shuts. The other sticks in its socket.",
+"lay_awake": "Both eyes stay open. They are looking at the lamp. Then at you.",
+"pocket_none": "The pocket is empty."
+},
+"ev": {
+"count12": "Twelve.",
+"count13": "Thirteen.",
+"lampout": "The lamp is out. Wait for one bell.",
+"safe": "One bell. Twelve again.",
+"looked": "One of them is nearer than it was."
+},
+"keep": "Under the desk",
+"keepdone": "It fits. It tucks in its own feet.",
+"last": {
+"ticket": [
+"Night inspector",
+"Hair: brown",
+"Eyes: gray",
+"Dress: brown coat, white gloves",
+"Weight: 9 lb 2 oz",
+"No. 0009"
+],
+"arrive": "The stand is empty. The ticket isn't.",
+"listen_none": "You hold the bell to your own chest. You move it. You move it again. Sawdust. Nothing else.",
+"listen_beat": "You hold the bell to your own chest. A heartbeat. Slow, and then, as you lean in, not slow.",
+"mirror_none": "The glass stays clear.",
+"mirror_beat": "The glass fogs. Clears. Fogs.",
+"lay": "You lean back. Your eyes close by themselves. They always have.",
+"glove": "You take off one glove. Bisque. A ball joint at the wrist. Five fingers, no cracks. Perfect condition.",
+"ask": "Inspect the inspector."
+},
+"ends": {
+"passed": [
+"PASSED",
+"Tissue paper. String. A long dark ride.\nThen light, and a face as big as the moon.\n\n\"Oh,\" it says. \"What shall we call you?\""
+],
+"repaired": [
+"REPAIRED",
+"They are very gentle. They have done it before.\n\nIt is midnight. The tea is full. You have never missed a shift.\n\nThere is a note in the drawer. You know the handwriting."
+],
+"burned": [
+"BURNED",
+"It was a good rule, and you kept it.\n\nIt is warm in here. It is crowded.\n\nSomebody moves over to make room."
+],
+"kept": [
+"KEPT",
+"A small hand finds yours under the desk. Then another.\n\nThey know the way. They have been listening to the building for years.\n\nBehind you the telephone rings, and rings, and nobody has to answer."
+],
+"replaced": [
+"REPLACED",
+"Three marks. The lamp goes out. The belt starts, and it is you that moves.\n\n\"Good evening, Inspector,\" says the telephone, to someone else. \"You have never missed a shift.\""
+]
+},
+"x": {
+"tea": "Cold. Full to the brim.",
+"noteds": "You already read it.",
+"belt": "The belt will not move. The pressure is too low.",
+"wheel": "Hold the wheel to bring the pressure up.",
+"burnknock": "Three knocks, from inside the furnace. Then none.",
+"win": "The window is lit.",
+"desk": "Three of them are down there now. There is room for one more.",
+"t0": "Drag to look around. Drag the doll to turn her. Tap her to look closer.",
+"t1": "Turn her right round and read the tag on her back.",
+"t2": "Listen to her chest.",
+"t3": "Lay her down. Her eyes should close.",
+"t4": "Pull the cord. She should say Mama.",
+"t5": "She is whole. Stamp her PASS.",
+"tests": "Test yourself. Then stamp the ticket.",
+"more": "One more test.",
+"phone": "The telephone is ringing. Tap to answer."
+}
+}
