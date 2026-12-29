@@ -1,0 +1,398 @@
+@font-face{font-family:"Alegreya";font-weight:400;font-style:normal;font-display:swap;src:url(font/alegreya-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya";font-weight:700;font-style:normal;font-display:swap;src:url(font/alegreya-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya";font-weight:400;font-style:italic;font-display:swap;src:url(font/alegreya-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-style:normal;font-display:swap;src:url(font/alegreya-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-style:normal;font-display:swap;src:url(font/alegreya-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-style:normal;font-display:swap;src:url(font/alegreya-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:800;font-style:normal;font-display:swap;src:url(font/alegreya-sans-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Grenze";font-weight:600;font-style:normal;font-display:swap;src:url(font/grenze-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Grenze";font-weight:700;font-style:normal;font-display:swap;src:url(font/grenze-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--ground:#1c1722;--deep:#130f18;--mat:#2b2433;--line:#493d55;--ink:#f6eee0;--soft:#bcadbf;--hot:#f4b63f;--teal:#2f8f95;--bad:#e2553d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:500 16px/1.4 "Alegreya Sans",Candara,sans-serif;overflow-x:clip;font-variant-numeric:lining-nums;-webkit-tap-highlight-color:transparent}
+button{font:700 16px/1.15 "Alegreya Sans",Candara,sans-serif;min-height:44px;padding:8px 16px;border:0;border-radius:6px;background:var(--line);color:var(--ink);cursor:pointer}
+button.main{background:var(--hot);color:#241503}button:disabled{opacity:.45;cursor:default}
+button.quiet{background:none;color:var(--soft);padding-inline:10px}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2,h3{font-family:Grenze,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+p{margin:0}.soft{color:var(--soft)}
+
+/* Mana symbols: our own */
+.m{display:inline-grid;place-items:center;width:1.25em;height:1.25em;border-radius:50%;font:800 .82em/1 "Alegreya Sans",sans-serif;color:#1d1410;background:#cfc5b8;vertical-align:middle;box-shadow:inset 0 -.1em 0 #0003,0 0 0 .06em #0008}
+.m svg{width:78%;height:78%;display:block}.m.W{background:#f8eec6}.m.U{background:#8cc4e6}.m.R{background:#ee8a62}.m.B{background:#a99bb0}.m.G{background:#93c08a}
+.m.either{--bW:#f8eec6;--bU:#8cc4e6;--bB:#a99bb0;--bR:#ee8a62;--bG:#93c08a;position:relative;background:linear-gradient(135deg,var(--a) 50%,var(--c) 50%)}.m.either i{position:absolute;font:inherit;font-size:.58em;opacity:1}.m.either i:first-child{left:14%;top:10%}.m.either i:last-child{right:12%;bottom:8%}
+
+/* The full card, sized from its own width: the painting fills it, with the name, type and rules on tinted glass on top. */
+.card{container-type:inline-size;text-align:left;aspect-ratio:5/7;width:100%;position:relative;border-radius:4.5%/3.2%;background:#0c090e;overflow:hidden;box-shadow:0 10px 30px #000a}
+/* The words are laid out eight times larger and scaled down, so a phone's smallest allowed text size can't push them out of their boxes. */
+.card>div:last-child{position:absolute;inset:0 auto auto 0;width:800%;height:800%;transform:scale(.125);transform-origin:0 0;container-type:inline-size;padding:33.6cqw 36.8cqw 36.8cqw;display:flex;flex-direction:column;justify-content:space-between}
+.fW{--f1:#c9b98f;--f2:#ece0bb;--f3:#8f7f58;--pl:#f6edd2;--px:#33270f}.fU{--f1:#3d6f93;--f2:#79abc7;--f3:#1f4263;--pl:#d6e8f0;--px:#0f2536}
+.fR{--f1:#9c3b25;--f2:#d0694a;--f3:#5e1a10;--pl:#f6d9c8;--px:#3b0f07}.fC{--f1:#7c736d;--f2:#aaa199;--f3:#4a433f;--pl:#e4ded6;--px:#262019}
+.fL{--f1:#6b563f;--f2:#97805f;--f3:#3d2e20;--pl:#e9dcc4;--px:#2b1d0e}.fM{--f1:#a98f4d;--f2:#dcc682;--f3:#6a5322;--pl:#f5e8bf;--px:#33250a}
+.card,.tile{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .22' numOctaves='4' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+.card,.tile{--bx:#4c433dde;--tx:#fff;--ln:#c9bdb2}
+.fW{--bx:#efe6caeb;--tx:#241a0b;--ln:#fffaf0}.fU{--bx:#1d5a88de;--ln:#8fd0f3}.fB{--bx:#2b2330e6;--ln:#a593ad;--f1:#4a3f50;--f2:#7d6c86;--f3:#241d28;--pl:#ddd3e0;--px:#1d1520}.fR{--bx:#a02e1ede;--ln:#ff9b7c}
+.fG{--bx:#235a35de;--ln:#94d29b;--f1:#3f7148;--f2:#76a878;--f3:#1d4127;--pl:#d8e8d2;--px:#12291a}.fM{--bx:#8a6a1fe6;--ln:#f5dc8d}.fL{--bx:#54412fe0;--ln:#d3b78f}
+.card .art{position:absolute;inset:0;background:#2a2230 50% 0/cover}
+.card .top,.card .type{position:relative;background:var(--bx);color:var(--tx);border-radius:2.6cqw/50%;box-shadow:0 0 0 .55cqw var(--ln),0 0 0 1.15cqw #0b070e,inset 0 -1cqw 1.6cqw #0003;display:flex;align-items:center}
+.card .top{gap:1.6cqw;padding:.9cqw 2cqw 1.3cqw 3.2cqw;min-height:9.8cqw}
+.card .name{flex:1;font:700 6.8cqw/1 Grenze,Georgia,serif;white-space:nowrap}.card .name.long{font-size:6cqw}.card .name.vlong{font-size:5.3cqw}
+.card .costs{display:flex;flex-direction:row;gap:.6cqw;font-size:6.2cqw;flex:none}
+.card .low{position:relative}.card .type{font:700 4.6cqw/1.1 "Alegreya Sans",sans-serif;padding:1.5cqw 3.2cqw 1.8cqw;min-height:8.4cqw;z-index:1;white-space:nowrap}
+.card .rules{position:relative;margin:0 1.4cqw;background:var(--bx);color:var(--tx);box-shadow:0 0 0 .55cqw var(--ln),0 0 0 1.15cqw #0b070e;border-radius:0 0 1.2cqw 1.2cqw;padding:2.8cqw 3cqw 3cqw;min-height:41cqw;justify-content:center;font:400 5.5cqw/1.13 Alegreya,Georgia,serif;display:flex;flex-direction:column;gap:1.5cqw}
+.card .rules.s{font-size:4.7cqw;gap:1.1cqw}.card .rules.xs{font-size:4cqw;line-height:1.1;gap:.8cqw}.card .rules i{opacity:.86}.card .rules .m{font-size:.84em}html:not(.old) .card:has(.pt) :is(.rules.s,.rules.xxs)>div:last-child{padding-right:13cqw}html:not(.old) .card .rules.bigpt>div:last-child{padding-right:19cqw!important}
+.card:has(.pt) .rules{padding-bottom:5.6cqw}.card:has(.pt) :is(.rules.s,.rules.xs){padding-bottom:8cqw}.card .pt{position:absolute;z-index:2;right:-1.2cqw;bottom:-1.8cqw;background:var(--bx);color:var(--tx);font:700 7.8cqw/1 Grenze,serif;padding:1cqw 3.2cqw 1.7cqw;border-radius:2.4cqw/50%;box-shadow:0 0 0 .55cqw var(--ln),0 0 0 1.15cqw #0b070e}
+.noart{display:grid;place-items:center;color:#fff9;font:600 4.6cqw/1.2 Grenze,serif}
+
+/* A permanent on the table, also used in card lists */
+.tile{position:relative;min-height:0;padding:3px;border-radius:8px;background:var(--f1);background-image:var(--grain);width:var(--tw,86px);height:var(--th,66px);flex:none;overflow:visible;text-align:left;box-shadow:0 0 0 1px #0b070e,0 5px 9px #000b}
+.tile .pic{position:absolute;inset:3px;border-radius:6px;background:var(--f3) 50% 16%/cover;transition:filter .2s}
+.tile .nm{position:absolute;left:3px;right:3px;top:3px;background:var(--pl);color:var(--px);font:700 12px/1 "Alegreya Sans",sans-serif;padding:3px 4px;border-radius:5px 5px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tile .cs{position:absolute;bottom:5px;left:5px;font-size:12px;display:flex;gap:1px}
+.tile .bp{position:absolute;right:-4px;bottom:-5px;background:var(--f3);color:#fff;border:2px solid var(--pl);border-radius:5px 5px 11px 11px;font:800 15px/1 "Alegreya Sans";padding:3px 6px 5px}
+
+.tile .fl{position:absolute;left:3px;right:3px;bottom:3px;font:700 11.5px/1 "Alegreya Sans";background:#000b;color:#fff;border-radius:0 0 5px 5px;padding:3px 4px 4px}.tile:has(.bp) .fl{padding-right:30px}
+.motif{position:absolute;inset:20px 3px 3px;display:grid;place-items:center;font-size:min(26px,34cqw);opacity:.55;overflow:hidden}.motif>span{display:flex}.noart .m{font-size:17cqw;opacity:.8}.noart{align-content:center;justify-items:center;gap:3cqw}
+.tile.tap{transform:rotate(14deg)}.tile.tap .pic{filter:brightness(.58) saturate(.65)}.tile.tap .nm{filter:brightness(.72)}
+.tile.tap::after{content:"";position:absolute;inset:18px 0 0;background:#fffc;pointer-events:none;-webkit-mask:var(--turn) center/min(34px,60%) no-repeat;mask:var(--turn) center/min(34px,60%) no-repeat;--turn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 11 8 7 14 7V2l8 8-8 8v-5c-5 0-8 2-10 7z'/%3E%3C/svg%3E")}
+.tile.can{box-shadow:0 0 0 2px var(--glow),0 0 13px 2px var(--glow)}
+.tile.tgt{box-shadow:0 0 0 3px var(--hot),0 0 16px var(--hot);animation:beat 1.1s infinite alternate}@keyframes beat{to{box-shadow:0 0 0 3px var(--hot),0 0 26px 5px var(--hot)}}
+.tile.pick{box-shadow:0 0 0 3px var(--hot);translate:0 -7px}.tile.red{box-shadow:0 0 0 3px var(--bad),0 0 14px var(--bad)}.half.me .tile.red{translate:0 -9px}.half:not(.me) .tile.red{translate:0 9px}
+
+/* The painted floor behind the table */
+:root{--glow:#5fe3ea}
+#board{position:fixed;inset:0;z-index:-1;background:#171219 no-repeat;overflow:hidden}#board::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 45%,#0000 40%,#0b070ea8)}
+#board i{position:absolute;width:4px;height:4px;border-radius:50%;animation:rise 12s linear infinite}#board .ember{top:42%;background:#ffa24a;box-shadow:0 0 8px 2px #ff6a1f}#board .mote{top:100%;background:#e9dcff;box-shadow:0 0 7px 2px #a9b9ff88}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:.75}70%{opacity:.4}100%{transform:translate(34px,-44vh);opacity:0}}
+
+/* Table: upright phones first */
+.table{--face:62px;position:relative;height:100dvh;margin:auto;overflow:clip;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;user-select:none;-webkit-user-select:none}
+#lines{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none}#lines path{fill:none;stroke-width:5;stroke-linecap:round;opacity:.92}#lines .mine{color:#5fe3ea}#lines .opp{color:#ff6a3d}#lines path{stroke:currentColor}#lines polygon{fill:currentColor}#lines g{filter:drop-shadow(0 1px 2px #000)}
+.bar{display:flex;align-items:center;gap:5px;padding:5px 8px;position:relative;z-index:2}.bar.opp{background:linear-gradient(#0b070ee0,#0b070e00)}.bar.me{padding-block:2px}
+.who{display:flex;align-items:center;gap:9px;flex:1;background:none;padding:0;text-align:left;min-height:44px}
+.ava{position:relative;width:var(--face);height:var(--face);flex:none;border-radius:50%;background:center/cover;box-shadow:0 0 0 3px #5b4a35,0 0 0 5px #14100f,0 4px 12px #000}
+.live .ava{box-shadow:0 0 0 3px var(--hot),0 0 0 5px #14100f,0 0 20px 3px var(--hot)}.who.tgt .ava{animation:beat .9s infinite alternate}
+.life{position:absolute;left:50%;bottom:-6px;translate:-50% 0;min-width:40px;padding:1px 7px 3px;border-radius:9px;background:#14100f;box-shadow:0 0 0 2px #5b4a35;font:700 23px/1 Grenze,serif;text-align:center;color:#fff}.life.hurt{animation:hurt .6s}@keyframes hurt{30%{color:#ff7a5e;scale:1.45}}
+.tx{display:grid;gap:3px;justify-items:start;text-shadow:0 1px 3px #000}.tx .soft{color:#e3d7e4;font-weight:500;font-size:15px}
+.pile{min-width:44px;min-height:0;padding:0;background:none;font:500 12.5px/1.1 "Alegreya Sans",sans-serif;color:#e3d7e4;text-align:center;text-shadow:0 1px 3px #000,0 0 3px #000}
+.pc{display:grid;place-items:center;width:34px;height:42px;margin:0 auto 2px;border-radius:4px;background:#1b1420cc center/cover;box-shadow:0 0 0 1.5px #6d5b76,0 3px 6px #000a}.pc.back{background-image:url(art/back.webp);box-shadow:0 0 0 1.5px #6d5b76,2px 2px 0 1.5px #3a2c42,4px 4px 0 1.5px #241a2a}.pc b{font:700 18px/1 Grenze,serif;color:#fff;background:#0b070ec9;border-radius:5px;padding:1px 5px 3px;min-width:22px}
+.gear{background:none;display:grid;align-content:center;gap:5px;padding:0 8px;width:40px}.gear i{height:3px;border-radius:2px;background:#e3d7e4;box-shadow:0 1px 2px #000}
+.field{--z:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:8px 8px 10px}
+.half{--tw:calc(70px*var(--z));--th:calc(82px*var(--z));flex:1 1 0;display:flex;gap:8px;min-height:min-content;padding-block:4px}
+.rows{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:calc(9px*var(--z))}.rows>.lane:empty{display:block}
+.lane{display:flex;flex-wrap:wrap;gap:calc(11px*var(--z)) calc(13px*var(--z));justify-content:center;min-height:0}.half:not(.me) .crs{align-items:flex-end}
+.tile.land{--tw:calc(58px*var(--z));--th:calc(50px*var(--z))}.stackof{display:flex;align-items:flex-start}.stackof>div{margin-top:calc(var(--i)*13px*var(--z))}.stackof>div+div{margin-left:calc(-44px*var(--z))}
+/* Artifacts and enchantments: one pile stepping down to the right */
+.arts{display:flex;gap:8px;flex:none;align-items:flex-start}.half:not(.me) .arts{align-items:flex-end}.arts:empty{display:none}
+.casc{--tw:calc(74px*var(--z));--th:calc(64px*var(--z));--lip:clamp(16px,15px*var(--z),24px);display:flex;flex-direction:column;align-items:flex-start}
+.casc>div{margin-left:calc(var(--i)*6px)}.casc>div+div{margin-top:calc(var(--lip) - var(--th))}.casc>.more+div,.casc>div.more{margin-top:calc(var(--lip) + 15px - var(--th))}
+.casc>div:not(:last-child) .nm{display:block;white-space:nowrap;text-overflow:ellipsis}.casc>div:not(:last-child) .fl{bottom:auto;top:18px;border-radius:0}
+/* Library, graveyard and exile at the right */
+.yard{--pw:clamp(32px,5.1dvh,46px);--ph:calc(var(--pw)*1.36);--out:calc(var(--pw)*.5);--fan:calc(var(--pw)*.13);flex:none;width:calc(var(--pw) + var(--out));display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.yard .pile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:var(--pw);height:var(--ph);min-width:0;min-height:0;border-radius:5px;background:#1b1420 center/cover;box-shadow:0 0 0 1.5px #0b070e,0 0 0 2.5px #8d7a96,0 4px 8px #000a;font:700 clamp(9.5px,var(--pw)*.2,13px)/1 "Alegreya Sans",sans-serif;color:#fff}
+.yard b{font:700 clamp(14px,var(--pw)*.33,24px)/1 Grenze,serif;background:#0b070ed9;border-radius:5px;padding:1px 6px 3px}.yard em{font-style:normal;background:#0b070ed9;border-radius:3px;padding:1px 3px 2px}
+.yard .none{background:#0b070e80;box-shadow:0 0 0 1.5px #8d7a9699}.yard .none :is(b,em){background:none;color:#cdbfd2}
+.yard .lib:not(.none){background-image:url(art/back.webp);box-shadow:0 0 0 1.5px #0b070e,2.5px 2.5px 0 1.5px #6d5b76,4px 4px 0 1.5px #1b1420,5.5px 5.5px 0 1.5px #6d5b76}
+.gyx{position:relative;height:calc(var(--ph) + 4*var(--fan))}.gyx .gy{position:absolute;left:0;bottom:0}.gyx i{position:absolute;left:0;bottom:calc(var(--j)*var(--fan));width:var(--pw);height:var(--ph);border-radius:5px;background:#1b1420 50% 0/cover;box-shadow:0 0 0 1.5px #0b070e,0 0 0 2.5px #8d7a96}
+.yard .ex{position:absolute;right:0;bottom:calc((var(--ph) - var(--pw))/2);width:var(--ph);height:var(--pw);align-items:flex-end;padding:0}.ex span{width:calc(var(--out) - 1px);display:flex;flex-direction:column;align-items:center;gap:3px}.ex b{padding:1px 3px 3px;font-size:clamp(12px,var(--pw)*.28,20px)}.ex em{writing-mode:vertical-rl;padding:2px 1px;font-size:clamp(9px,var(--pw)*.18,12px)}
+.yard .gy.can{box-shadow:0 0 0 2px var(--glow),0 0 13px 2px var(--glow)}
+.worn{--lip:clamp(15px,15px*var(--z),24px);position:relative;padding-top:calc(var(--n)*var(--lip));flex:none}.worn>div{position:absolute;left:0;top:calc(var(--i)*var(--lip))}.worn .aura .nm{display:block;white-space:nowrap;text-overflow:clip;font-size:max(10.5px,9.5px*var(--z));letter-spacing:-.02em;padding-inline:3px}.worn.turned{transform:rotate(14deg);margin-inline:8px}.worn.turned .tile.tap{transform:none}
+.tight .lane{column-gap:0;row-gap:4px}.tight .worn{--lip:14px}.tight .lane>*{margin-inline:-5px 2px}.tight .worn .aura .nm{font-size:9.5px}
+.mid{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:40px;font-size:15px;text-align:center;text-shadow:0 1px 4px #000,0 0 4px #000}
+.track{display:flex;gap:4px;font-size:12px;line-height:18px}.track span{padding:0 7px;border-radius:3px;color:#c9bba0;background:#0b070ecc;white-space:nowrap}.track .on{background:#7fd0f5;color:#08131b;font-weight:700;text-shadow:none;box-shadow:0 0 10px #46b4ee99}.track.opp .on{background:#ff9a63;color:#1d0a03;box-shadow:0 0 10px #ff5a2299}.dots i{font-style:normal;animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dot{0%,20%{opacity:.15}50%,100%{opacity:1}}
+.stk{display:flex;flex-direction:column;gap:5px;width:min(100%,520px);text-shadow:none}
+.stk button{flex:none;min-height:0;display:flex;align-items:center;gap:9px;text-align:left;padding:4px 9px 4px 4px;width:100%;background:#1b1420ee;font-weight:500;line-height:1.15;box-shadow:0 0 0 2px var(--glow),0 4px 12px #000}.stk button.opp{box-shadow:0 0 0 2px var(--bad),0 4px 12px #000}.stk button.tgt{box-shadow:0 0 0 3px var(--hot),0 0 14px var(--hot)}
+.stk .ex{display:block;color:var(--soft)}.stk .pic{width:58px;height:46px;border-radius:4px;background:var(--line) center/cover;flex:none}
+.ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px;min-height:58px;position:relative;z-index:2}.ask p{flex:1 1 130px;line-height:1.2;text-shadow:0 1px 4px #000,0 0 4px #000}.ask .btns{display:flex;gap:7px;flex:0 1 auto;flex-wrap:wrap;margin-left:auto}
+.ask button{box-shadow:0 3px 10px #000a}.ask button.quiet{background:#1b1420cc;color:var(--ink);padding-inline:14px}.ask .main{border-radius:23px;padding-inline:24px;font-size:17px;box-shadow:0 0 0 2px #7a4a0c,0 0 18px #f4b63f88}
+.pool{font-size:17px}
+
+/* The hand: one fan of overlapping cards */
+.hand{--cw:130px;position:relative;height:88px;z-index:6;touch-action:none}
+.hand:empty::before{content:"No cards in hand";color:var(--soft);display:grid;place-items:center;height:100%;font-size:14px;opacity:.7}
+.hc{position:absolute;left:0;top:10px;width:var(--cw);padding:0;min-height:0;background:none;border-radius:6px;transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg));transition:transform .14s;-webkit-touch-callout:none}
+.hc .card{pointer-events:none;box-shadow:-3px 2px 9px #000a}.hc.can .card{box-shadow:0 0 0 2px var(--glow),0 0 12px 2px var(--glow)}
+.hc.up{transform:translate(var(--x),-20px) scale(1.12);z-index:9}.hc.drag{z-index:20;transition:none}.dropping .field{box-shadow:inset 0 0 0 3px var(--glow),inset 0 0 40px #5fe3ea66;border-radius:12px}
+
+/* Upright: your face and your buttons share one row, which leaves the table more room */
+@media(max-aspect-ratio:1249/1000){.table{grid-template:"opp opp" auto "field field" minmax(0,1fr) "ask ask" auto "me hand" auto/auto minmax(0,1fr)}.bar.opp{grid-area:opp}.field{grid-area:field}.bar.me{grid-area:me;padding-right:0}/* Always the same height, so the table never shifts when the words change; longer ones grow upward over it */
+.ask{grid-area:ask;padding:0 8px 4px;height:68px;min-height:0;align-content:flex-end;pointer-events:none}.ask>*{pointer-events:auto}.ask p{pointer-events:none;text-shadow:0 0 3px #000,0 0 5px #000,0 0 9px #000,0 1px 3px #000}.hand{grid-area:hand}
+.bar.me .tx{position:absolute;left:8px;bottom:100%;white-space:nowrap}.bar.me :is(.tx b,.soft){display:none}.ask p{flex-basis:100%}.ask:has(.btns>:only-child) p{flex-basis:90px}.ask button{padding-inline:13px}.ask .main{padding-inline:19px}}
+/* Small screens spell out only the top of the stack; tap the others to read them */
+@media(max-aspect-ratio:1249/1000),(max-height:520px){.stk{gap:4px}.stk button+button{padding-block:2px;min-height:30px}.stk button+button .pic{width:38px;height:26px}.stk button+button .ex{display:none}}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.table .stk{font-size:13px;max-height:calc(100dvh - 178px)!important}.table .stk button{font-size:13px}.stk button .pic{width:38px;height:32px}}
+/* On the table, lettering follows the size of the cards */
+
+.half{--nh:clamp(11px,10.5px*var(--z),17px)}.tile{container-type:inline-size}
+.half .tile .nm{display:block;height:var(--nh);padding:0 3cqw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 clamp(8px,195cqw/var(--nl),var(--nh)*.92)/var(--nh) Grenze,Georgia,serif}
+.half .tile .bp{font-size:clamp(13px,16px*var(--z),26px)}
+/* Notes such as New or Attacking stay small, so the painting shows */
+.half .tile .fl{right:auto;max-width:calc(100% - 12cqw);width:max-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(9px,10.5px*var(--z),15px);padding:2px 4px 3px}.half .tile:has(.bp) .fl{padding-right:4px;max-width:62cqw}
+@media (min-aspect-ratio:5/4) and (max-height:500px){.half .tile:has(.bp) .fl{bottom:auto;top:34cqw;max-width:calc(100% - 12cqw)}}
+.worn.onland .tile{--tw:calc(58px*var(--z));--th:calc(50px*var(--z))}
+/* Counters: a bright tag on top of the card, with a sign, a color and a word for its kind */
+.ct{display:inline-flex;align-items:center;gap:.22em;padding:.12em .42em .16em .34em;border-radius:1em;background:var(--hot);color:#1c1003;font:800 15px/1.1 "Alegreya Sans",sans-serif;white-space:nowrap;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #000,0 2px 6px 2px #000b}.ct svg{width:.85em;height:.85em;flex:none}.ct b{font-weight:800}.ct i{font-style:normal;font-weight:700;font-size:.82em}
+.ct.fade{background:#c9a6ff}.ct.shield{background:#7fe0c0}.ct.age{background:#f2c14e}.ct.mining{background:#ffd9a0}.ct.depletion{background:#7fd0ff}.ct.soot{background:#d9d3cc}.ct.fuse{background:#ff9b6b}.ct.dream{background:#b9b4ff}.ct.arrowhead{background:#e3c7a0}.ct.stiff{background:#ffb3c7}.ct.loyalty{background:#ffe9b0}.ct.charge{background:#9fe3ff}.ct.level{background:#b7f0a8}.ct.time{background:#d8c8ff}.ct.plus{background:#8be07d}.ct.minus{background:#ff8f86}
+.cts{position:absolute;z-index:3;right:-4px;top:calc(var(--nh,20px) + max(5px,6cqw));display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}.cts .ct{font-size:clamp(11px,min(15px*var(--z,1),14cqw),23px)}
+.casc>div:not(:last-child) .cts{top:-2px;flex-direction:row}.casc>div:not(:last-child) .cts .ct{font-size:clamp(11px,12.5px*var(--z),19px)}
+@container (max-width:69px){.cts .ct i{display:none}}
+.has{text-align:center;line-height:2}
+#board i:nth-child(n+6){display:none}#board i{filter:opacity(.45)}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.half .tile.land{--th:calc(46px*var(--z))}.field .mid{flex-direction:row;min-height:22px;gap:12px}}
+/* Creatures are the largest cards on the table */
+.crs{--tw:calc(94px*var(--z));--th:calc(84px*var(--z));--nh:clamp(12px,11.5px*var(--z),19px)}
+/* The old border on table cards: black edge, the card's own stone, a line around the painting */
+.old .tile{background:#0d0b0a;border-radius:6px;box-shadow:0 0 0 1px #000,0 6px 10px #000c}
+.old .tile::before{content:"";position:absolute;inset:max(2px,2.6cqw);border-radius:2px;background:var(--fr) center/cover;box-shadow:inset 0 0 0 max(1px,.9cqw) var(--fl)}
+.old .tile .pic{inset:max(5px,6.6cqw);top:calc(max(3px,3.6cqw) + var(--nh,30px));bottom:max(6px,8cqw);border-radius:0;box-shadow:0 0 0 1px #1a100c,0 0 0 max(2px,2.2cqw) var(--fs),0 0 0 max(3px,3cqw) #1a120b}
+.old .tile .nm{left:max(4px,5cqw);right:max(4px,5cqw);top:max(3px,3.4cqw);background:none;border:0;color:#fff;border-radius:0;text-shadow:1px 1px 0 #000d,0 0 3px #000}.old .half .tile .nm{padding:0}
+.old .tile .bp{background:#17100b;border-color:var(--fl);border-radius:5px;padding:2px 6px 4px;font-family:Alegreya,serif}
+.old .tile .fl{left:max(5px,6.6cqw);right:max(5px,6.6cqw);bottom:max(6px,8cqw);border-radius:0}
+.old .stone{--fr:url(art/frame-L.webp);--fl:#c9a13f}.old .tile.stone.fR{--fs:#c4622f}.old .tile.stone.fG{--fs:#7fa63c}.old .tile.stone.fU{--fs:#5588b0}.old .tile.stone.fW{--fs:#efe2b8}.old .tile.stone.fB{--fs:#7d6449}.old .tile.stone.fM{--fs:#d9ad45}.old .tile.stone.fL{--fs:#a8987f}
+.old .tile:is(.can){box-shadow:0 0 0 1px #000,0 0 0 3px var(--glow),0 0 13px 3px var(--glow)}.old .tile.pick,.old .tile.tgt{box-shadow:0 0 0 3px var(--hot),0 0 16px var(--hot)}.old .tile.red{box-shadow:0 0 0 3px var(--bad),0 0 14px var(--bad)}
+
+
+/* Sideways phones and computers: portraits left, buttons right */
+@media(min-aspect-ratio:5/4){
+.table{grid-template:"opp field side" minmax(0,1fr) "me field side" auto "me hand ask" auto/clamp(134px,16vw,230px) minmax(0,1fr) clamp(158px,20vw,310px);--face:clamp(56px,13dvh,104px)}
+.bar.opp{grid-area:opp;align-self:start}.bar.me{grid-area:me;align-self:end;padding-bottom:10px}.bar{flex-wrap:wrap;padding:8px 4px}.tx{white-space:nowrap}.bar.opp{background:none}.who{flex:1 0 100%}.pile{min-width:38px;font-size:12px}.pc{width:28px;height:34px}.pc b{font-size:16px}.bar{gap:3px}.bar .gear{position:fixed;top:4px;right:calc(6px + env(safe-area-inset-right));height:40px;min-height:40px;z-index:9}
+.field{grid-area:field}.ask{grid-area:1/3/4/4;align-self:end;flex-direction:column;align-items:stretch;justify-content:flex-end;padding:8px 12px 12px}.ask p{flex:none;text-align:right}.ask .btns{justify-content:flex-end}
+.hand{grid-area:hand;--cw:clamp(118px,25dvh,210px);height:clamp(62px,15dvh,150px)}
+body #toast{left:auto;right:12px;top:46px;translate:none;width:min(24vw,58dvh)}
+.table:not(.x) .stk{position:fixed;top:48px;right:10px;width:calc(clamp(158px,20vw,310px) - 14px);z-index:5;max-height:calc(100dvh - 224px);overflow-y:auto;padding:3px}.ask{z-index:7}.mid{min-height:30px;font-size:14px}
+.half{padding-block:2px}.yard{--pw:clamp(34px,9dvh,92px)}}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.yard{--pw:clamp(29px,8.4dvh,40px);--fan:3px;flex-direction:row;width:auto;gap:9px;align-items:flex-start}.half:not(.me) .yard{align-items:flex-end;flex-direction:row-reverse}.gyx{width:calc(var(--pw) + var(--out))}body .front{grid-template-rows:42dvh auto}body .front h1{font-size:44px}body .front section{gap:10px}.half{--th:calc(64px*var(--z))}.tile.land{--th:calc(50px*var(--z))}.casc{--th:calc(60px*var(--z));--lip:clamp(15px,14px*var(--z),20px)}.field{padding:6px 2px 4px}.lane{column-gap:calc(8px*var(--z))}.ask{padding-inline:4px 10px}}
+@media(min-aspect-ratio:5/4) and (min-height:600px){.bar{padding:16px 10px}.life{font-size:32px;min-width:54px}.pc{width:52px;height:66px}.pile{font-size:15px;min-width:56px}.mid{font-size:18px;min-height:52px}.ask{font-size:18px}.ask .main{font-size:21px;min-height:54px}.stk .pic{width:84px;height:66px}.table:not(.x) .stk{top:64px}}
+
+/* Things in motion, above everything on the table */
+#fx{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+#fx .ghost{position:absolute;margin:0;transform:none;translate:none;animation:none}#fx .ghost.hc{top:0}
+.num{position:absolute;margin:-24px 0 0 -40px;width:80px;text-align:center;font:700 40px/48px Grenze,serif;text-shadow:0 0 4px #000,0 2px 6px #000}.num.bad{color:#ff7a5e}.num.good{color:#a8f0b4}.num.word{width:200px;margin-left:-100px;font-size:30px;color:#9fe9f0}
+.beam,.burst{position:absolute;border-radius:50%}.beam{width:58px;height:16px;margin:-8px 0 0 -46px;transform-origin:46px 50%}.burst{width:96px;height:96px;margin:-48px}
+.fire{--b1:#fff2b8;--b2:#ff7a22}.light{--b1:#fff;--b2:#ffe59a}.tide{--b1:#eaffff;--b2:#46b4ee}.beam{background:radial-gradient(circle at 80% 50%,var(--b1) 12%,var(--b2) 45%,#0000 70%);box-shadow:0 0 18px var(--b2)}.burst{background:radial-gradient(circle,var(--b1),var(--b2) 40%,#0000 68%)}
+.hurtme{position:absolute;inset:0;background:radial-gradient(closest-side,#0000 55%,#d4261199)}
+.banner{position:absolute;left:0;right:0;margin-top:-34px;font:700 36px/38px Grenze,serif;padding:7px 0 9px;text-align:center;color:#fff3d0;background:linear-gradient(90deg,#0000,#1b1420e6 25% 75%,#0000);text-shadow:0 0 14px #46b4ee}.banner.opp{color:#ffd9c2;text-shadow:0 0 14px #ff5a22}
+#peek{position:absolute;width:min(236px,60vw,48dvh)}
+
+/* Sheets */
+#sheet{position:fixed;inset:0;z-index:20;background:#0b070ed9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow:auto;gap:12px}#sheet[hidden]{display:none}
+#sheet .zoom{width:min(330px,82vw,52dvh)}#sheet .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:460px}
+.panel{background:var(--ground);border-radius:12px;width:min(860px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.panel header,.panel footer{padding:12px 14px;background:var(--deep);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.panel header h2{flex:1 1 200px;font-size:24px}
+.panel .body{padding:12px 14px;overflow-y:auto}.panel .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;--tw:100%;--th:104px}
+.log{display:flex;flex-direction:column;gap:3px;font-size:15px}.log b{font:700 18px Grenze,serif;margin-top:10px;color:var(--hot)}
+.panel input{width:100%;font:500 16px "Alegreya Sans";padding:10px 12px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--deep);color:var(--ink);margin-bottom:10px}
+.names{display:flex;flex-wrap:wrap;gap:7px}.rowlist{display:grid;gap:4px}.rowlist>div{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line)}.rowlist span{flex:1}.rowlist button{padding:4px 14px}.share span .soft{display:block}.share>div{min-height:56px}.share button{min-width:44px;min-height:44px;font-size:20px;padding:0}.share b{min-width:26px;text-align:center;font-size:18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+label.sw{display:flex;gap:10px;align-items:center;min-height:44px}label.sw input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--hot)}
+#toast{position:fixed;left:50%;top:84px;translate:-50% 0;z-index:15;pointer-events:none;width:min(200px,50vw);opacity:0;transition:opacity .2s}#toast.on{opacity:1}
+
+/* Front page */
+.front{min-height:100dvh;display:grid;grid-template-rows:minmax(300px,56dvh) auto}
+.front .pic{background:linear-gradient(#0000 45%,var(--ground)),url(art/replenish.webp) center 40%/cover;display:flex;align-items:end;padding:0 max(5vw,18px) 10px}
+.front h1{font-size:clamp(44px,11vw,84px);text-shadow:0 3px 18px #000}.front section{padding:12px max(5vw,18px) 40px;max-width:1240px;display:grid;align-content:start;gap:18px;width:100%}
+.front section>p{max-width:62ch;font-size:18px}.go{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.go .main{font-size:20px;padding:14px 28px}
+/* Decklists: columns of overlapping cards, and a staggered sideboard at the right */
+.spread{--w:calc((min(100vw,1240px) - 2*max(5vw,18px) - 3*7px)/3);display:grid;gap:18px;--lip:calc(var(--w)*.15)}.cards{display:grid;grid-template-columns:repeat(auto-fill,var(--w));gap:9px 7px;align-items:start;align-content:start}
+.spread button{display:block;isolation:isolate;padding:0;background:none;min-height:0;width:var(--w);border-radius:calc(var(--w)*.045);position:relative}.spread .card{box-shadow:0 -1px 3px #000a}
+.col button+button{margin-top:calc(var(--w)*-.06)}.col .under{height:calc(var(--lip) + var(--w)*.06);overflow:hidden}
+.sb h3{font-size:22px;margin-bottom:9px}.zig{display:none}
+@media(min-width:640px){.spread{--k:4;--w:calc((min(100vw,1240px) - 2*max(5vw,18px) - 18px - var(--k)*7px)/(var(--k) + 1.62));grid-template-columns:minmax(0,1fr) calc(var(--w)*1.55);gap:24px}.sb .cards{display:none}.zig{display:block;position:relative;height:calc(var(--w)*(1.4 + (var(--n) - 1)*.33))}.zig button{position:absolute;top:calc(var(--i)*.33*var(--w));left:calc(var(--s)*.55*var(--w))}}
+@media(min-width:900px){.spread{--k:6}}@media(min-width:1100px){.spread{--k:7}}
+.seat{position:relative;display:grid}.seat .cov{position:absolute;top:6px;right:6px;min-height:38px;padding:5px 10px;font-size:13.5px;background:#0c0911b0;color:#fff}.covers button{min-height:128px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.front.home{grid-template-rows:clamp(110px,22dvh,260px) auto}.home .pic{background-position:center 25%}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px}.slot{min-height:clamp(150px,27dvh,250px);padding:12px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;text-align:left;border-radius:10px;background:var(--line) 50% 20%/cover;box-shadow:0 0 0 2px #7a4a0c,0 6px 18px #000a;text-shadow:0 1px 3px #000,0 0 6px #000}.slot b{font:700 clamp(22px,6vw,30px)/1.02 Grenze,serif}.slot .soft{color:#e3d7e4;font-weight:500}.chg{color:var(--hot);font-size:15px;margin-top:3px}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:3px}.decks button{min-height:104px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;border-radius:8px;background:var(--line) 50% 22%/cover;color:#fff;text-shadow:0 1px 3px #000,0 0 5px #000;box-shadow:inset 0 0 0 1px #0008}.decks b{font:700 15.5px/1.05 "Alegreya Sans",sans-serif}.decks .soft{font-size:13px;color:#e3d7e4}.decks button[aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}
+.fsb{background:none;padding:0 6px;width:36px;display:grid;place-items:center;color:#e3d7e4}.fsb.wide{width:52px;height:52px;background:var(--line);border-radius:8px;color:var(--ink)}
+@media(min-aspect-ratio:5/4){.bar .fsb{position:fixed;top:4px;right:calc(46px + env(safe-area-inset-right));height:40px;min-height:40px;z-index:9}}
+.modes{display:grid;gap:8px;margin-top:10px}.modes button{min-height:48px;text-align:left}.pileh{margin:12px 0 6px}.pileh~button{margin-top:8px}#find{width:100%;min-height:44px;margin-bottom:10px;padding:8px 12px;font:500 16px "Alegreya Sans",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:6px}.names .hot{background:#6b4a1c}
+.pile.can .pc{box-shadow:0 0 0 2px var(--hot),0 0 14px 2px var(--hot)}.home a{color:inherit}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.yard{--pw:clamp(29px,8.4dvh,40px);--fan:3px;flex-direction:row;width:auto;gap:9px;align-items:flex-start}.half:not(.me) .yard{align-items:flex-end;flex-direction:row-reverse}.gyx{width:calc(var(--pw) + var(--out))}body .front.home{grid-template-rows:0 auto}.home .pic{display:none}.slot{min-height:46dvh}}
+
+/* The old border: a coloured stone frame inside a black edge, with the painting in a window. Same card, other clothes; chosen in the menu. */
+.old .card{background:#0d0b0a}.old .card::before{content:"";position:absolute;inset:4.4cqw;border-radius:.6cqw;background:var(--fr) center/100% 100%;box-shadow:inset 0 0 0 .3cqw #1a120b,inset 0 0 0 .75cqw var(--fl),inset 0 0 0 1cqw #1a120b99}
+.old .fR{--ob:#c17a63d9;--ot:#1d0803}.old .fU{--ob:#d9ebf4eb;--ot:#0a1620}.old .fC{--ob:#e6ddcdf0;--ot:#1c140d}.old .fW{--ob:#f7f1e2e6;--ot:#211a0e}
+.old .fB{--ob:none;--bi:url(art/box-B.webp);--ot:#170d08}.old .fG{--ob:none;--bi:url(art/box-G.webp);--ot:#1a1009}.old .fM{--ob:#f1e4bfe8;--ot:#241a08}.old .fL{--ob:#ded0b8e8;--ot:#21170b}
+.old .fR{--fl:#d08f72;--fs:#8f4b36}.old .fU{--fl:#9fcbdd;--fs:#3f7f9f}.old .fC{--fl:#a48c70;--fs:#6d5644}.old .fW{--fl:#fffaea;--fs:#b3a88f}.old .fB{--fl:#8c8280;--fs:#514947}.old .fG{--fl:#92ab88;--fs:#56704f}.old .fM{--fl:#f3da98;--fs:#9c7a3a}.old .fL,.old .land{--fl:#c9a13f;--fs:#b5a386}
+/* Same measures on every card: black edge to 4.4, stone to 8.7, then the picture and the text box, both starting there. */
+.old .card .art{inset:14cqw 10.5cqw auto;height:66.2cqw;background-position:50% 16%;box-shadow:0 0 0 .4cqw #1a100c,0 0 0 1.2cqw var(--fs),-.4cqw -.4cqw 0 1.2cqw #1a120b60,0 0 0 1.55cqw var(--fl),0 0 0 1.8cqw #1a120b}
+.old .card>div:last-child{padding:0;display:block}
+.old .card :is(.top,.type,.rules,.pt){background:none;box-shadow:none;border-radius:0;margin:0;min-height:0}.old .card :is(.top,.type,.pt){color:#fff;text-shadow:.35cqw .35cqw 0 #000d,0 0 .8cqw #000c,0 0 .5cqw #000a}
+.old .card .top{position:absolute;left:10.2cqw;right:9.2cqw;top:5.1cqw;height:7.2cqw;padding:0}.old .card .name{font-size:6.5cqw;font-weight:600}.old .card .name.long{font-size:5.7cqw}.old .card .name.vlong{font-size:4.9cqw}.old .card .costs{font-size:5.4cqw;text-shadow:none}
+.old .card .low{position:static}.old .card .type{position:absolute;left:10.2cqw;right:9.2cqw;top:82.4cqw;height:6.8cqw;padding:0;font:700 5cqw/1 Alegreya,serif;white-space:nowrap}
+.old .card .rules,.old .card:has(.pt) .rules,.old .card:has(.pt) :is(.rules.s,.rules.xs){position:absolute;left:9cqw;right:9cqw;top:90.2cqw;bottom:13cqw;padding:1.2cqw 1.8cqw;border:.9cqw solid var(--fl);background:var(--ob) padding-box;color:var(--ot);box-shadow:0 0 0 .3cqw #1a120b,inset 0 0 0 .25cqw #0005;font-size:var(--os);line-height:1.1;gap:.2em}
+.old .card .pt{right:9.4cqw;bottom:6cqw;padding:0;font:700 6.8cqw/1 Alegreya,serif}
+.old .card .type.long{font-size:4.2cqw}.old .noart{gap:5cqw}.old .noart .m{font-size:20cqw}
+.fR{--fr:url(art/frame-R.webp)}.fU{--fr:url(art/frame-U.webp)}.fC{--fr:url(art/frame-C.webp)}.fW{--fr:url(art/frame-W.webp)}.fB{--fr:url(art/frame-B2.webp)}.fG{--fr:url(art/frame-G.webp)}.fM{--fr:url(art/frame-M.webp)}.fL{--fr:url(art/frame-L.webp)}
+/* Cards still without a painting show their own stone with their mana on it. */
+.card .noart{background:linear-gradient(#0009,#0007),var(--fr) center/100% 100%;color:#ffffffb0}.tile .pic:not([style]){background:linear-gradient(#0007,#0005),var(--fr) center/cover}
+/* Green and black have worn boxes of their own: a picture behind the words in place of the bevel. */
+.old :is(.fG,.fB) .rules,.old :is(.fG,.fB):has(.pt) .rules{box-shadow:none!important;border-color:#0000!important;z-index:0;padding-inline:2.5cqw}.old :is(.fG,.fB) .rules::before{content:"";position:absolute;inset:-3.1cqw;z-index:-1;background:var(--bi) center/100% 100%}
+.old .land{--fr:url(art/frame-L.webp);--ot:#1c140c;--bR:#edbba3;--bG:#c0ca70;--bU:#b0c2cc;--bW:#efe8d2;--bB:#9c8061;--bC:#d8cdb9;--bM:#e6d190;--eR:#d1733f;--eG:#95bb4d;--eU:#57809f;--eW:#f1e6c2;--eB:#4b3726;--eC:#a8987f;--eM:#cda344}
+/* Basic lands: the brown stone and the text box both lean toward the land's color. A Swamp is the same brown, clearly darker, with no gray-green. */
+.old .basic.fW{--fr:url(art/basic-W.webp)}.old .basic.fU{--fr:url(art/basic-U.webp);--fl:#b39a55}.old .basic.fR{--fr:url(art/basic-R.webp);--fl:#c4913f}.old .basic.fG{--fr:url(art/basic-G.webp);--fl:#b59a3e}.old .basic.fB{--fr:url(art/basic-B.webp);--fl:#8f6f35}
+.old .card.basic.fW{--bW:#f0dd93;--eW:#f3e7bb;--fs:#d6c8a4}.old .card.basic.fU{--bU:#a9c3d6;--fs:#93a5b3}.old .card.basic.fR{--bR:#e6ab8d;--fs:#c08f74}.old .card.basic.fG{--bG:#bccb7f;--eG:#8aa44c;--fs:#a3a86c}.old .card.basic.fB{--fs:#7d6449;--ot:#120b05}
+.old .card.land .rules{padding:1.2cqw 1.8cqw!important;border:.9cqw solid #0000;background:url(art/box-L.webp) center/100% 100% padding-box,var(--lb) padding-box,var(--le) border-box;background-blend-mode:soft-light,normal,normal;box-shadow:0 0 0 .3cqw #1a120b,inset 0 0 0 .25cqw #0005!important}.old .card.land .rules::before{content:none}
+.old .card.leg .rules{border-width:1.5cqw;padding:.6cqw 1.2cqw!important;--le:linear-gradient(#eab02a,#d99a14);background:url(art/box-L.webp) center/100% 100% padding-box,radial-gradient(28% 40% at 24% 26%,#e6d05c96,#0000) padding-box,radial-gradient(22% 34% at 88% 34%,#ecd060a8,#0000) padding-box,radial-gradient(30% 36% at 60% 88%,#e6d05c90,#0000) padding-box,var(--lb) padding-box,var(--le) border-box;background-blend-mode:soft-light,normal,normal,normal,normal,normal}
+.old .card.fB .rules::before{inset:-3.4cqw -3.8cqw}
+
+/* The piles stand at the very edge of the screen. Sideways, the spell list and the buttons keep to their left. */
+.field{padding-right:max(3px,env(safe-area-inset-right))}
+@media(min-aspect-ratio:5/4){
+.table{--side:clamp(158px,20vw,310px);--pw:clamp(34px,9dvh,92px);--yw:calc(var(--pw)*1.5);grid-template-columns:clamp(134px,16vw,230px) minmax(0,1fr) calc(var(--side) + var(--yw) + 8px)}
+.field{grid-area:1/2/3/4;padding-right:max(3px,env(safe-area-inset-right))!important}.rows{margin-right:calc(var(--side) - 8px)}.field .mid{margin-right:calc(var(--side) + var(--yw))}
+.bar .fsb,.bar .gear{position:static}.bar .fsb{margin-left:2px}
+.table:not(.x) .stk{top:8px;right:calc(var(--yw) + 16px + env(safe-area-inset-right));width:calc(var(--side) - 14px)}body #toast{right:calc(16dvh + 20px);top:10px}}
+@media(min-aspect-ratio:5/4) and (min-height:521px){.ask{grid-area:3/3/4/4}}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.table{--pw:clamp(29px,8.4dvh,40px);--yw:calc(var(--pw)*2.5 + 9px)}.ask{margin-right:calc(var(--yw) + 4px + env(safe-area-inset-right))}.table .stk{max-height:calc(100dvh - 140px)!important}body #toast{right:calc(21dvh + 24px)}}
+/* The two ways to play a card with morph */
+.two{display:flex;gap:8px;width:100%;justify-content:center}.two button{flex:1 1 0;max-width:225px;min-height:62px;padding:8px 10px;line-height:1.25}.two b,.two small{display:block}.two small{font-size:13.5px;font-weight:600;margin-top:2px}.two .m{vertical-align:-.15em}
+/* A card on its way from the library to a hand */
+#fx .drawn{position:absolute;perspective:900px;z-index:6}.drawn .turn{position:absolute;inset:0;transform-style:preserve-3d}.drawn .turn>*{position:absolute!important;inset:0;width:100%;height:100%;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.drawn i{border-radius:6px;background:url(art/back.webp) center/cover;box-shadow:0 0 0 2px #0b070e,0 0 22px 4px #ffd98a66,0 8px 20px #000a}.drawn .hc~i,.drawn .turn:has(.hc) i{transform:rotateY(180deg)}
+.halts{width:100%;border-collapse:collapse;margin-top:8px}.halts th{font-size:14px;font-weight:600;padding:4px}.halts td{border-top:1px solid #ffffff1f;padding:0 4px}.halts td+td{text-align:center}.halts label{display:grid;place-items:center;min-height:44px}.halts input{width:22px;height:22px}
+
+/* A deck's own page */
+.front.guide{grid-template-rows:clamp(230px,42dvh,440px) auto}.guide .pic{position:relative;background-position:center 22%;color:#fff;text-shadow:0 1px 4px #000,0 0 14px #000}.guide .pic p{font-size:18px}.guide .pic>button{position:absolute;top:calc(10px + env(safe-area-inset-top));background:#0c0911c4;color:#fff}.guide .bk{left:max(5vw,18px)}.guide .cov{right:max(5vw,18px)}.guide a{color:inherit}
+.jump{display:flex;gap:8px;flex-wrap:wrap}.jump button{font-size:15px;padding:8px 13px;background:var(--mat)}.guide h2{font-size:32px;margin-top:14px;scroll-margin-top:12px}.guide h3{font-size:23px}.guide ul{margin:0;padding-left:20px;max-width:62ch;display:grid;gap:8px;font-size:18px}
+.mus,.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px;align-items:start}.mus article,.plan{background:var(--mat);border-radius:10px;padding:10px 12px 12px;display:grid;gap:7px}.mus article{height:100%;align-content:start}.mus small{color:var(--soft);font-size:14px;line-height:1.25}
+.foe{display:flex;align-items:center;gap:10px;padding:0;background:none;text-align:left;width:100%}.foe span{flex:none;width:54px;height:44px;border-radius:6px;background:var(--line) 50% 22%/cover}.foe b{font:700 21px/1.05 Grenze,serif}.good .foe span{box-shadow:0 0 0 2px #6fae62}.bad .foe span{box-shadow:0 0 0 2px var(--bad)}.close .foe span{box-shadow:0 0 0 2px var(--hot)}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:10px}.io h4{margin:0 0 2px;font-size:15px}.io .o h4{color:#f0907f}.io .n h4{color:#9ccc8e}.io button{display:flex;gap:7px;width:100%;min-height:34px;padding:4px 0;background:none;text-align:left;font-weight:500;font-size:15.5px;align-items:baseline}.io i{font-style:normal;font-weight:800;min-width:10px}#g-other{font:500 17px "Alegreya Sans",sans-serif;min-height:46px;padding:8px 12px;border-radius:6px;background:var(--deep);color:var(--ink);border:1px solid var(--line);max-width:360px;width:100%}.guides b{overflow-wrap:break-word}
+.face{display:none}@media(min-width:640px){.guide .pic{background:var(--ground)!important;overflow:hidden}.face{display:block;position:absolute;inset:0 0 0 auto;width:clamp(300px,36vw,540px);background:50% 22%/cover;-webkit-mask-image:linear-gradient(90deg,#0000,#000 38%),linear-gradient(#000 60%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#0000,#000 38%),linear-gradient(#000 60%,#0000);mask-composite:intersect}.guide .pic>div{position:relative}}
+@media(min-aspect-ratio:5/4) and (max-height:520px){body .front.guide{grid-template-rows:62dvh auto}.guide .jump{padding-top:4px}}
+
+/* Lands keep to one row at the back of each side. Sizes come from lands() in stage.js. */
+.half .lds{flex-wrap:nowrap;--lz:1}.half .lds>*{flex:none}.half .lds>*+*{margin-left:var(--ov,0)}.half .lds .tile.land,.half .lds .worn.onland .tile{--tw:calc(58px*var(--z)*var(--lz));--th:calc(50px*var(--z)*var(--lz))}.lds .stackof>div{margin-top:calc(var(--i)*13px*var(--z)*var(--lz))}.lds .stackof>div+div{margin-left:calc(-44px*var(--z)*var(--lz))}
+@media(max-aspect-ratio:1249/1000){.mid{font-size:13.5px}.ask p{font-size:14.5px}}
+/* Deck names show only while a player's picture is held. */
+.who,.ava{touch-action:none;-webkit-touch-callout:none}#deckname{position:fixed;translate:0 -50%;padding:7px 14px 9px;border-radius:9px;background:#14100f;box-shadow:0 0 0 2px #5b4a35,0 6px 18px #000a;font:700 21px/1 Grenze,serif;color:#fff;white-space:nowrap}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Hold or double-click any card to read it. */
+[data-card]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#read .shut{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#241a12;color:#f3e6cc;box-shadow:0 0 0 1px #6b5236}
+#read{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:#0b070ee6;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:zoom-out;animation:show .12s}@keyframes show{from{opacity:0}}
+#read .full{flex:none;width:min(88vw,66dvh,470px)}#read .say{min-height:0;overflow:auto;width:min(88vw,470px);background:#efe6d6;color:#1d1410;border-radius:8px;padding:10px 14px;font:400 17px/1.3 Alegreya,serif}#read .say p{margin:0 0 .4em}#read .say p:last-child{margin:0}#read .full:has(+.say){width:min(80vw,46dvh,400px)}
+@media(min-aspect-ratio:5/4){#read{flex-direction:row}#read .full,#read .full:has(+.say){width:min(66dvh,470px)}#read .say{width:min(44vw,430px);max-height:100%}}
+/* Sound: a switch, a slider and a number for each. */
+.snd{display:grid;grid-template-columns:auto minmax(90px,1fr) 2.2em;align-items:center;gap:0 14px;max-width:460px}.snd output{text-align:right;font-variant-numeric:tabular-nums}
+.snd input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;min-height:0;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:pan-y}
+.snd input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--hot) var(--v),#0000 0) #ffffff2b}.snd input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--hot) var(--v),#0000 0) #ffffff2b}
+.snd input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:#fff;border:3px solid var(--hot)}.snd input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--hot)}.snd .off,.snd .off+output{opacity:.4}
+
+/* The computer's hand hangs from the top edge: backs, and the faces of the cards you know. */
+.table{--fw:52px;--fh:68px;--btn:52px}.table:has(.bar .fsb){--btn:98px}
+.foe-hand{position:relative;z-index:3;display:flex;align-items:center;height:calc(var(--fh) + 6px);pointer-events:none}.foe-hand .backs{position:relative;flex:1;min-width:0;align-self:stretch}.foe-hand em{position:absolute;left:calc(var(--end,0px) - 15px);top:3px;min-width:22px;padding:2px 5px 4px;border-radius:11px;text-align:center;background:#14100f;box-shadow:0 0 0 1.5px #5b4a35;font:700 17px/1 Grenze,serif;color:#fff}.foe-hand .backs:empty+em{left:0}
+.foe-hand .fc{position:absolute;top:0;pointer-events:auto;width:var(--fw);height:var(--fh);min-height:0;padding:0;border-radius:0 0 5px 5px;background:url(art/back.webp) center/cover;box-shadow:0 0 0 1px #0b070e,-2px 2px 5px #000b;overflow:hidden}
+.foe-hand .fc.up{background-position:50% 25%;box-shadow:inset 0 0 0 1.5px var(--hot),0 0 0 1px #0b070e,-2px 2px 5px #000b}.fc b{position:absolute;inset:auto 1.5px 1.5px;padding:7px 2px 3px;font:700 10.5px/1 "Alegreya Sans",sans-serif;letter-spacing:-.02em;color:#fff;text-align:left;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;background:linear-gradient(#0c091100,#0c0911e0 32%);text-shadow:0 1px 2px #000}
+.fc.flip{animation:flip .55s ease-in-out}@keyframes flip{from{transform:rotateY(180deg);filter:brightness(.3)}50%{transform:rotateY(90deg);filter:brightness(.6)}}@media(prefers-reduced-motion:reduce){.fc.flip{animation:none}}
+@media(max-aspect-ratio:1249/1000) and (min-width:700px){.table{--fw:62px;--fh:76px}.fc b{font-size:12px}}
+@media(max-aspect-ratio:1249/1000){.foe-hand{grid-area:opp;align-self:start;margin:0 calc(var(--btn) + 12px) 0 calc(var(--face) + 20px)}}
+@media(min-aspect-ratio:5/4){.table{--fw:62px;--fh:72px;}.foe-hand{grid-area:field;align-self:start;width:min(56%,560px);justify-self:center}.half:not(.me) .rows{padding-top:calc(var(--fh) - 2px)}.fc b{font-size:12px}}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.table{--fw:40px;--fh:52px;}.half:not(.me) .rows{padding-top:0}.foe-hand{grid-area:opp;align-self:start;width:auto;justify-self:stretch;margin:calc(var(--face) + 68px) 12px 0 4px;height:calc(2*var(--fh) + 4px);--rows:2}.foe-hand .fc{border-radius:5px}.fc b{font-size:10px;padding-inline:1px}}
+/* A hand shown as a whole */
+.tile.no{filter:grayscale(.55) brightness(.62)}.tile.gone .pic{filter:grayscale(.8) brightness(.5)}.grid.theirs{margin-block:8px 14px}.tile.gone .fl{background:#a8321f;color:#fff}.panel .tile.blind{width:100%;height:var(--th);background:url(art/back.webp) center/cover}
+
+/* phase announcements */
+.banner small{display:block;font-size:17px;line-height:18px;opacity:.85}
+@media(max-aspect-ratio:1249/1000) and (max-width:600px),(min-aspect-ratio:5/4) and (max-height:520px){.mid .now{position:absolute;clip-path:inset(50%)}}
+@media(max-aspect-ratio:1249/1000) and (max-width:600px){.track{font-size:11.5px;gap:3px;margin-right:52px}.track span{padding:0 5px}}
+@media(min-aspect-ratio:5/4) and (max-height:520px){.track{font-size:11px;line-height:15px}.track span{padding:0 5px}.banner{font-size:28px;line-height:30px}}
+@media(min-width:801px) and (min-height:600px){.track{font-size:14.5px;line-height:21px;gap:5px}.track span{padding:0 9px}.banner{font-size:46px;line-height:48px}.banner small{font-size:20px;line-height:22px}}
+/* On upright and nearly square screens the waiting spells are small chips in the middle line, so they take no room from the table */
+@media(max-aspect-ratio:1249/1000){.mid{height:50px;min-height:0;justify-content:flex-start;position:relative;z-index:4}
+.stk{flex-direction:row;justify-content:center;align-items:center;gap:6px;width:auto;max-width:100%;position:relative}.stk button,.stk button+button{width:auto;flex:0 1 auto;min-width:36px;height:28px;min-height:0;padding:2px 9px 2px 2px;gap:6px;border-radius:7px;font-size:14px;overflow:hidden}.stk button:first-child{flex-shrink:0;max-width:62vw}
+.stk .pic,.stk button+button .pic{width:32px;height:24px}.stk b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stk button>span:last-child{min-width:0}
+.stk button:first-child .ex{position:absolute;left:50%;top:calc(100% + 5px);translate:-50% 0;width:max-content;max-width:min(88vw,400px);padding:3px 9px 4px;border-radius:7px;background:#0b070edd;color:var(--ink);font-size:13.5px;line-height:1.2;text-align:center;pointer-events:none}
+.stk .aim,.stk button:first-child .ex.plain{display:none}}
+/* The hand never gets a row of its own on an upright screen: it sits beside your face, and on wider ones beside the buttons too. Its height is the same with no cards or many, so the table stays still. */
+/* Unfolded phones and tablets: your face joins the buttons, so the hand gets the full width and shows its cards down to the rules text */
+@media(max-aspect-ratio:1249/1000) and (min-width:560px){.table{grid-template:"opp opp" auto "field field" minmax(0,1fr) "me ask" auto "hand hand" auto/auto minmax(0,1fr)}.ask{height:74px}.bar.me{align-self:end;padding-bottom:0}.hand{--cw:clamp(124px,21vw,190px);height:calc(var(--cw)*1.06);margin:0 6px}}
+/* Sideways too the row is as tall as the hand, and longer questions grow upward over the table. */
+@media(min-aspect-ratio:5/4) and (min-height:521px){.ask{height:0;min-height:100%;flex-wrap:nowrap;justify-content:flex-end;pointer-events:none}.ask>*{pointer-events:none}.ask button{pointer-events:auto}}
+.formats{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:10px;background:var(--deep);max-width:680px}.front .about{margin:14px 2px 10px}.formats button{flex:1 1 30%;min-height:46px;padding:4px;font-size:clamp(15px,4.2vw,18px);background:none;box-shadow:none;color:var(--soft)}.formats [aria-pressed=true]{background:var(--mat);color:var(--ink);box-shadow:inset 0 0 0 2px var(--hot)}@media(min-width:700px){.formats{max-width:none}.formats button{flex-basis:30%}}
+.pool .art{font-style:normal;border-bottom:2px solid var(--hot)}
+
+/* Playing a friend */
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 28px;margin:14px 0}.ways h3{margin:0 0 4px}.ways p{margin:0 0 10px}
+#code{width:7.2em;min-height:48px;padding:6px 12px;font:700 22px "Alegreya Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:var(--deep);border:2px solid var(--line);border-radius:8px}
+.code{font:700 clamp(44px,14vw,72px)/1.1 Grenze,serif;letter-spacing:.12em;text-align:center;margin:10px 0;user-select:all}
+.open{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;margin:8px 0;border-radius:8px;background:var(--deep)}
+.slots.one{grid-template-columns:minmax(0,340px)}.slots.one .slot{min-height:170px}
+
+/* ---------- The small sideways table: a phone on its side ----------
+   Life in the middle of each edge, hands fanned under it, piles beside the portraits at the far left, creatures facing each other,
+   lands behind them at the left, everything else behind them at the right, and the waiting spell and the buttons at the right edge. */
+.table.flat{display:block}.flat{--face:40px;--pw:30px;--side:184px;--l:env(safe-area-inset-left);--rt:env(safe-area-inset-right)}
+.flat .field{position:absolute;inset:0;padding:54px 0 64px!important;overflow:hidden}
+.flat .half{padding:0;gap:0}.flat .rows{margin:0;gap:calc(7px*var(--z));justify-content:space-between}.flat .half.me .rows{padding-top:4px}.flat .half:not(.me) .rows{padding-bottom:4px}
+.flat .crs{margin-inline:calc(var(--side) + var(--rt));min-height:calc(84px*var(--z))}.flat .field:is(.full,.tight) .crs{margin-left:calc(12px + var(--l))}
+.flat .field .mid{height:0;min-height:0;margin:0;gap:0}
+.flat .back{display:flex;justify-content:space-between;align-items:flex-end;margin:0 calc(var(--side) + 6px + var(--rt)) 0 calc(12px + var(--l));--lz:1;min-height:calc(50px*var(--z))}.flat .half:not(.me) .back{align-items:flex-start}
+.flat .back .lane{flex:none;flex-wrap:nowrap;gap:6px;align-items:inherit}.flat .back .lane>*{flex:none;margin-inline:0}.flat .back .lane>*+*,.flat .oth:not(:empty)>:first-child{margin-left:var(--ov,0)}
+.flat .back .tile,.flat .back .worn.onland .tile{--tw:calc(62px*var(--z)*var(--lz));--th:calc(52px*var(--z)*var(--lz))}
+.flat .back .stackof>div{margin-top:calc(var(--i)*3px)}.flat .back .stackof>div+div{margin-left:calc(-50px*var(--z)*var(--lz))}
+.flat .half .tile .nm{padding:0}
+.flat .bar,.flat .who{position:static;padding:0;display:block;min-height:0}.flat .ava{position:absolute;left:calc(7px + var(--l));top:6px;z-index:4}.flat .bar.me .ava{top:auto;bottom:7px}
+.flat .tx{position:absolute;left:calc(8px + var(--l));top:54px;z-index:5}.flat .bar.me .tx{top:auto;bottom:56px}.flat .tx .soft{display:none}
+.flat .bar :is(.fsb,.gear){position:absolute;top:1px;right:calc(6px + var(--rt));margin:0;z-index:9;height:40px;min-height:40px}.flat .bar .fsb{right:calc(46px + var(--rt))}
+.flat .yard,.flat .half:not(.me) .yard{--pw:30px;--fan:2.5px;position:absolute;z-index:4;left:calc(60px + var(--l));top:4px;flex-direction:row;align-items:flex-start;gap:9px;width:auto}.flat .half.me .yard{top:auto;bottom:6px;align-items:flex-end}.flat .half:not(.me) .yard{flex-direction:row-reverse;justify-content:flex-end}
+.flat .half:not(.me) .gyx{height:var(--ph)}.flat .half:not(.me) .gyx i{bottom:calc(var(--j)*-1*var(--fan))}
+.flat .badge{position:absolute;left:50%;translate:-50% 0;top:-7px;z-index:7;width:62px;height:42px;min-height:0;padding:5px 0 0;border-radius:0 0 31px 31px;background:radial-gradient(#2a2230,#100c13);box-shadow:0 0 0 2px #0b070e,0 0 0 4px #6d5b46,0 3px 10px #000;font:700 27px/1 Grenze,serif;color:#fff;display:grid;place-items:center}
+.flat .badge.me{top:auto;bottom:-7px;border-radius:31px 31px 0 0;padding:0 0 6px}.flat .badge.live{box-shadow:0 0 0 2px #0b070e,0 0 0 4px var(--hot),0 0 16px 4px var(--hot)}.flat .badge.tgt{animation:beat .9s infinite alternate}.badge .hurt{animation:hurt .6s}
+.flat .badge.me:not(.tgt){pointer-events:none}.flat:has(.hc.up) .badge.me{opacity:0}
+.flat .foe-hand{position:absolute;top:-9px;left:calc(168px + var(--l));width:calc(50% - 212px - var(--l));margin:0;height:58px;--fw:42px;--fh:56px;--rows:1}.flat .foe-hand em{top:14px}
+.flat .hand{position:absolute;left:50%;bottom:0;translate:-50% 0;width:min(46vw,400px);height:60px;--cw:112px}.flat .hc{top:6px}.flat .hand:empty::before{content:none}
+.flat .ask{position:absolute;right:calc(8px + var(--rt));bottom:7px;margin:0;padding:0;min-height:0;width:auto;max-width:42vw;display:flex;flex-direction:column;align-items:flex-end;gap:0;pointer-events:none}
+.flat .ask p{flex:none;max-width:calc(var(--side) - 12px);margin-bottom:25px;padding:2px 8px 4px;border-radius:7px;background:#0b070ec4;font-size:14px;line-height:1.15;text-align:right}
+.flat .ask .btns{flex-wrap:nowrap;gap:6px;min-height:40px}.flat .ask button{pointer-events:auto;min-height:40px;padding:5px 11px;font-size:15px;white-space:nowrap}.flat .ask .main{padding-inline:20px;font-size:17px;border-radius:20px}
+.flat .track{position:fixed;right:calc(8px + var(--rt));bottom:51px;z-index:7;margin:0;gap:3px;font-size:11px;line-height:16px}.flat .track span{padding:0 5px}
+.table.flat .stk{position:fixed;top:44px;right:calc(8px + var(--rt));width:calc(var(--side) - 14px);max-height:none!important;overflow:visible;padding:0;gap:4px;align-items:center;z-index:5}
+.flat .stk.big button{height:22px;min-height:0;width:100%;padding:2px 8px;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flat .stk.big button:first-child{position:relative;width:auto;height:auto;padding:0;background:none;overflow:visible;box-shadow:none;white-space:normal}
+.flat .stk.big .pic{display:grid;width:calc((100dvh - 154px - var(--n)*26px)*.714);height:auto;border-radius:7px;background:none;box-shadow:0 0 0 2px var(--glow),0 6px 18px #000}.flat .stk.big .opp .pic{box-shadow:0 0 0 2px var(--bad),0 6px 18px #000}.flat .stk.big .tgt .pic{box-shadow:0 0 0 3px var(--hot),0 0 18px var(--hot)}
+.flat .stk.big em{position:absolute;left:-6px;top:-7px;padding:1px 8px 3px;border-radius:9px;background:#c9a6ff;color:#1c1003;font:700 12px/1.2 "Alegreya Sans",sans-serif}
+.flat .stk.big:has(button:first-child .ex:not(.plain)) .pic{width:calc((100dvh - 194px - var(--n)*26px)*.714)}.flat .stk.big button:first-child{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
+.flat .stk.big .ex{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;width:100%;overflow:hidden;padding:2px 7px 3px;border-radius:7px;background:#0b070ed9;color:var(--ink);font-size:13px;line-height:1.15;text-align:center;white-space:normal}.flat .stk.big .ex.plain,.flat .stk.big .aim{display:none}.flat .stk.big small{font-size:12px;line-height:1;color:var(--soft)}
+/* Keep this hand? The whole hand is laid out large, with the two buttons under it. */
+.mull .hand{bottom:52px;width:96vw;height:calc(100dvh - 104px);--cw:calc((100dvh - 128px)*.714);z-index:8}.mull :is(.badge,.track,.yard){visibility:hidden}.mull .field{filter:brightness(.6)}
+.mull .ask{right:0;left:0;max-width:none;align-items:center;z-index:9}.mull .ask p{position:fixed;top:7px;font-size:17px;max-width:none;margin:0;padding:3px 14px 6px;translate:0 0}.mull .ask .btns{margin:0 auto}.mull .ask button{min-width:140px}
+body:has(.flat .stk) #toast{display:none}body:has(.flat) #toast{right:calc(16px + env(safe-area-inset-right));top:46px;width:calc((100dvh - 160px)*.714)}
+#turn{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#130f18f5}#turn svg{color:var(--hot)}#turn h2{font-size:32px}#turn p{max-width:30ch}
+/* The full card on a sideways phone: card at the left, what you can do with it at the right. */
+@media (max-height:520px) and (min-aspect-ratio:5/4){#sheet:has(>.zoom){--zw:min(calc((100dvh - 24px)*.7),42vw);padding:12px calc(50% - 370px) 12px calc(50% - 350px + var(--zw) + 24px)}#sheet>.zoom{position:absolute;left:calc(50% - 350px);top:50%;width:var(--zw);translate:0 -50%}#sheet:has(>.zoom) .acts{max-width:none}}
+.flat .motif>span{display:flex}.flat .motif{font-size:18px;gap:0;display:flex;justify-content:center;align-items:center}.flat .back .motif{inset:17px 2px 2px;font-size:16px}
+/* The format's name on the table: top right, left of the menu buttons on phones and of the piles on wide screens. */
+.fmt{position:fixed;top:14px;right:140px;margin:0;z-index:1;pointer-events:none;font:600 19px/1.2 Grenze,Georgia,serif;color:#d9c48f;opacity:.85;white-space:nowrap;text-shadow:0 1px 3px #000}
+@media(max-aspect-ratio:1249/1000){.fmt{top:26px;right:100px;z-index:4}}
+.flat .fmt{top:11px;right:96px;font-size:17px}
+/* Building a deck */
+.build{height:100dvh;display:flex;flex-direction:column;--pad:max(10px,env(safe-area-inset-left));background:var(--ground)}.build header{display:flex;align-items:center;gap:8px;padding:calc(7px + env(safe-area-inset-top)) var(--pad) 7px;background:var(--deep)}.build header button{padding:8px 14px;flex:none}.build .bk{background:none;padding-inline:6px;font-size:18px}
+#b-name{flex:1 1 60px;min-width:0;max-width:420px;height:44px;padding:4px 8px;font:700 22px/1 Grenze,serif;color:var(--ink);background:none;border:1px solid #0000;border-bottom-color:var(--line);border-radius:6px}#b-name:focus{background:var(--ground);border-color:var(--hot);outline:0}.build .fm{color:#d9c48f;font:600 17px/1 Grenze,serif;white-space:nowrap;margin-right:auto}#b-note{padding:8px var(--pad);background:#6b2a1c}
+.build nav{display:none;gap:4px;padding:6px var(--pad) 0;background:var(--deep)}.build nav button{flex:1;border-radius:8px 8px 0 0;background:none;color:var(--soft)}.build nav [aria-pressed=true]{background:var(--ground);color:var(--ink)}
+.halves{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,34%)}.halves>section{overflow-y:auto;overscroll-behavior:contain;padding:10px var(--pad) calc(24px + env(safe-area-inset-bottom))}.list{background:var(--deep);container-type:inline-size}
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}#b-q{flex:1 1 170px;min-width:0}#b-q,.filt select,.fl input,.fl select{height:44px;padding:6px 10px;font:500 16px "Alegreya Sans",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:6px}.inks{display:flex}.inks button{padding:0;width:38px;background:none;opacity:.45}.inks .m{font-size:22px}.inks [aria-pressed=true]{opacity:1;box-shadow:inset 0 -3px var(--hot);border-radius:4px}
+.into{display:flex;background:var(--deep);border-radius:8px;padding:3px}.into button{min-height:38px;padding:4px 12px;background:none;color:var(--soft);font-size:15px}.into [aria-pressed=true]{background:var(--line);color:var(--ink)}
+#b-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:12px 9px;--tw:100%;--th:112px}#b-grid .nm{font-size:14px}.bs{display:flex;align-items:center;justify-content:space-between}.bs button{width:44px;min-height:44px;padding:0;background:none;font-size:23px;line-height:1}.bs b{min-width:20px;text-align:center;font-size:18px}.bc>.bs>b{color:var(--soft);font-weight:500}.bc.in>.bs>b{color:var(--hot);font-weight:800}.bc.in .tile{box-shadow:0 0 0 2px var(--hot),0 5px 9px #000b}#b-more{display:grid;justify-items:center;padding-top:16px}
+.list h3{font-size:23px;margin:16px 0 4px}.list h4{margin:10px 0 2px;font-size:15px;color:var(--soft);font-weight:600}.list :is(h3,h4) span{color:var(--hot);margin-left:4px;font-weight:700}.list .go{margin-top:8px}
+.br{display:flex;align-items:center;border-top:1px solid #ffffff14;min-height:46px}.bn{flex:1;min-width:0;display:flex;align-items:center;gap:7px;padding:3px 2px;background:none;text-align:left;font-weight:500}.bn i{flex:none;width:38px;height:36px;border-radius:5px;background:var(--line) 50% 16%/cover}.bn span{min-width:0;overflow-wrap:anywhere}.bn em{margin-left:auto;display:flex;gap:1px;font-size:12px;flex:none}.br .bs button{width:36px}.mv{padding:0;width:44px;background:none;color:var(--soft);font-size:14px;font-weight:600}.br.bad .bn span{color:#ff9a86}
+.bls{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.bl{display:grid;justify-items:center;background:#ffffff0a;border-radius:8px}.bl button{width:100%;padding:0;background:none;font-size:22px;order:2}.bl button:last-child{order:0}.bl span{order:1;display:flex;align-items:center;gap:5px}.bl b{font-size:18px}
+.why{padding:8px 11px;border-radius:8px;background:#5b2a20;display:grid;gap:3px}.why.fine{background:#24452f}.why.miss{background:var(--mat);margin-top:8px}.curve{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;align-items:end;max-width:330px;margin:6px 0 8px}.curve div{display:grid;justify-items:center;align-content:end;font-size:14px}.curve i{width:100%;background:#d9c48f;border-radius:3px 3px 0 0;min-height:2px}.curve span{color:var(--soft)}
+@media(max-width:639px){.build nav{display:flex}.halves{grid-template-columns:minmax(0,1fr)}.build[data-tab=cards] .list,.build[data-tab=deck] .pool{display:none}.build .bk span,.build .fm{display:none}#b-grid{grid-template-columns:repeat(auto-fill,minmax(106px,1fr))}}
+@media(max-width:760px) and (min-width:640px){.br .mv{width:38px;font-size:13px}.build .bk span{display:none}}
+@media(max-height:520px){.build header{padding-block:3px}.build header button,#b-name{min-height:38px;height:38px}.halves>section{padding-top:7px}.filt{margin-bottom:8px;gap:6px}}
+.decks .plus{background:none;border:2px dashed var(--line);text-shadow:none;box-shadow:none;align-items:center;justify-content:center;text-align:center}.decks .raw b,.decks .raw .soft{opacity:.85}.panel h3{margin:10px 0 6px}.panel h3:first-child{margin-top:0}.danger{background:#a8321f}
+#i-text,#b-text{width:100%;height:clamp(110px,30dvh,260px);padding:10px 12px;font:500 17px/1.4 "Alegreya Sans",sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-bottom-color:var(--hot);border-radius:6px 6px 0 0;resize:vertical;display:block}#b-text[hidden]{display:none}.fl{display:grid;gap:4px;font-weight:600;margin-bottom:6px}.panel .fl input{margin:0}.irow{display:flex;align-items:center;gap:8px;margin:8px 0}.irow span{flex:1}.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#i-out{display:grid;gap:4px}.warn{color:#ffb39f}
+@media(max-height:520px) and (min-width:640px){.imp{display:grid;grid-template-columns:1fr 1fr;gap:14px}#i-text{height:calc(100dvh - 190px)}.imp .irow{margin-top:0}.imp .two2{margin-top:6px}}
+@container (max-width:330px){.bn em{display:none}}
+.modes.wide{max-width:none}@media(min-width:640px){.modes.wide{display:grid;grid-template-columns:1fr 1fr}}
+#i-ask .iq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #ffffff22}#i-ask .iq img{height:34px;max-width:100%;border-radius:3px}#i-ask .iq button{padding:6px 10px;min-height:36px}#i-ask .iq input{flex:1 1 120px;min-width:0;width:120px}
+.m.phy{font-weight:700}.emb{position:absolute;z-index:8;left:50%;top:0;translate:-50% -10%;padding:0 5px 1px;border-radius:9px;background:#3a2c58;box-shadow:0 0 0 2px #b79be6;color:#efe4ff;font:700 13px/1.4 Grenze,serif;white-space:nowrap}.psn{position:absolute;z-index:8;left:100%;top:50%;translate:-6px -50%;padding:0 6px 1px;border-radius:9px;background:#24401d;box-shadow:0 0 0 2px #7fb05a;color:#d9f2b8;font:700 15px/1.35 Grenze,serif;white-space:nowrap}
+
+/* Poison counters sit above the portrait where the message starts right beside it. */
+@media(max-aspect-ratio:1249/1000){.psn{left:50%;top:0;translate:-50% -60%}}
+.flat .emb{left:auto;right:100%;top:50%;translate:6px -50%}
+
+/* The Games site's copy: a way back to the site and the fan game notice */
+.home .pic{position:relative}.hub{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:max(5vw,18px);min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:9px;background:#0c0911cc;color:#fff;text-decoration:none;font-weight:700}.fan{margin:0;padding:9px 14px;border-radius:9px;background:var(--deep)}
+.fan a{display:none}@media(min-aspect-ratio:5/4) and (max-height:520px){.fan a{display:inline-flex;align-items:center;min-height:44px;margin:-9px 14px -9px -4px;padding:0 6px;font-weight:700}}
