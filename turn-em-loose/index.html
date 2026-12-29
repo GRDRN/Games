@@ -4,7 +4,7 @@
 <meta name="description" content="Turn 'Em Loose is a free deer and elk hunting game about running dogs. Turn your hounds loose, follow the race by ear, drive the truck to cut the deer off and shoot on the run. Plays on phones and computers.">
 <meta property="og:title" content="Turn 'Em Loose">
 <meta property="og:description" content="Turn the hounds loose and beat the deer to the crossing. Free to play in your browser.">
-<meta property="og:image" content="https://grdrn.github.io/Games/covers/turn-em-loose.jpg?v=2">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/turn-em-loose.jpg?v=3">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="app.webmanifest">
@@ -14,7 +14,7 @@
 <script>if(matchMedia('(display-mode:fullscreen)').matches)document.documentElement.classList.add('app')</script><style>.app #fsbtn{display:none!important}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=23"></head><body>
+<link rel="stylesheet" href="style.css?v=24"></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Turn 'Em Loose</h2><i><b></b></i><p class="dim small" id="lmsg">Loading the dog box</p></div>
 <div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Turn 'Em Loose</h1><p>Drop the tailgate and let the hounds go. Listen to the race, work out where that deer will cross, and be standing there when he does.</p><div class="row"><button class="go" id="start">Go hunting</button><button id="snd">Sound on</button></div></div>
@@ -23,6 +23,7 @@
  <canvas id="mini" width="264" height="264" role="button" aria-label="GPS map, tap to open"></canvas>
  <div id="cond"></div>
  <div id="tr"><button id="truck">Truck</button><button id="ff">Speed up</button></div>
+ <div id="fps"></div>
  <div id="radio" role="status"><b></b><span></span></div><div id="say" role="status"></div>
  <div id="calls"><button id="horn">Horn</button><button id="tone">Tone</button><button id="leave">Quit race</button></div>
  <button class="go" id="walk">Walk to him</button>
@@ -31,13 +32,13 @@
  <div id="steer" aria-label="Steering wheel"><svg id="wheel" viewBox="0 0 120 120" aria-hidden="true"><g class="round"><circle cx="60" cy="60" r="51" fill="none" stroke="rgba(12,13,9,.55)" stroke-width="15"/><circle cx="60" cy="60" r="51" fill="none" stroke="#e9e4d4" stroke-width="8"/><path d="M12 56h33M75 56h33M60 74v34" stroke="#e9e4d4" stroke-width="9" stroke-linecap="round"/><circle cx="60" cy="58" r="16" fill="#2b2d23" stroke="#e9e4d4" stroke-width="3"/></g><g class="hbar"><circle cx="60" cy="60" r="51" fill="rgba(12,13,9,.38)" stroke="rgba(233,228,212,.55)" stroke-width="3"/><path d="M17 66L38 60L50 50H70L82 60L103 66" fill="none" stroke="#e9e4d4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 67L30 62M107 67L90 62" stroke="#2b2d23" stroke-width="13" stroke-linecap="round"/><path d="M13 67L30 62M107 67L90 62" stroke="#e9e4d4" stroke-width="3" stroke-linecap="round"/><rect x="50" y="41" width="20" height="15" rx="3" fill="#2b2d23" stroke="#e9e4d4" stroke-width="3"/></g></svg></div>
  <div id="walkz" aria-label="Walk"><div id="ring"><b></b></div></div>
  <div id="ped"><button id="brk">Brake</button><button id="gas">Gas</button></div>
- <div id="dtop"><button id="out">Get out here</button><button id="dhorn">Horn</button><button id="dview">View</button><button id="dtone">Tone</button></div>
+ <div id="dtop"><button id="out">Get out here</button><button id="cast">Turn dogs loose</button><button id="dhorn">Horn</button><button id="dview">View</button><button id="dtone">Tone</button></div>
  <button class="go" id="loose">Turn 'em loose</button>
 </div>
-<div class="scr" id="big"><div id="bigw"><canvas id="bmap" width="1000" height="1000" aria-label="GPS map of the block with your hounds"></canvas></div><div id="bside"><h3 id="bt"></h3><p id="bd" class="small"></p><div class="row"><button class="go" id="drive">Drive there</button><button id="bx">Close</button></div><p id="bmsg" class="small"></p><div class="row"><button id="bhorn">Horn</button><button id="btone">Tone</button></div></div></div>
+<div class="scr" id="big"><div id="bigw"><canvas id="bmap" width="1000" height="1000" aria-label="GPS map of the block with your hounds"></canvas></div><div id="bside"><h3 id="bt"></h3><p id="bd" class="small"></p><div class="row"><button class="go" id="jump">Go there now</button><button id="drive">Drive there</button><button id="bx">Close</button></div><p id="bmsg" class="small"></p><div class="row"><button id="bhorn">Horn</button><button id="btone">Tone</button></div></div></div>
 <div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/main.js?v=23"></script>
-<style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}</style>
+<script type="module" src="js/main.js?v=24"></script>
+<style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}#fps{display:none;position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);font:500 12px Barlow,sans-serif;color:#e9e4d4;opacity:.75;text-shadow:0 1px 2px #000;pointer-events:none}.clubmap .area{border-radius:3px;background:rgba(12,13,9,.10);border:1px solid rgba(12,13,9,.55);padding:0;min-width:0;min-height:0;transform:none;opacity:1}.clubmap .area.sel{background:rgba(255,107,26,.42);border:3px solid #ff6b1a}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show,#big.show"></script>
 <script src="../plays.js" defer></script>
 </body></html>

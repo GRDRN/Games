@@ -7,7 +7,6 @@ button:focus-visible{outline:2px solid var(--blaze);outline-offset:2px}button:di
 .scr{position:fixed;inset:0;display:none}.show{display:flex}
 #load{align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg);z-index:9}#load i{display:block;width:min(320px,70vw);height:4px;background:var(--line)}#load i b{display:block;height:100%;width:0;background:var(--blaze)}
 #title{flex-direction:column;justify-content:flex-end;padding:0 calc(28px + var(--sr)) calc(28px + var(--sb)) calc(28px + var(--sl));background:linear-gradient(to top,rgba(18,16,10,.86),transparent 56%)}#title h1{font-size:clamp(44px,min(10vw,19vh),104px);letter-spacing:-.02em;text-shadow:0 2px 24px rgba(0,0,0,.45)}#title p{max-width:50ch;color:#ece7d8;margin:8px 0 18px;font-size:17px}
-#home{position:absolute;left:calc(28px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}
 #camp{flex-direction:column;background:rgba(27,29,22,.95)}#camp header{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;padding:calc(10px + var(--st)) calc(18px + var(--sr)) 0 calc(18px + var(--sl));border-bottom:1px solid var(--line)}#camp header h2{font-size:22px}#camp header .m{margin-left:auto;font:600 19px "Barlow Condensed"}
 nav{display:flex;gap:4px;width:100%;overflow-x:auto;touch-action:pan-x}nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--dim);flex:none;padding:8px 12px}nav button.sel{color:var(--ink);border-color:var(--blaze)}
 #body{flex:1;overflow-y:auto;touch-action:pan-y;padding:14px calc(18px + var(--sr)) 16px calc(18px + var(--sl));-webkit-overflow-scrolling:touch}
@@ -55,3 +54,6 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:right;
 .pick.three{grid-template-columns:repeat(3,minmax(0,1fr))}.pick.four{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:620px){#dtop{max-width:calc(100vw - 154px);flex-wrap:wrap;justify-content:flex-end}.pick.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #wheel .hbar{display:none}#hud.open #wheel .hbar{display:inline}#hud.open #wheel .round{display:none}
+
+.pickarea{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-weight:600}.pickarea select{flex:1;min-height:44px;font:600 17px Barlow,sans-serif;color:var(--ink);background:#2a2d22;border:1px solid var(--line);border-radius:8px;padding:0 10px}
+#home{position:absolute;left:calc(28px + var(--sl));top:calc(14px + var(--st));padding:10px 12px 10px 0;color:var(--ink);text-decoration:none;text-shadow:0 1px 4px #000}

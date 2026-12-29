@@ -1,7 +1,7 @@
 // Whitetail deer and elk: skinned body, fur, antlers grown and scored the Boone and Crockett way, gaits and anatomy.
 // Both share one skeleton layout. A record with sp:'elk' makes an elk; load it once with loadElk.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,mesh} from './world.js?v=23';
+import {rnd,mesh} from './world.js?v=24';
 const V3=THREE.Vector3,IN=.0254,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t;
 
 let W,shellTex;
@@ -59,7 +59,7 @@ function hair(S,kind,count){
 
 function coat(o,shell=-1){
  const m=new THREE.MeshStandardMaterial({map:o.S.map,roughness:.86,envMapIntensity:.9});if(shell>=0){m.side=THREE.DoubleSide;m.alphaTest=.42;m.alphaToCoverage=true}else{m.bumpMap=o.S.map;m.bumpScale=1.6}
- W.atm(m,{key:shell<0?'coat3':'hair2',uniforms:{uW:{value:o.wounds},uTone:{value:o.tone},uCow:{value:o.cow},uSh:{value:shell},uNoise:{value:shellTex},uTuft:{value:tuft||null},uWet:{value:0}},
+ W.atm(m,{air:.4,key:shell<0?'coat3':'hair2',uniforms:{uW:{value:o.wounds},uTone:{value:o.tone},uCow:{value:o.cow},uSh:{value:shell},uNoise:{value:shellTex},uTuft:{value:tuft||null},uWet:{value:0}},
   vh:(shell<0?'':'attribute vec2 aT;varying vec2 vT;')+'attribute vec4 aAux;varying vec4 vA;varying vec3 vM;uniform float uSh;',
   v:'vA=aAux;vM=position;'+(shell<0?'':'vT=aT;'),
   fh:(shell<0?'':'#undef DOUBLE_SIDED\nvarying vec2 vT;uniform sampler2D uTuft;')+'varying vec4 vA;varying vec3 vM;uniform vec4 uW[2];uniform vec3 uTone;uniform float uCow;uniform float uSh;uniform sampler2D uNoise;float gW=0.;',
@@ -70,7 +70,7 @@ function coat(o,shell=-1){
    for(int i=0;i<2;i++)if(uW[i].w>0.){vec3 q=vM-uW[i].xyz;q.y=q.y>0.?q.y*1.3:q.y*.45;float d=length(q)+.012*(texture2D(uNoise,vM.xy*1.7+vM.z).r-.5);gW=max(gW,1.-smoothstep(uW[i].w*.55,uW[i].w,d));}
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.004,.003),gW*.9);`,
   fr:'roughnessFactor=mix(mix(roughnessFactor,.16,vA.y),.22,gW);',
-  fe:'{float ao=vA.w;diffuseColor.rgb*=mix(1.,ao*ao,.55);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*1.3)+vec3(.10,.11,.13)*fr);}'});
+  fe:'{float ao=vA.w;diffuseColor.rgb*=mix(1.,ao*ao,.55);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*.45)+vec3(.10,.11,.13)*fr+.02);}'});
  return m}
 
 // ---------- antlers. spec (inches): spread, L/R beams, tines [G1..], circumferences, abnormal points

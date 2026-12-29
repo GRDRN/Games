@@ -1,6 +1,6 @@
 // Bigfoot: one sculpted body under a coat of long hair cards. He walks with his knees bent and never bobs, and he looks back once.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp} from './block.js?v=23';
+import {rnd,ss,lerp,clamp} from './block.js?v=24';
 let geo,hair,tuft,rig,W;const V3=THREE.Vector3,W2=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export async function loadBigfoot(world){if(geo)return;W=world;rig=await fetch('assets/bigfoot.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m),P=take(Float32Array,n*3),N=take(Int8Array,n*4),si=take(Uint8Array,n*4),sw=take(Uint8Array,n*4),A=take(Uint8Array,n*4),I=take(Uint32Array,rig.t*3),g=new THREE.BufferGeometry();
@@ -27,7 +27,7 @@ function skin(cards){const m=new THREE.MeshStandardMaterial({roughness:.8,envMap
     float my=vM.y-2.002+hz*hz*1.4-.0012*sin(hz*170.);sk*=1.-fr*smoothstep(.056,.030,hz)*(.62*smoothstep(.0030,.0006,abs(my))+.26*smoothstep(.013,.0,abs(my+.002)));sk*=1.-.85*fr*smoothstep(.0085,.004,length(vec2(hz-.0125,(vM.y-2.0495)*1.5)));
     sk*=1.-.45*smoothstep(.030,.014,length(vec2(hz-.043,(vM.y-2.102)*1.35)))*fr;sk*=1.-.22*smoothstep(.5,.85,sin(vM.y*520.+hz*60.)*.5+.5)*smoothstep(2.112,2.125,vM.y);}diffuseColor.rgb=mix(pelt(vM)*.8,sk,b);}`,
   fr:cards?'':'if(vP.x>.5)roughnessFactor=.05;else roughnessFactor=mix(.95,.55,vP.w/255.);',
-  fe:'{float ao=vP.y/255.;diffuseColor.rgb*=mix(1.,ao,.8);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*1.6)+vec3(.10,.11,.13)*fr);}'})}
+  fe:'{float ao=vP.y/255.;diffuseColor.rgb*=mix(1.,ao,.8);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*.5)+vec3(.10,.11,.13)*fr);}'})}
 const HIP=[-.02,1.08],TH=.506,SH=.468,AN=.115;
 export class Bigfoot{
  constructor(seed=1){this.scale=1;this.root=new THREE.Group();this.body=new THREE.Group();this.root.add(this.body);this.B={};
