@@ -28,7 +28,7 @@ vec4 wp=vec4(transformed,1.);
 wp=instanceMatrix*wp;
 #endif
 wp=modelMatrix*wp;
-{${o.wind||''}}
+{${o.wind||''}}${o.vend||''}
 ${o.toy?'vMat=mat;vAO=color.a;':''}`)
     .replace('#include <beginnormal_vertex>',o.vnorm||'#include <beginnormal_vertex>')
     .replace('#include <color_vertex>',o.toy?`vColor=vec4(color.rgb*color.rgb,1.);
@@ -78,13 +78,16 @@ export async function loadModels(url,step){
     g.setIndex(new T.BufferAttribute(b64(j.i,j.n<65536?Uint16Array:Uint32Array),1));g.computeBoundingSphere();G[n]=g;
     if(++k%8==0){step?.(k/names.length);await new Promise(r=>setTimeout(r))}}
 }
+// the same small texture from three sides, for big sculpted things that have no texture coordinates
+export const TRI=`vec3 triN(sampler2D t,vec3 n,float s,float k){vec3 g=normalize((vec4(n,0.)*viewMatrix).xyz),w=pow(abs(g),vec3(4.));w/=w.x+w.y+w.z;vec2 a=texture2D(t,vW.zy*s).xy*2.-1.,b=texture2D(t,vW.xz*s).xy*2.-1.,c=texture2D(t,vW.xy*s).xy*2.-1.;return normalize(n+(viewMatrix*vec4(vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,-b.y)*w.y+vec3(c.x,c.y,0.)*w.z,0.)).xyz*k);}
+vec3 triC(sampler2D t,vec3 g,float s){vec3 w=pow(abs(g),vec3(4.));w/=w.x+w.y+w.z;return texture2D(t,vW.zy*s).rgb*w.x+texture2D(t,vW.xz*s).rgb*w.y+texture2D(t,vW.xy*s).rgb*w.z;}`;
 export const toy=(n,cast=1)=>{const m=new T.Mesh(G[n],toyMat);m.castShadow=!!cast;m.receiveShadow=true;return m};
 // plain colored geometry in the same format as the sculpted models
 const lin=c=>c<=.04045?c/12.92:pow((c+.055)/1.055,2.4);
 export function tint(g,hex,r=.6,m=0,ao){
   const n=g.attributes.position.count,c=new Uint8Array(n*4),q=new Uint8Array(n*2),k=[hex>>16&255,hex>>8&255,hex&255].map(v=>Math.round(sqrt(lin(v/255))*255)),P=g.attributes.position;
   for(let i=0;i<n;i++){c.set(k,i*4);c[i*4+3]=ao?cl(ao(P.getX(i),P.getY(i),P.getZ(i)))*255:255;q[i*2]=r*255;q[i*2+1]=m*255}
-  g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setAttribute('mat',new T.BufferAttribute(q,2,true));g.deleteAttribute('uv');return g;
+  g.setAttribute('color',new T.BufferAttribute(c,4,true));g.setAttribute('mat',new T.BufferAttribute(q,2,true));g.deleteAttribute('uv');g.deleteAttribute('ed');return g;
 }
 export function merge(gs){ // all with the same attributes
   const out=new T.BufferGeometry;let nv=0,ni=0;for(const g of gs){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
@@ -93,15 +96,15 @@ export function merge(gs){ // all with the same attributes
   for(const k in gs[0].attributes){const A=gs[0].attributes[k],S=A.itemSize,arr=new A.array.constructor(nv*S);let o=0;for(const g of gs){arr.set(g.attributes[k].array,o);o+=g.attributes[k].array.length}out.setAttribute(k,new T.BufferAttribute(arr,S,A.normalized))}
   out.setIndex(new T.BufferAttribute(I,1));return out;
 }
-// box with soft edges and wood-friendly texture coordinates (u along the longest side, in units)
+// box with soft edges and wood-friendly texture coordinates (u along the longest side). ed: 1 at the worn corners, 1 on the sawn ends, where uv is in units
 export function plank(w,h,d,r=.12,scale=1/9,seed=0){
   const g=new T.BoxGeometry(w,h,d,3,3,3),P=g.attributes.position,N=g.attributes.normal,uv=g.attributes.uv,H=[w/2,h/2,d/2];r=min(r,...H.map(x=>x*.9));
-  const long=w>=h&&w>=d?0:h>=d?1:2;
+  const long=w>=h&&w>=d?0:h>=d?1:2,ed=new Float32Array(P.count*2);
   for(let i=0;i<P.count;i++){const p=[P.getX(i),P.getY(i),P.getZ(i)],n0=[N.getX(i),N.getY(i),N.getZ(i)];
     const q=p.map((v,a)=>abs(v)>H[a]*.9?v:Math.sign(v)*(H[a]-r)),e=q.map((v,a)=>cl(v,-(H[a]-r),H[a]-r)),d3=q.map((v,a)=>v-e[a]),l=hypot(...d3)||1,m=d3.map(v=>v/l);
-    P.setXYZ(i,e[0]+m[0]*r,e[1]+m[1]*r,e[2]+m[2]*r);N.setXYZ(i,...m);
+    ed[i*2]=m.filter(v=>abs(v)>.3).length>1?1:0;if(abs(n0[long])>.5)ed[i*2+1]=1;P.setXYZ(i,e[0]+m[0]*r,e[1]+m[1]*r,e[2]+m[2]*r);N.setXYZ(i,...m);
     const o=[0,1,2].filter(a=>a!=long),f=abs(n0[o[0]])>.5?o[1]:o[0];
-    if(abs(n0[long])>.5)uv.setXY(i,q[o[0]]*scale*.35+seed,q[o[1]]*scale+seed*.7);else uv.setXY(i,q[long]*scale+seed,q[f]*scale+seed*1.37+(f==o[0]?.3:0))}
-  return g;
+    if(abs(n0[long])>.5)uv.setXY(i,q[o[0]]+.31*(seed%1),q[o[1]]-H[o[1]]*(1.2+seed%1));else uv.setXY(i,q[long]*scale+seed,q[f]*scale*2.+seed*1.37+(f==o[0]?.3:0))}
+  g.setAttribute('ed',new T.BufferAttribute(ed,2));return g;
 }
 export const place=(g,x,y,z,ry=0,rx=0,rz=0,s=1)=>g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),new T.Vector3(s,s,s)));
