@@ -13,9 +13,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .fine{font-size:13px;color:var(--dim);max-width:46ch;margin-top:18px}
 h2{font-size:clamp(22px,4.4vmin + 8px,40px);line-height:1.2;text-wrap:balance}
 /* title */
-#title{display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,#050709d9 0,#05070966 45%,transparent 70%)}
+#title{display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,#050709b8 0,#05070940 42%,transparent 62%)}
 #title h1{font:bold clamp(46px,14.5vmin,132px)/.9 Verdana,"DejaVu Sans",sans-serif;letter-spacing:-.055em;color:#e9eef0;margin-bottom:auto}
-@media(orientation:portrait){#title{background:linear-gradient(0deg,#050709e6 0,#05070966 40%,transparent 60%,#05070999 100%)}}
+@media(orientation:portrait){#title{background:linear-gradient(0deg,#050709d9 0,#05070926 34%,transparent 48%,#05070959 100%)}}
 /* forum */
 #forum{padding:0;background:#0c1218;overflow:hidden;display:flex;flex-direction:column}
 #forum:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 72%,#0007);z-index:3;top:70px}
@@ -53,5 +53,5 @@ h2{font-size:clamp(22px,4.4vmin + 8px,40px);line-height:1.2;text-wrap:balance}
 .act{pointer-events:auto;touch-action:none;display:none!important;position:absolute;right:calc(14px + var(--r));background:#0a0f13a8;border:1.5px solid #ffffff59;border-radius:14px;min-width:76px;min-height:60px;padding:8px 14px;font-size:15px;line-height:1.2;text-shadow:none}
 .touch .act.show{display:block!important}.act.dn{background:#ffffff40}#bUse{bottom:calc(112px + var(--b));background:#c9402fd9;border-color:#ef8a7b;font-weight:bold;max-width:44vw}.side{bottom:calc(34px + var(--b))}#bThrow b{color:var(--amb)}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 0 0 #c9402f;transition:box-shadow .12s}.freeze #edge{box-shadow:inset 0 0 46px 6px #c9402fb0}
-@media(max-height:460px){.fine{margin-top:10px}.row{margin-top:14px}#title h1{font-size:23vh}.panel{padding:12px 20px 16px}.set{padding:4px 0}}
+@media(max-height:460px){.fine{margin-top:10px}.row{margin-top:14px}#title h1{font-size:19.5vh}.panel{padding:12px 20px 16px}.set{padding:4px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
