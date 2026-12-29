@@ -1,8 +1,8 @@
 // Minds: ordinary foes, bosses, the companion, and the dragon.
-import { FOES, ARTS, DIFF } from './data.js';
-import { G, Fighter, foesOf, shoot, hitAt, boomAt, TOP, BOT } from './fighter.js';
-import { sfx } from './sound.js';
-import * as fx from './fx.js';
+import { FOES, ARTS, DIFF } from './data.js?v=2';
+import { G, Fighter, foesOf, shoot, hitAt, boomAt, TOP, BOT } from './fighter.js?v=2';
+import { sfx } from './sound.js?v=2';
+import * as fx from './fx.js?v=2';
 const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export class Foe extends Fighter {
   think(dt) { const p = this.pad; p.x = p.y = 0; p.atk = p.jump = p.guard = 0; if (this.broken > 0) this.broken -= dt; if (this.busy() || this.st === 'guard') return; this.cool -= dt * [900, 1150, 1500][G.diff]; this.planT -= dt;
