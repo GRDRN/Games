@@ -1,5 +1,6 @@
 // Turns assets/cars.json (built in Blender) into cars with painted liveries.
 import * as THREE from 'three';
+import { reflect } from './shine.js';
 
 export const GARAGE = [
   { id:'ember',  name:'Ember',   body:'hatch', driver:'Max Perrin',  no:'27', base:'#c3141c', two:'#16161a', hi:'#f4efe4', style:'band',  rim:'#e9e6dc' },
@@ -61,7 +62,7 @@ export class Cars {
   parts(){                                   // one material for all the unpainted bits
     const u={brake:{value:0},lamp:{value:1}};
     const m=new THREE.MeshStandardMaterial({vertexColors:true,envMapIntensity:1});
-    m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+    m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);reflect(s,'parts');
       s.vertexShader='attribute vec2 rm;attribute float glow;varying vec2 vRm;varying float vGlow;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRm=rm;vGlow=glow;');
       s.fragmentShader='varying vec2 vRm;varying float vGlow;uniform float brake,lamp;\n'+s.fragmentShader
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=vRm.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vRm.y;')
@@ -73,6 +74,7 @@ export class Cars {
     const map=def.map||(def.map=livery(def,2.2,1.0));   // painted once, shared by every race
     const paint=opts.simple? new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.32,metalness:.15,envMapIntensity:1.1})
       : new THREE.MeshPhysicalMaterial({map,vertexColors:true,roughness:.42,metalness:.12,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.15});
+    paint.onBeforeCompile=s=>reflect(s,'paint');
     const pm=this.parts(), a=new THREE.Mesh(k.shell,paint), b=new THREE.Mesh(k.parts,pm); a.castShadow=b.castShadow=true; a.receiveShadow=true; body.add(a,b);
     const wm=this.parts(); wm.color=new THREE.Color(1,1,1); const wheels=[], sp=k.spec, rim=new THREE.Color(def.rim);
     const wg=this.kit.wheel.parts.clone(), c=wg.attributes.color, rm=wg.attributes.rm, cc=new Float32Array(c.array);

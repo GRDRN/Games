@@ -1,16 +1,18 @@
 // Smoke, dirt, sparks, leaves, rain, skid marks and light on the road.
 import * as THREE from 'three';
 import { rng, fbm, patch } from './util.js';
+import { fade } from './plants.js';
+import { shine } from './shine.js';
 const R=rng(99);
 class Puffs{                                     // soft round billboards
   constructor(scene,n,add){this.n=n;this.k=0;this.L=Array.from({length:n},()=>({a:0,life:0}));
     const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);
     this.A=new Float32Array(n*4);this.B=new Float32Array(n*4);this.C=new Float32Array(n*3);const I=(a,s)=>{const b=new THREE.InstancedBufferAttribute(a,s);b.setUsage(THREE.DynamicDrawUsage);return b;};
     g.setAttribute('a',I(this.A,4));g.setAttribute('b',I(this.B,4));g.setAttribute('c',I(this.C,3));this.g=g;
-    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,uniforms:{n:{value:add?null:Puffs.tex()}},
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,uniforms:{n:{value:add?null:Puffs.tex()},uCar:fade.car,uRes:fade.res,on:shine.on},
       vertexShader:'attribute vec4 a,b;attribute vec3 c;varying vec2 u,w;varying vec4 k;void main(){u=position.xy;vec4 p=viewMatrix*vec4(a.xyz,1.);float s=sin(b.y),o=cos(b.y);p.xy+=mat2(o,s,-s,o)*position.xy*a.w;p.z+=a.w*.35;k=vec4(c,b.x);w=b.zw;gl_Position=projectionMatrix*p;}',
       fragmentShader:add?'varying vec2 u,w;varying vec4 k;void main(){float r=length(u);gl_FragColor=vec4(k.rgb*pow(max(0.,1.-r),2.2)*k.a,1.);}'
-        :'uniform sampler2D n;varying vec2 u,w;varying vec4 k;void main(){float r=length(u);if(r>1.)discard;float t=texture2D(n,u*.16+w).r;float d=smoothstep(1.,.15,r+(t-.5)*1.25);vec3 c=k.rgb*(.72+.5*t+.12*u.y);gl_FragColor=vec4(c,d*k.a*(1.-r*r)*1.25);}'});
+        :'uniform sampler2D n;uniform vec3 uCar;uniform vec2 uRes;uniform float on;varying vec2 u,w;varying vec4 k;void main(){float r=length(u);if(r>1.)discard;float t=texture2D(n,u*.16+w).r;float d=smoothstep(1.,.15,r+(t-.5)*1.25);vec3 c=k.rgb*(.72+.5*t+.12*u.y);gl_FragColor=vec4(c,d*k.a*(1.-r*r)*1.25);if(on>.5){vec2 q=gl_FragCoord.xy/uRes-uCar.xy;q.x*=uRes.x/uRes.y;gl_FragColor.a*=mix(.22,1.,smoothstep(1.4,4.6,length(q)*uCar.z*.5735));}}'});
     this.mesh=new THREE.Mesh(g,m);this.mesh.frustumCulled=false;this.mesh.renderOrder=add?9:8;scene.add(this.mesh);}
   static tex(){return this.T||(this.T=(()=>{const n=128,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=255*Math.min(1,Math.max(0,fbm(x/n*6,y/n*6,4,6)*1.5-.25));d.set([v,v,v,255],(y*n+x)*4);}const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;})());}
   add(o){this.L[this.k]=Object.assign({x:0,y:0,z:0,vx:0,vy:0,vz:0,s:1,g:0,a:1,t:0,life:1,r:R()*6,vr:(R()-.5)*.9,c:[1,1,1],u:R(),v:R(),drag:1.4},o);this.k=(this.k+1)%this.n;}

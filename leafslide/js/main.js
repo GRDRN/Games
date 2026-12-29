@@ -7,6 +7,7 @@ import { THEMES } from './themes.js';
 import { FX } from './fx.js';
 import { Post } from './post.js';
 import { Sound } from './audio.js';
+import { shine, shineFor, contact } from './shine.js';
 import { fade } from './plants.js';
 
 const $=id=>document.getElementById(id), manual=!!window.__manual, touch=window.__touch??(matchMedia('(pointer:coarse)').matches);
@@ -29,7 +30,7 @@ addEventListener('resize',resize);
 // Build one track's island. Only the current track is kept in memory.
 async function load(){
   const old=scene;scene=new THREE.Scene();models=[];sun=light(scene,renderer,Q,THEMES[set.track]);await tick();W=new World(scene,Q,set.track);T=W.T;await tick();fx=new FX(scene,W,Q);
-  const th=W.th,u=post.out.uniforms;u.expo.value=th.exposure;u.sat.value=th.sat;u.glow.value=th.glow;if(cut>=3)W.plants.grass.forEach(m=>m.count=Math.floor(m.count*.5));
+  shineFor(W.th,W.noiseTex);const th=W.th,u=post.out.uniforms;u.expo.value=th.exposure;u.sat.value=th.sat;u.glow.value=th.glow;if(cut>=3)W.plants.grass.forEach(m=>m.count=Math.floor(m.count*.5));
   race=new Race(T);drawMapBase();lineUp();
   const keep=new Set();scene.traverse(o=>{keep.add(o.geometry);});
   old.traverse(o=>{if(o.isLight){o.shadow?.map?.depthTexture?.dispose();o.shadow?.dispose?.();return;}if(!o.isMesh&&!o.isPoints)return;if(!keep.has(o.geometry))o.geometry.dispose();for(const k of[].concat(o.material)){if(!GARAGE.some(d=>d.map===k.map))k.map?.dispose();k.dispose();}o.dispose?.();});old.userData.env?.dispose();old.userData.noise?.dispose();old.userData.depth?.dispose();scene.userData.noise=W.noiseTex;
@@ -49,10 +50,10 @@ async function boot(){
 
 // ---------------------------------------------------------------- cars on the grid
 function lineUp(){
-  for(const m of models)scene.remove(m);
+  for(const m of models)scene.remove(m,m.userData.contact);
   models=[];race.auto=null;race.setup({mode:set.mode,level:set.level,laps:set.laps});
   const others=GARAGE.filter((_,i)=>i!==set.car);
-  race.cars.forEach((c,i)=>{const d=i?others[i-1]:GARAGE[set.car],m=kit.build(d,{simple:touch&&i>0});c.def=d;c.prev={x:c.x,y:c.y,z:c.z,h:c.h};fx.addBeam(m);scene.add(m);models.push(m);});
+  race.cars.forEach((c,i)=>{const d=i?others[i-1]:GARAGE[set.car],m=kit.build(d,{simple:touch&&i>0});c.def=d;c.prev={x:c.x,y:c.y,z:c.z,h:c.h};fx.addBeam(m);const k=m.userData.contact=contact();scene.add(m,k);models.push(m);});
   fx.clear();place(1,0);
 }
 const V=new THREE.Vector3(),VN=new THREE.Vector3(),VF=new THREE.Vector3(),VR=new THREE.Vector3(),MX=new THREE.Matrix4();
@@ -67,7 +68,9 @@ function place(f,dt){
     if(c.landed>2)u.sq=Math.min(.12,c.landed*.012);u.sq=(u.sq||0)*Math.exp(-dt*7);
     u.body.rotation.set(u.pitch,0,u.roll);u.body.position.y=.05-u.sq+(c.speed>5&&!c.air?Math.sin(time*47+i)*.004*(c.p.dirt>.5?5:1):0);
     u.spin+=(c.in.hand&&c.speed>3?0:vf)*dt/u.spec.r;for(const w of u.wheels){const s=w.userData;w.rotation.y=s.front?-c.steer*.42-(c.drift>.3?-c.beta*.55:0):0;s.w.rotation.x=s.side>0?-u.spin:u.spin;w.position.y=u.spec.r-(c.air?.07:0);}
-    u.lamp.value=W.th.lamp;u.brake.value=c.in.brake>.3||c.in.hand?1:0;u.beam.visible=!c.air;});
+    u.lamp.value=W.th.lamp;u.brake.value=c.in.brake>.3||c.in.hand?1:0;u.beam.visible=!c.air;
+    // the dark patch stays on the ground when the car leaves it, wider and fainter with height
+    const q=u.contact,up=Math.max(0,y-(c.air?c.p.y:y));q.visible=shine.on.value>.5&&!c.p.gap&&up<4;q.position.set(x,y-up+.035,z);q.rotation.set(c.air?-Math.atan(sl*al):u.pp,h,0,'YXZ');q.scale.setScalar(1+up*.16);q.material.opacity=.86*Math.max(0,1-up/4);});
 }
 
 // ---------------------------------------------------------------- camera
@@ -208,5 +211,5 @@ function pace(dt){if(document.hidden||dt>.25||state==='load')return;slow=slow*.9
 function loop(t){requestAnimationFrame(loop);const dt=last?(t-last)/1000:.016;last=t;pace(dt);frame(Math.max(0,dt));}
 
 setupTouch();paintMenu();resize();
-if(manual)window.__ls={get race(){return race;},set,frame,sim,go,toMenu,view,cam,get scene(){return scene;},pickTrack,draw(){post.render(scene,cam);},get fx(){return fx;},renderer,TUNE,get W(){return W;},keys,stick,pads,camera,GARAGE,get state(){return state;}};
+if(manual)window.__ls={get race(){return race;},set,frame,sim,go,toMenu,view,cam,shine,get scene(){return scene;},pickTrack,draw(){post.render(scene,cam);},get fx(){return fx;},renderer,TUNE,get W(){return W;},keys,stick,pads,camera,GARAGE,get state(){return state;}};
 boot().then(()=>{window.__ready=true;});
