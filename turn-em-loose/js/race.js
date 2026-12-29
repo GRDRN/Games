@@ -1,12 +1,12 @@
 // The race: where the deer beds, which way it runs, and how the pack works the line behind it. No drawing in here.
-import {rnd,noise,clamp,lerp,ss,cover,creekD,STANDS,COVERS,WILD,standOf,LINE,DRAWS} from './block.js?v=23';
+import {rnd,noise,clamp,lerp,ss,cover,creekD,STANDS,COVERS,WILD,standOf,LINE,DRAWS} from './block.js?v=24';
 const C=15,O=-LINE-50,N=Math.ceil(-O*2/C)+1,E=LINE+40,idx=(i,j)=>j*N+i,cell=v=>clamp(Math.round((v-O)/C),0,N-1),pos=i=>O+i*C;
 export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),bearing=(ax,az,bx,bz)=>Math.atan2(bx-ax,-(bz-az));
 // Where deer cross the openings. The ones in front of a stand, and the ones nobody is watching.
 // How much each opening draws deer when the sign is even, so no one stand is always the right one
-export const DRAW={gas:1.7,beans:1.8,bridge:1.05,bend:1.7,break:1.4,deck:1.3,north:.75,rail:.6,hill:1.4,green:1.5,bourland:1.6,forks:1.6,powell:1.5,enon:1.6,ridge:1.6,pad:1,...DRAWS};
-export const CROSS=[...STANDS.map(s=>({id:s.id,a:s.cross[0],b:s.cross[1]})),...WILD];
-let base;
+export let DRAW,CROSS;const EVEN={gas:1.7,beans:1.8,bridge:1.05,bend:1.7,break:1.4,deck:1.3,north:.75,rail:.6,hill:1.4,green:1.5,bourland:1.6,forks:1.6,powell:1.5,enon:1.6,ridge:1.6,pad:1};
+let base;export function regroup(){DRAW={...EVEN,...DRAWS};CROSS=[...STANDS.map(s=>({id:s.id,a:s.cross[0],b:s.cross[1]})),...WILD];base=null}
+regroup();
 function baseCost(){if(base)return base;base=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const c=cover(pos(i),pos(j));base[idx(i,j)]=c.field>.4?26:c.spur>.3?3:c.lane>.35?20:c.swamp>.5?1:c.cut>.5?1.15:c.pines>.5?1.1:c.pond>.4?6:creekD(pos(i),pos(j))<9?2.6:1.7}return base}
 export function pathTo(cost,x0,z0,x1,z1){ // cheapest way through the woods
  const D=new Float32Array(N*N).fill(1e9),P=new Int32Array(N*N).fill(-1),s=idx(cell(x0),cell(z0)),e=idx(cell(x1),cell(z1)),H=[[0,s]];D[s]=0;
@@ -19,7 +19,7 @@ const at=(L,s)=>{const f=clamp(s/2,0,L.length-1.001),i=f|0,k=f-i,a=L[i],b=L[i+1]
 
 export class Race{
  constructor(o){ // {seed,cover:'bay',dogs:[{id,nose,speed,grit,handle}],nose,bucksOnly,deer:[records],crossW:{id:weight},posts:{standId:{name,skill}},wary}
-  Object.assign(this,o);const R=this.R=rnd(o.seed);this.t=0;this.st='cast';this.ev=[];this.log=[];const cv=this.cv=COVERS.find(c=>c.id===o.cover);
+  Object.assign(this,o);const R=this.R=rnd(o.seed);this.t=0;this.st='cast';this.ev=[];this.log=[];const cv=this.cv=o.cv||COVERS.find(c=>c.id===o.cover);
   const cost=this.cost=baseCost().slice(),sx=R()*99;for(let j=0;j<N;j++)for(let i=0;i<N;i++)cost[idx(i,j)]*=.55+1.1*noise(i*.21+sx,j*.21);
   for(const c of CROSS){const w=this.crossW[c.id]??1,n=Math.ceil(Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])/6);for(let k=0;k<=n;k++){const m=idx(cell(lerp(c.a[0],c.b[0],k/n)),cell(lerp(c.a[1],c.b[1],k/n)));cost[m]=Math.min(cost[m],2.2+7/w)}}
   // the bed, and a run from cover to cover before it quits the block

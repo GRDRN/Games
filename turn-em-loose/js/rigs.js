@@ -1,7 +1,7 @@
 // What you ride: the dog truck, a four-wheeler, a side by side or a dirt bike. How each one drives, and the shape it is drawn with.
 // Every machine sits on the ground midway between its axles: x forward, y up, z to the right, in metres.
-import {truckParts} from './props.js?v=23';
-import {offroadParts} from './offroad.js?v=23';
+import {truckParts} from './props.js?v=24';
+import {offroadParts} from './offroad.js?v=24';
 // top speeds by ground, metres a second. ford: can wade a creek. hit: circles down the length that trees push on
 export const RIGS={
  truck:{name:'Truck',lead:'the truck',wb:3.34,ax:[1.72,-1.62],tr:.82,wheel:.4,half:[3.15,1.4],hit:[1,[1.75,0,-1.75]],nose:2.3,gas:7.8,lat:[9.8,7.6],lock:.74,rock:1,turn:4.2,top:{bridge:20,road:28,lane:22,field:18,cut:9,woods:8.5,swamp:5,pond:4.5},ford:0,hill:0,cam:[8.2,3.3,9.4,3.9,.95],pitch:1,puff:2},

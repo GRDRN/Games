@@ -1,6 +1,6 @@
 // The hounds: one sculpted body, painted per dog, with walk, trot and gallop worked out from where each foot has to land.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp,height} from './block.js?v=23';
+import {rnd,ss,lerp,clamp,height} from './block.js?v=24';
 let geo,rig,W;
 export async function loadHound(world){W=world;rig=await fetch('assets/hound.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  geo=new THREE.BufferGeometry();const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m);geo.setAttribute('position',B(take(Float32Array,n*3),3));geo.setAttribute('normal',B(take(Int8Array,n*4),4,true));geo.setAttribute('skinIndex',B(take(Uint8Array,n*4),4));geo.setAttribute('skinWeight',B(take(Uint8Array,n*4),4,true));geo.setAttribute('aP',B(take(Uint8Array,n*4),4));geo.setIndex(B(take(Uint32Array,rig.t*3),1));geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),1);rig.b64=null}
@@ -26,9 +26,9 @@ const PAINT=`
   c=mix(c,vec3(.016,.013,.012),smoothstep(.645,.650,p.x)*step(.685,p.y));c*=mix(1.,.10,head*smoothstep(.006,.003,abs(p.y-.673+.10*(p.x-.6)))*smoothstep(.55,.575,p.x)*smoothstep(.008,.014,az)); // nose leather and the line of the mouth
   c=mix(c,vec3(.02),head*smoothstep(.0145,.0115,length(p-vec3(.535,.7255,sign(p.z)*.0345))));return c*fur;}`;
 function paint(d){const m=new THREE.MeshStandardMaterial({roughness:.72,envMapIntensity:.8});
- return W.atm(m,{key:'hound3',uniforms:{uTy:{value:COATS.indexOf(d.coat)},uSd:{value:(d.seed||1)%97},uCol:{value:new THREE.Color(d.collar||0xff5a10)}},vh:'attribute vec4 aP;varying vec4 vP;varying vec3 vM;',v:'vP=aP;vM=position;',fh:'varying vec4 vP;varying vec3 vM;uniform float uTy,uSd;uniform vec3 uCol;'+PAINT,
+ return W.atm(m,{spec:'.35',key:'hound3',uniforms:{uTy:{value:COATS.indexOf(d.coat)},uSd:{value:(d.seed||1)%97},uCol:{value:new THREE.Color(d.collar||0xff5a10)}},vh:'attribute vec4 aP;varying vec4 vP;varying vec3 vM;',v:'vP=aP;vM=position;',fh:'varying vec4 vP;varying vec3 vM;uniform float uTy,uSd;uniform vec3 uCol;'+PAINT,
   f:`if(vP.x<.5)diffuseColor.rgb=coat(vM,uTy,uSd);else if(vP.x<1.5)diffuseColor.rgb=vec3(.055,.022,.008);else if(vP.x<2.5)diffuseColor.rgb=uCol;else diffuseColor.rgb=vec3(.02);`,
-  fr:'if(vP.x>.5&&vP.x<1.5)roughnessFactor=.06;if(vP.x<.5&&vM.x>.647)roughnessFactor=.3;',fe:'{float ao=vP.y/255.;diffuseColor.rgb*=mix(1.,ao,.75);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*.9)+vec3(.08)*fr);}'})}
+  fr:'if(vP.x>.5&&vP.x<1.5)roughnessFactor=.06;if(vP.x<.5&&vM.x>.647)roughnessFactor=.3;',fe:'{float ao=vP.y/255.;diffuseColor.rgb*=mix(1.,ao,.75);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*.25)+vec3(.08)*fr);}'})}
 const JF={a:[.27,.50],b:[.195,.355],c:[.232,.150],d:[.228,.045],o:[.14,.555]},JR={a:[-.27,.52],b:[-.185,.345],c:[-.368,.180],d:[-.345,.045],o:[-.27,.555]},W2=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export class Hound{
  constructor(d){this.d=d;const beagle=d.breed==='Beagle';this.scale=(beagle?.63:d.breed==='Bluetick'||d.breed==='Black and Tan'?1.04:1)*(1+((d.seed*7)%9-4)*.008);const R=this.R=rnd(d.seed+3);
