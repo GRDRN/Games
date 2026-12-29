@@ -58,7 +58,7 @@ p{margin:0}.soft{color:var(--soft)}
 .tile.tap::after{content:"";position:absolute;inset:18px 0 0;background:#fffc;pointer-events:none;-webkit-mask:var(--turn) center/min(34px,60%) no-repeat;mask:var(--turn) center/min(34px,60%) no-repeat;--turn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20C4 11 8 7 14 7V2l8 8-8 8v-5c-5 0-8 2-10 7z'/%3E%3C/svg%3E")}
 .tile.can{box-shadow:0 0 0 2px var(--glow),0 0 13px 2px var(--glow)}
 .tile.tgt{box-shadow:0 0 0 3px var(--hot),0 0 16px var(--hot);animation:beat 1.1s infinite alternate}@keyframes beat{to{box-shadow:0 0 0 3px var(--hot),0 0 26px 5px var(--hot)}}
-.tile.pick{box-shadow:0 0 0 3px var(--hot);translate:0 -7px}.tile.red{box-shadow:0 0 0 3px var(--bad),0 0 14px var(--bad)}.half.me .tile.red{translate:0 -9px}.half:not(.me) .tile.red{translate:0 9px}
+.tile.pick{box-shadow:0 0 0 3px var(--hot);translate:0 -7px}.tile.red{box-shadow:0 0 0 3px var(--bad),0 0 14px var(--bad)}
 
 /* The painted floor behind the table */
 :root{--glow:#5fe3ea}
@@ -97,7 +97,7 @@ p{margin:0}.soft{color:var(--soft)}
 .gyx{position:relative;height:calc(var(--ph) + 4*var(--fan))}.gyx .gy{position:absolute;left:0;bottom:0}.gyx i{position:absolute;left:0;bottom:calc(var(--j)*var(--fan));width:var(--pw);height:var(--ph);border-radius:5px;background:#1b1420 50% 0/cover;box-shadow:0 0 0 1.5px #0b070e,0 0 0 2.5px #8d7a96}
 .yard .ex{position:absolute;right:0;bottom:calc((var(--ph) - var(--pw))/2);width:var(--ph);height:var(--pw);align-items:flex-end;padding:0}.ex span{width:calc(var(--out) - 1px);display:flex;flex-direction:column;align-items:center;gap:3px}.ex b{padding:1px 3px 3px;font-size:clamp(12px,var(--pw)*.28,20px)}.ex em{writing-mode:vertical-rl;padding:2px 1px;font-size:clamp(9px,var(--pw)*.18,12px)}
 .yard .gy.can{box-shadow:0 0 0 2px var(--glow),0 0 13px 2px var(--glow)}
-.worn{--lip:clamp(15px,15px*var(--z),24px);position:relative;padding-top:calc(var(--n)*var(--lip));flex:none}.worn>div{position:absolute;left:0;top:calc(var(--i)*var(--lip))}.worn .aura .nm{display:block;white-space:nowrap;text-overflow:clip;font-size:max(10.5px,9.5px*var(--z));letter-spacing:-.02em;padding-inline:3px}.worn.turned{transform:rotate(14deg);margin-inline:8px}.worn.turned .tile.tap{transform:none}
+.worn{--lip:clamp(15px,15px*var(--z),24px);position:relative;padding-top:calc(var(--n)*var(--lip));flex:none}.worn>div{position:absolute;left:0;top:calc(var(--i)*var(--lip))}.worn .aura .nm{display:block;white-space:nowrap;text-overflow:clip;font-size:max(10.5px,9.5px*var(--z));letter-spacing:-.02em;padding-inline:3px}.worn.turned{transform:rotate(14deg)}.worn.turned .tile.tap{transform:none}
 .tight .lane{column-gap:0;row-gap:4px}.tight .worn{--lip:14px}.tight .lane>*{margin-inline:-5px 2px}.tight .worn .aura .nm{font-size:9.5px}
 .mid{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:40px;font-size:15px;text-align:center;text-shadow:0 1px 4px #000,0 0 4px #000}
 .track{display:flex;gap:4px;font-size:12px;line-height:18px}.track span{padding:0 7px;border-radius:3px;color:#c9bba0;background:#0b070ecc;white-space:nowrap}.track .on{background:#7fd0f5;color:#08131b;font-weight:700;text-shadow:none;box-shadow:0 0 10px #46b4ee99}.track.opp .on{background:#ff9a63;color:#1d0a03;box-shadow:0 0 10px #ff5a2299}.dots i{font-style:normal;animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dot{0%,20%{opacity:.15}50%,100%{opacity:1}}
@@ -396,3 +396,5 @@ body:has(.flat .stk) #toast{display:none}body:has(.flat) #toast{right:calc(16px 
 /* The Games site's copy: a way back to the site and the fan game notice */
 .home .pic{position:relative}.hub{position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:max(5vw,18px);min-height:44px;display:flex;align-items:center;padding:0 14px;border-radius:9px;background:#0c0911cc;color:#fff;text-decoration:none;font-weight:700}.fan{margin:0;padding:9px 14px;border-radius:9px;background:var(--deep)}
 .fan a{display:none}@media(min-aspect-ratio:5/4) and (max-height:520px){.fan a{display:inline-flex;align-items:center;min-height:44px;margin:-9px 14px -9px -4px;padding:0 6px;font-weight:700}}
+/* Attackers and blockers glow where they stand, so nothing on the table moves between phases */
+.half .tile.pick{translate:none}

@@ -329,18 +329,20 @@
     if (c.named) flag = (c.name === 'Cavern of Souls' ? '' : 'No ') + c.named; if (!flag && p && c.sick && c.ctrl === g.active && !base(c).kw.includes('haste')) flag = 'New';
     return tileHTML(c.name, { cls, faceDown: c.faceDown, mine: c.ctrl === ME, pt: p && `${p[0]}/${p[1] - c.damage}`, counters: countersOn(c), flag, act: 'perm:' + c.oid, k: stage.key(c) });
   }
+  // The lands that lie in one stack with this one, itself included.
+  const twins = c => { const g = G(), solo = x => x.counters || x.on || g.bf.some(a => a.on === x.oid); return !isLand(c) || isCreature(g, c) || solo(c) ? [c] : g.bf.filter(x => x.name === c.name && x.ctrl === c.ctrl && isLand(x) && !isCreature(g, x) && !solo(x)); };
   function half(p) {
     // An Aura sits behind the permanent it is on, with its name showing above, and turns with it.
-    const g = G(), host = c => c.on && find(g, c.on), worn = c => g.bf.filter(a => a.on === c.oid), all = g.bf.filter(c => host(c) ? false : c.ctrl === p), plain = c => isLand(c) && !isCreature(g, c), lands = new Map();
+    const g = G(), host = c => c.on && find(g, c.on), worn = c => g.bf.filter(a => a.on === c.oid), all = g.bf.filter(c => host(c) ? false : c.ctrl === p), plain = c => isLand(c) && !isCreature(g, c), lands = new Map(); // Tapped and untapped ones share a stack, so that tapping and untapping move nothing.
     const show = c => { const l = worn(c); return l.length ? `<div class="worn${plain(c) ? ' onland' : ''}${c.tapped ? ' turned' : ''}" style="--n:${l.length}">${l.map((a, i) => `<div style="--i:${i}">${permTile(a, ' aura')}</div>`).join('')}${permTile(c)}</div>` : permTile(c); };
-    for (const c of all.filter(plain)) { const k = c.name + c.tapped + (worn(c).length || c.counters ? c.oid : ''); lands.set(k, [...(lands.get(k) || []), c]); }
+    for (const c of all.filter(plain)) { const k = c.name + (worn(c).length || c.counters ? c.oid : ''); lands.set(k, [...(lands.get(k) || []), c]); }
     // Creatures have the middle of the front row to themselves; the lands lie in stacks behind them.
     const lay = (l, cls) => `<div class="lane ${cls}">${l.join('')}</div>`, C = lay(all.filter(c => isCreature(g, c)).map(show), 'crs'), L = lay([...lands.values()].map(s => `<div class="stackof">${s.map((c, i) => `<div style="--i:${i}">${show(c)}</div>`).join('')}</div>`), 'lds');
     // Artifacts and enchantments overlap at the left, each a step lower and to the right, with every name showing.
     const top = c => CARDS[c.name].loyalty && !c.faceDown ? 1 : 0, rest = all.filter(c => !isLand(c) && !isCreature(g, c)).sort((a, b) => top(a) - top(b)).flatMap(c => [...worn(c), c]), cap = innerWidth >= innerHeight * 1.25 ? 4 : 6, cols = Math.ceil(rest.length / cap), per = Math.ceil(rest.length / cols) || 1;
     if (flat()) {
       // Small sideways screens: creatures face each other across the middle, lands lie behind them at the left and everything else at the right.
-      const like = new Map(); for (const c of all.filter(c => !isLand(c) && !isCreature(g, c))) { const k = c.name + c.tapped + (worn(c).length || c.counters || c.named || c.faceDown || c.link ? c.oid : ''); like.set(k, [...(like.get(k) || []), c]); }
+      const like = new Map(); for (const c of all.filter(c => !isLand(c) && !isCreature(g, c))) { const k = c.name + (worn(c).length || c.counters || c.named || c.faceDown || c.link ? c.oid : ''); like.set(k, [...(like.get(k) || []), c]); }
       const O = lay([...like.values()].map(s => `<div class="stackof">${s.map((c, i) => `<div style="--i:${i}">${show(c)}</div>`).join('')}</div>`), 'oth'), back = `<div class="back">${L}${O}</div>`;
       return `<div class="half ${p === ME ? 'me' : ''}"><div class="rows">${p === ME ? C + back : back + C}</div>${yard(p)}</div>`;
     }
@@ -459,6 +461,7 @@
     if (k === 'card') return zoom(a, +b);
     if (k === 'zone') { const l = G().p[a][b].slice().reverse(); return panel(`${+a === ME ? 'Your' : 'Their'} ${b === 'gy' ? 'graveyard' : 'exile'}`, l.length ? `<div class="grid">${l.map(c => { if (c.veil) return tileHTML(c.name, { faceDown: true }); const can = +a === ME && M.req && M.req.p === ME && M.req.kind === 'priority' && M.req.actions.some(x => x.c === c.oid); return tileHTML(c.name, { act: can ? 'hand:' + c.oid : 'peek:' + c.name, cost: true, cls: can ? 'can' : '', flag: b === 'exile' && c.counters && CARDS[c.name].types.includes('Sorcery') ? 'Cast next upkeep' : '' }); }).join('')}</div>` : '<p>No cards here.</p>', B('close', 'Close', 'main')); }
     if (k === 'seen') return panel(`${seen.src}: ${seen.named ? `you named ${seen.named}` : 'their hand'}`, `<p>${seen.named ? seen.gone.length ? `They discard ${seen.gone.length === 1 ? 'it' : seen.gone.length + ' copies'}. ` : 'It is not in their hand. ' : ''}This is the whole hand${seen.gone.length ? ' they showed' : ''}, ${seen.cards.length} card${seen.cards.length === 1 ? '' : 's'}.</p>${handGrid(seen.cards, { gone: seen.gone })}`, B('close', 'Continue', 'main'));
+    if (k === 'twins') { const c = find(G(), +a), l = twins(c).filter(x => targetable(x.oid)), one = t => l.find(x => x.tapped === t); return panel(`Which ${c.name}?`, `<div class="grid">${[false, true].map(t => tileHTML(c.name, { act: 'twin:' + one(t).oid, cls: 'can', flag: t ? 'Tapped' : 'Untapped' })).join('')}</div>`, B('close', 'Close')); }
     if (k === 'theirs') { const H = byKnown(G().p[AI].hand), u = H.filter(c => !c.known).length; return panel(`Their hand, ${H.length} card${H.length === 1 ? '' : 's'}`, H.length ? `<p class="soft">${u ? u === H.length ? 'You have not seen any of these.' : `You know ${H.length - u}. The other ${u} you have not seen.` : 'You know every card.'}</p>${handGrid(H.map(c => c.known ? c : {}))}` : '<p>No cards.</p>', B('close', 'Close', 'main')); }
     if (k === 'decks') return panel(`${FORMATS[format].title}: ${+a === ME ? 'your deck' : "the computer's deck"}`, `${ownTiles(a)}<div class="decks">${deckTile(a, '?', 'Surprise me', '', `<span class="soft">Any deck</span>`)}${kin().map(n => deckTile(a, n, DECKS[n].name, PM.faceArt(n), `<span class="soft">${standing(n)}</span>`)).join('')}</div>`, `${pal ? '' : B('b-start', 'Build or import a deck')}${B('close', 'Close', 'main')}`);
     if (build.views[k]) return build.views[k](a, b);
@@ -637,7 +640,9 @@
     face(p) { if (targetable('p' + p)) answer('p' + p); },
     stack(s) { if (targetable(s)) return answer(s); const it = G().stack.find(x => x.sid === s); if (CARDS[it.name]) { view = `card:${it.name}:0`; drawSheet(); } },
     perm(v) {
-      const o = +v, q = M.req, mine = find(G(), o); if (targetable(o)) return answer(o);
+      const o = +v, q = M.req, mine = find(G(), o), pile = twins(mine);
+      // A stack of lands can hold tapped and untapped ones: when both are targets, ask which.
+      if (targetable(o)) { if (pile.some(c => c.tapped !== mine.tapped && targetable(c.oid))) { view = `twins:${o}`; return drawSheet(); } return answer(o); } const aimed = pile.find(c => targetable(c.oid)); if (aimed) return answer(aimed.oid);
       if (paying) { if (payers(mine, paying.oid)) crewPick(o); return; }
       // Tapping another creature of ours while Opposition waits for its target means: pay with this one.
       if (narrowed()) { if (q.src === 'Opposition' && q.p === ME && payers(mine)) { M.answer(null); const i = opposes(); if (i >= 0) return answer({ ...M.req.actions[i], by: o }); next(); } return; }
@@ -646,8 +651,10 @@
         if (picked && q.options.find(x => x.b === picked).can.includes(o)) { pairs.push([picked, o]); picked = null; return render(); }
         if (q.options.some(x => x.b === o)) { pairs = pairs.filter(x => x[0] !== o); picked = picked === o ? null : o; return render(); }
       }
-      const c = find(G(), o); if (c.faceDown && c.ctrl !== ME) return; view = `card:${c.name}:${o}`; drawSheet();
+      // The front one of a stack may be tapped while one behind it can still be used.
+      const does = x => q && q.p === ME && q.kind === 'priority' && q.actions.some(a => a.c === x.oid), c = !does(mine) && pile.find(does) || mine; if (c.faceDown && c.ctrl !== ME) return; view = `card:${c.name}:${c.oid}`; drawSheet();
     },
+    twin(v) { view = null; answer(+v); },
     out(n) { moveOne(S.lists[ME].main, S.lists[ME].side, n); save(); render(); }, in(n) { moveOne(S.lists[ME].side, S.lists[ME].main, n); save(); render(); },
     unplan() { S.lists[ME] = { main: copy(deck(ME).main), side: copy(deck(ME).side) }; save(); render(); },
     plan() { DO.unplan(); const l = S.lists[ME], P = planFor(S.decks[ME], S.decks[AI]); swap(l.main, l.side, P.out); swap(l.side, l.main, P.in); save(); render(); },
