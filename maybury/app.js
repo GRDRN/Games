@@ -20,10 +20,10 @@
   const matchOver = s => Math.max(...s.score) > 1;
   function begin() {
     const mine = ready(deckOf(pref.mine)) ? pref.mine : 'cinder', l = KEYS.filter(k => k !== mine), f = pref.foe === 'random' ? l[Math.floor(Math.random() * l.length)] : pref.foe;
-    S = { mine, foe: f, score: [0, 0], game: 1, phase: 'game', setup: { seed: Math.floor(Math.random() * 2 ** 31), names: ['You', DECKS[f].who], lists: [deckOf(mine).main, DECKS[f].main].map(x => x.map(y => y.slice())), first: Math.random() < .5 ? 0 : 1 } };
+    S = { mine, foe: f, score: [0, 0], game: 1, phase: 'game', setup: { seed: Math.floor(Math.random() * 2 ** 31), names: ['You', DECKS[f].who], lists: [deckOf(mine).main, DECKS[f].main].map(x => x.map(y => y.slice())), first: Math.random() < .5 ? 0 : 1, split: true } };
     page = 'match'; M = E.start(S.setup); reset(); next();
   }
-  function nextGame(first) { S = { ...S, game: S.game + 1, phase: 'game', last: null, setup: { ...S.setup, seed: Math.floor(Math.random() * 2 ** 31), first } }; M = E.start(S.setup); reset(); next(); }
+  function nextGame(first) { S = { ...S, game: S.game + 1, phase: 'game', last: null, setup: { ...S.setup, split: true, seed: Math.floor(Math.random() * 2 ** 31), first } }; M = E.start(S.setup); reset(); next(); }
   // A duel saved before matches were best of three carries on as the first game of one.
   const upgrade = s => s.score ? s : { ...s, game: 1, score: s.phase === 'over' ? [ME, AI].map(p => s.last.w === p ? 2 : 0) : [0, 0] };
   function reset() { sel = []; pairs = []; picked = null; view = null; endTurn = -1; shown = -1; beat = null; held = null; prev = null; if (M) { lastLife = G().p.map(P => P.life); logAt = G().log.length; turnAt = G().turn; told = new Set(G().stack.map(s => s.sid)); if (!G().turn) met.clear(); } }
@@ -177,7 +177,7 @@
     app.innerHTML = `<div class="table${S.phase === 'over' ? '' : g.stack.length ? ' busy' : ''}${beat && beat.name ? ' told' : ''}"><svg id="lines" aria-hidden="true"></svg>${bar(AI)}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: asked('priority') && q.actions.some(a => a.c === c.oid && (a.k === 'cast' || a.k === 'drift')) ? 'can' : '' })).join('')}</div>${sayHTML()}</div>`;
     layout(); if (scroll) $('.field').scrollTop = scroll;
     stage.after(g, old, pref.fast); lastLife = g.p.map(P => P.life);
-    if (S.phase === 'game' && !beat && q && q.p === ME && !view && shown !== M.answers.length && (['choose', 'damageorder'].includes(q.kind) || (q.kind === 'target' && inPiles(q)))) { view = 'q'; shown = M.answers.length; }
+    if (S.phase === 'game' && !beat && q && q.p === ME && !view && shown !== M.answers.length && (['choose', 'damageorder', 'split'].includes(q.kind) || (q.kind === 'target' && inPiles(q)))) { view = 'q'; shown = M.answers.length; }
     drawSheet();
   }
   function layout() { stage.fit(); stage.fan(); stage.floor(); aim(); const t = $('#say .txt'); if (t) for (let z = parseFloat(getComputedStyle(t).fontSize); z > 12.5 && t.scrollHeight > t.clientHeight + 1;) t.style.fontSize = (z -= .75) + 'px'; }
@@ -190,7 +190,7 @@
 
   // ---------- sheets ----------
   const panel = (title, body, foot) => { sheet.hidden = false; sheet.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2></header><div class="body">${body}</div><footer>${foot}</footer></div>`; };
-  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li><b>Drift:</b> pay a small cost and discard the card from your hand to draw another.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
+  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li><b>Drift:</b> pay a small cost and discard the card from your hand to draw another.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked. If several creatures block one attacker, its player splits the damage among them freely.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
   function drawSheet() {
     sheet.className = ''; if (!view) { sheet.hidden = true; sheet.innerHTML = ''; if (held) { const f = held; held = null; clearTimeout(timer); timer = setTimeout(f, 250); } return; } if (view === 'end') return ending(); if (view === 'q') return question();
     const [k, a, b] = view.split(':'); if (k === 'card') return zoom(a, +b);
@@ -230,6 +230,10 @@
       let cs = q.from.map(cardBy); if (q.sorted) cs = cs.slice().sort((a, b) => def(a).colors.localeCompare(def(b).colors) || def(a).mv - def(b).mv || a.name.localeCompare(b.name));
       const okd = sel.length >= q.min && sel.length <= q.max, know = c => c.zone !== 'bf' || !c.buried || c.ctrl === ME || c.open;
       return panel(q.src ? `${q.src}: ${q.prompt[0].toLowerCase() + q.prompt.slice(1)}` : q.prompt, `<div class="grid">${cs.map(c => tileHTML(c.zone === 'bf' && c.buried ? know(c) ? { name: c.name } : c : { name: c.name }, { name: know(c) ? c.name : '', act: 'pick:' + c.oid, cost: true, cls: sel.includes(c.oid) ? 'pick' : '', flag: c.zone === 'bf' ? (c.tapped ? 'Tapped' : c.buried ? E.landName(c) : '') : '' })).join('')}</div>`, `${hide}<button class="main" data-a="confirm" ${okd ? '' : 'disabled'}>${sel.length || q.min ? `Confirm ${sel.length}${q.max === q.min ? ' of ' + q.max : ''}` : 'Decline'}</button>`);
+    }
+    if (q.kind === 'split') {
+      if (sel.length !== q.items.length) sel = q.items.map(() => 0); const left = q.n - sel.reduce((n, v) => n + v, 0);
+      return panel(q.prompt, `<p class="soft">Its blockers can take it in any split. ${left ? `<b>${left} left to deal.</b>` : 'All of it is dealt.'}</p><div class="rowlist split">${q.items.map((o, i) => { const c = cardBy(o), k = q.need[i]; return `<div><button class="lp" data-a="peek:${esc(c.name)}:${o}"${E.artOf(c.name)} aria-label="Read ${esc(c.name)}"></button><span>${esc(c.name)}<small class="${sel[i] >= k ? 'dies' : ''}">${sel[i] >= k ? 'Dies' : `${k - sel[i]} more to kill`}</small></span><button data-a="deal:${i}:-1" aria-label="One less" ${sel[i] ? '' : 'disabled'}>−</button><b>${sel[i]}</b><button data-a="deal:${i}:1" aria-label="One more" ${left ? '' : 'disabled'}>+</button></div>`; }).join('')}</div>`, `${hide}<button class="main" data-a="confirm" ${left ? 'disabled' : ''}>Deal the damage</button>`);
     }
     return panel(q.prompt, `<div class="rowlist">${q.items.map((o, i) => `<div><span>${esc(cardBy(o).name)}</span>${sel.includes(i) ? `<b>${sel.indexOf(i) + 1}</b>` : B('ord:' + i, 'Next')}</div>`).join('')}</div>`, `${hide}${B('ordclear', 'Start over')}<button class="main" data-a="ordok" ${sel.length === q.items.length ? '' : 'disabled'}>Confirm</button>`);
   }
@@ -272,7 +276,7 @@
     pass() { answer({ k: 'pass' }); }, endturn() { endTurn = G().turn; answer({ k: 'pass' }); }, cancel() { answer(null); }, keep() { answer(true); }, mull() { answer(false); },
     all() { sel = M.req.options.slice(); render(); }, attack() { answer(sel); }, block() { answer(pairs); }, confirm() { answer(sel); }, aim(v) { answer(+v); },
     pick(v) { const q = M.req; sel = q.max === 1 && !sel.includes(+v) ? [+v] : toggle(sel, +v); if (sel.length > q.max) sel.shift(); const y = $('.panel .body').scrollTop; question(); $('.panel .body').scrollTop = y; },
-    ord(v) { sel.push(+v); question(); }, ordclear() { sel = []; question(); }, ordok() { const q = M.req; answer(sel.map(i => q.items[i])); },
+    deal(v) { const [i, d] = v.split(':'); sel[+i] += +d; question(); }, ord(v) { sel.push(+v); question(); }, ordclear() { sel = []; question(); }, ordok() { const q = M.req; answer(sel.map(i => q.items[i])); },
     do(v) { const a = M.req.actions[+v]; view = null; answer(a); }, peek(v) { prev = view && /^(log|zone)/.test(view) ? view : null; view = 'card:' + v; drawSheet(); }, zone(v) { view = 'zone:' + v; drawSheet(); }, hand(v) { view = `card:${cardBy(+v).name}:${v}`; drawSheet(); },
     face(p) { if (targetable('p' + p)) answer('p' + p); }, stack(s) { if (targetable(s)) return answer(s); const it = E.spell(G(), s); view = `card:${it.name}:0`; drawSheet(); },
     perm(v) {
