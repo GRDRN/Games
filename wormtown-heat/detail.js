@@ -1,7 +1,7 @@
 // the small things that make a street look lived in. Doors and steps, shrubs, drives, fences, air conditioners, rooftop machinery,
 // kerbs, bins, dumpsters, stop signs, parking-lot lamps. Placement follows the scanned buildings, streets and parked cars.
 'use strict';
-const DET = (() => {
+const NEAR_ = { meter2: 170, rack: 170, news: 180, pit: 190, psign: 200, flag: 290, bench: 190, sbin: 190, tub: 190, post2: 190, cab: 200 }, DET = (() => {
   const L = h => lin(h), make = f => { const s = pack(), g = {}; for (const k in MATSB) g[k] = new SB(s, ...MATSB[k]); f(g); return packGeo(s); }, W1 = [1, 1, 1], dk = L('#1b1c1e'), gy = L('#a7aaa8'), lg = L('#c9cac5'), cr = L('#e6e2d8');
   const slats = (g, x, y, z, w, h, d, n, c, ax) => { for (let i = 0; i < n; i++) g.trim.box(x, y - h / 2 + (i + .5) * h / n, z, ax ? d : w, h / n * .42, ax ? w : d, c); };
   const disc = (g, x, y, z, r, c, n = 14) => { for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = (i + 1) / n * 2 * PI; g.trim.tri([x, y, z], [x + Math.cos(b) * r, y, z + Math.sin(b) * r], [x + Math.cos(a) * r, y, z + Math.sin(a) * r], c); } };
@@ -100,10 +100,10 @@ const DET = (() => {
   function place(PR, grp, cars) {
     for (const d of PR.door) { const a = Math.atan2(d.nx, d.nz), p = [d.x + d.nx * .02, d.y + .02, d.z + d.nz * .02, a, 1]; (PR.frame ||= []).push(p); (PR.slab ||= []).push([...p, 1, DOORC[(Math.abs(d.x * 7 + d.z * 3) | 0) % DOORC.length]]); }
     if (cars.length > 24 && !PR.nolot) { let k = 0; for (const c of cars) { if (++k % 17) continue; const x = c.x + Math.sin(c.h) * 2.9, z = c.z + Math.cos(c.h) * 2.9; if (!openAt(x, z, .6) || cars.some(o => o !== c && Math.abs(o.x - x) < 1.6 && Math.abs(o.z - z) < 1.6) || PR.plot.some(p => hyp(p[0] - x, p[2] - z) < 28)) continue; PR.plot.push([x, terra(x, z), z, c.h, 1]); if (k % 51 === 0 && cars.length > 80) { const X = x + Math.cos(c.h) * 1.6, Z = z - Math.sin(c.h) * 1.6; if (openAt(X, Z, 1.5)) PR.corral.push([X, terra(X, Z), Z, c.h, 1]); } } }
-    const o = []; for (const k in PG_) { const l = PR[k]; if (!l?.length) continue; const m = inst(PG_[k], MAT.solid, l, grp, { castShadow: true, receiveShadow: true }); if (!m.instanceColor) for (let i = 0; i < l.length; i++) m.setColorAt(i, MD[0] ||= new T3.Color(1, 1, 1)); m.userData.near = k === 'plot' || k === 'rtu' || k === 'dump' || k === 'duct' ? 600 : k === 'fence' || k === 'stop' || k === 'garage' || k === 'slab' || k === 'frame' ? 330 : 190; o.push(m); }
+    const o = []; for (const k in PG_) { const l = PR[k]; if (!l?.length) continue; const m = inst(PG_[k], MAT.solid, l, grp, { castShadow: true, receiveShadow: true }); if (!m.instanceColor) for (let i = 0; i < l.length; i++) m.setColorAt(i, MD[0] ||= new T3.Color(1, 1, 1)); m.userData.k = k; m.userData.list = l; m.userData.near = NEAR_[k] || k === 'plot' || k === 'rtu' || k === 'dump' || k === 'duct' ? NEAR_[k] || 600 : k === 'fence' || k === 'stop' || k === 'garage' || k === 'slab' || k === 'frame' ? 330 : 190; o.push(m); }
     if (PR.bush.length) { const m = inst(VEG.bush, VEG.bushM, PR.bush, grp, { castShadow: true, receiveShadow: true }); m.customDepthMaterial = VEG.bushD; m.userData.near = 260; o.push(m); } grp.userData.det = o;
   }
   return { lists, building, ground, place, PG: PG_, openAt };
 })();
 // Downtown sidewalks stand a kerb above the street.
-const walkLift = (x, z) => { let r = 0; for (const [e, k] of eGrid.at(x, z)) { if (e.up || e.c > 6) continue; const q = segProj(e, k, x, z), d = q.d; if (d < e.w) return 0; if (!e.sw || d > e.w + e.sw) continue; const p = e.p, s = (p[k * 2 + 2] - p[k * 2]) * (z - q.z) - (p[k * 2 + 3] - p[k * 2 + 1]) * (x - q.x); if (d < e.w + (s > 0 ? e.sr : e.sl)) r = .13; } return r; };
+const walkLift = (x, z) => { let r = 0; for (const [e, k] of eGrid.at(x, z)) { if (e.up || e.c > 6) continue; const q = segProj(e, k, x, z), d = q.d; if (d < e.w) return 0; if (!e.sw || d > e.w + e.sw) continue; const p = e.p, s = (p[k * 2 + 2] - p[k * 2]) * (z - q.z) - (p[k * 2 + 3] - p[k * 2 + 1]) * (x - q.x); if (d < e.w + (s > 0 ? e.sr : e.sl)) r = .13; } return r || (typeof ST !== 'undefined' && ST.paved(x, z) ? .13 : 0); };
