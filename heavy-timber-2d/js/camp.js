@@ -1,5 +1,5 @@
 // Between hunts: the ten-hunt season, money, rifles and gear, and the two screens that show them.
-import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=14';
+import {U,T,plate,fade,bar,wide,INK,GOLD,ICE,LEAF,GREY,RED} from './ui.js?v=15';
 const KEY='heavy-timber-2d-season',R=Math.random;
 export const HUNTS=10,DATES=['Oct 3','Oct 11','Oct 19','Oct 27','Nov 2','Nov 8','Nov 12','Nov 17','Nov 30','Dec 12'];
 // the two ruts fall weeks apart, so the season reads differently for a deer hunter and an elk hunter
