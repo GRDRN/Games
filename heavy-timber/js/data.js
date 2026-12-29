@@ -1,6 +1,6 @@
-import {land} from './river.js?v=14';
-import {DRIVE} from './valley.js?v=14';
-import {SPOTS} from './club.js?v=14';
+import {land} from './river.js?v=15';
+import {DRIVE} from './valley.js?v=15';
+import {SPOTS} from './club.js?v=15';
 // Guns, glass, gear, places, weather, records and the ballistics solver.
 export const YD=0.9144, FPS=0.3048;
 
@@ -63,7 +63,7 @@ export const homeOf=s=>s.home||s.id;
 export const kindOf=s=>s.valley?2:s.id==='creek'?1:0;
 export const WX={
  clear:{name:'Clear and frosty',sky:'skydawn',sun:5.2,amb:.55,fog:.0008,mist:.0045,snow:0,expo:1.02,move:1.05},
- mist:{name:'Ground fog',sky:'skydawn',sun:2.6,amb:.7,fog:.0026,mist:.020,snow:0,expo:1.05,move:1.0},
+ mist:{name:'Ground fog',sky:'skydawn',sun:2.6,amb:.7,fog:.0026,mist:.020,bank:[315,.92,13],snow:0,expo:1.05,move:1.0},
  grey:{name:'Overcast',sky:'skygrey',sun:.9,amb:1.05,fog:.0010,mist:.0018,snow:0,expo:1.12,move:1.1},
  snow:{name:'Light snow',sky:'skygrey',sun:.5,amb:1.1,fog:.0016,mist:.0006,snow:1,expo:.96,move:1.3},
 };

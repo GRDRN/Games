@@ -1,23 +1,23 @@
 // Heavy Timber: the hunter's side. Camp, stand, rifle, bullet, trail and tape measure.
-import {buildRifle as makeRifle} from './rifle.js?v=14';
+import {buildRifle as makeRifle} from './rifle.js?v=15';
 import * as THREE from '../lib/three.min.js?v=2';
-import {land,wet,ashore} from './river.js?v=14';
-import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=14';
-import {Country} from './country.js?v=14';
-import {Truck,RIDES,OPEN} from './truck.js?v=14';
-import {loadOhv} from './ohv.js?v=14';
-import {loadRider} from './rider.js?v=14';
-import {loadSeat,seatEye} from './seat.js?v=14';
-import {loadPickup} from './pickup.js?v=14';
-import {KillShot,VITAL,ready as slug} from './killshot.js?v=14';
-import {Blood,HIT} from './blood.js?v=14';
-import {line,trackD,posted,start as gate} from './roads.js?v=14';
-import {LABELS,PENS,DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=14';
-import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=14';
-import {Hunt,buckRecord,newHerd,ageHerd,addElk,legendOf,VALLEY,scentAt,scentLevel} from './ai.js?v=14';
-import {Sound} from './audio.js?v=14';
-import {Wild,loadWild} from './wild.js?v=14';
-import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,PLACES,here,standsOf,kindOf,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths,elkRut,homeOf} from './data.js?v=14';
+import {land,wet,ashore} from './river.js?v=15';
+import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=15';
+import {Country} from './country.js?v=15';
+import {Truck,RIDES,OPEN} from './truck.js?v=15';
+import {loadOhv} from './ohv.js?v=15';
+import {loadRider} from './rider.js?v=15';
+import {loadSeat,seatEye} from './seat.js?v=15';
+import {loadPickup} from './pickup.js?v=15';
+import {KillShot,VITAL,ready as slug} from './killshot.js?v=15';
+import {Blood,HIT} from './blood.js?v=15';
+import {line,trackD,posted,start as gate} from './roads.js?v=15';
+import {LABELS,PENS,DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=15';
+import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=15';
+import {Hunt,buckRecord,newHerd,ageHerd,addElk,legendOf,VALLEY,scentAt,scentLevel} from './ai.js?v=15';
+import {Sound} from './audio.js?v=15';
+import {Wild,loadWild} from './wild.js?v=15';
+import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,PLACES,here,standsOf,kindOf,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths,elkRut,homeOf} from './data.js?v=15';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,R2D=57.29578,MOA=1/3437.75,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2400,grass:3400,far:360,grassFar:260,taps:12,msaa:4,dpr:1.35,hair:12000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:330,taps:20,msaa:4,dpr:1.5,hair:26000,brush:.17,brushFar:125};
@@ -55,7 +55,7 @@ const fade=async f=>{$('fade').classList.add('on');if(!window.__manual)await new
 // ---------- stand
 function goHunt(st,eve,drive){
  const f=forecast(eve);clearTitle();stand=st;evening=eve;H=new Hunt({save:sv,stand:st,evening:eve,wx:WX[f.wx],windFrom:f.from,mph:f.mph,temp:f.temp,scene:W.scene,sound:S,seed:sv.seed+sv.season*977+sv.hunt*53+(eve?7:0)});
- H.wx0=f.wx;H.ride=sv.ride;H.reach=line();H.base0=st;H.tk=[];BL?.clear();land.k=kindOf(st);H.reach=line();W.faceYaw=st.yaw/R2D;W.sunYaw=(st.yaw-(eve?80:120))/R2D;
+ H.wx0=f.wx;H.ride=sv.ride;H.reach=line();H.base0=st;H.tk=[];BL?.clear();land.k=kindOf(st);H.reach=line();W.faceYaw=st.yaw/R2D;W.sunYaw=(st.yaw-(eve?80:104))/R2D;
  zoom=clamp(8,scopeOf().min,scopeOf().max);if(scopeOf().id==='iron')zoom=1.6;mag=gunOf().mag;range=null;dial=0;air=1;shots=0;buildRifle();slug(W,cam,gunOf());
  if(drive){H.truck=gate(st);H.mark=st;mount();say(`${st.name} is ahead. ${RIDES[H.ride].ohv?'Cut through the woods if you like. ':''}${phone?'Gas on the right, wheel on the left.':`W gas, S brake, A and D steer, E to ${onOff('get off','get out')}.`}`,6)}
  else{H.truck=null;sit(st);say(`${st.name}. ${eve?'Last light':'First light'}, ${f.temp}°. Settle in and listen.`,6)}}
@@ -64,7 +64,7 @@ function sit(st){
  stand=st;mode='hunt';H.foot=0;H.mark=null;Object.assign(H,{stand:st,x:st.x,z:st.z,h:st.h,close:null});C?.show(false);if(BL)BL.m.visible=false;if(H.parked)H.parked.root.visible=false;S.quiet();
  W.real=st.id==='oak';W.faceYaw=st.yaw/R2D;
  if(st.valley){W.real=false;ground();C.show(true);C.seat(st);flat();W.uEye.value.set(st.x,2,st.z);W.u.uMistY.value=height(st.x,st.z)-1;H.close=near3;H.near=C.trunks(st.x,st.z,420);if(H.parked)H.parked.root.visible=true}
- else{W.setFocus(st.x,st.z,st.yaw,st.arc,null,st.h);H.near=W.near}W.setWeather(H.wx0,(st.yaw-(evening?80:120))/R2D,evening);W.shadowAt.set(1e9,0,0);H.yaw=home=yaw=st.yaw/R2D;pitch=-.03;cam.position.set(st.x,height(st.x,st.z)+st.h+(st.type==='ground'?0:1.1),st.z);S.x=st.x;S.z=st.z;settle()}
+ else{W.setFocus(st.x,st.z,st.yaw,st.arc,null,st.h);H.near=W.near}W.setWeather(H.wx0,(st.yaw-(evening?80:104))/R2D,evening);W.shadowAt.set(1e9,0,0);H.yaw=home=yaw=st.yaw/R2D;pitch=-.03;cam.position.set(st.x,height(st.x,st.z)+st.h+(st.type==='ground'?0:1.1),st.z);S.x=st.x;S.z=st.z;settle()}
 // gun down, hands empty, right buttons showing
 function settle(){scoped=false;$('scope').classList.remove('on');$('wait').classList.remove('on');range=null;$('rng').textContent='';sk=0;ff=false;ffK=1;cyc=0;bul=null;after=null;soon=[];rifle.visible=true;$('hud').classList.remove('drv');$('hud').classList.toggle('foot',!!H.foot);$('calls').classList.remove('open');show('hud');hudInit();places();H.ht=0;rose()}
 const canCall=k=>H.elk?(k==='mew'||k==='bugle')&&sv.gear.elkcall:sv.gear[k]; // you only carry calls for what you’re after

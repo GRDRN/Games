@@ -1,9 +1,9 @@
 // The hunting ground: terrain, photographed timber and brush, sky, light, weather and the final film-look pass.
 import * as THREE from '../lib/three.min.js?v=2';
-import {WX} from './data.js?v=14';
-import {Ridge} from './oak.js?v=14';
-import {River,land,riverCover,riverHeight,gravel} from './river.js?v=14';
-import * as Valley from './valley.js?v=14';
+import {WX} from './data.js?v=15';
+import {Ridge} from './oak.js?v=15';
+import {River,land,riverCover,riverHeight,gravel} from './river.js?v=15';
+import * as Valley from './valley.js?v=15';
 
 const V3=THREE.Vector3;
 export const rnd=s=>{let a=s|0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
@@ -46,7 +46,12 @@ const FOG=`{float d=length(vFV);
      vec3 wd=(vFV/d)*mat3(viewMatrix);float y0=cameraPosition.y-uMistY,y1=y0+wd.y*d;
      float a=exp(-max(y0,0.)*.16),b=exp(-max(y1,0.)*.16),dy=(y1-y0)*.16;float mist=abs(dy)<.01?a:(a-b)/dy;
      float f=1.-exp(-d*(uFog.x+uFog.y*mist));float g=pow(max(dot(wd,uSun),0.),7.);
+     if(uBank.y>0.)f=1.-(1.-f)*(1.-bank(wd,d));
      gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFogC,uFogS,g),f);}`;
+// a bank of ground fog: it lies along the far timber, past where deer walk, thick at the foot and torn along its top, so what stands in front of it stands out
+const BANK=`float bank(vec3 w,float d){vec3 p=cameraPosition+w*d;float a=atan(w.x,-w.z),t=uTime*.004;
+     float n=sin(a*7.+p.y*.05+t*3.)*.5+sin(a*17.-p.y*.11-t*5.)*.3+sin(a*41.+p.y*.19+t*7.)*.2;
+     float h=p.y-uMistY-uBank.z*(1.+.38*n);return uBank.y*(1.-exp(-max(d-uBank.x*(1.+.10*sin(a*5.+1.)),0.)*.022))*smoothstep(uBank.z*.75,-uBank.z*.35,h);}`;
 
 // The forest is photographs. A hunter never leaves the stand, so a flat picture turned to that one spot
 // has no wrong side. Real height in metres, trunk radius a bullet can hit, by kind.
@@ -63,7 +68,7 @@ export class World{
   const r=this.r=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
   r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.shadowMap.autoUpdate=false;r.toneMapping=THREE.NoToneMapping;
   this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(46,1,.06,900);this.cam.rotation.order='YXZ';
-  this.u={uTime:{value:0},uWind:{value:new THREE.Vector2(.3,0)},uSun:{value:new V3(0,.2,-1)},uFogC:{value:new THREE.Color()},uFogS:{value:new THREE.Color()},uFog:{value:new THREE.Vector2(.0015,.01)},uSnow:{value:0},uSunC:{value:new THREE.Color()},uMistY:{value:0},uLamp:{value:new THREE.Vector4()},uLampD:{value:new V3(0,0,-1)}};
+  this.u={uTime:{value:0},uWind:{value:new THREE.Vector2(.3,0)},uSun:{value:new V3(0,.2,-1)},uFogC:{value:new THREE.Color()},uFogS:{value:new THREE.Color()},uFog:{value:new THREE.Vector2(.0015,.01)},uSnow:{value:0},uSunC:{value:new THREE.Color()},uMistY:{value:0},uBank:{value:new THREE.Vector4(300,0,12,0)},uLamp:{value:new THREE.Vector4()},uLampD:{value:new V3(0,0,-1)}};
   this.sun=new THREE.DirectionalLight(0xffffff,3);this.sun.castShadow=true;this.sun.shadow.mapSize.set(q.shadow,q.shadow);this.sun.shadow.bias=-.0006;this.sun.shadow.normalBias=.03;this.sun.shadow.intensity=.86;this.scene.add(this.sun,this.sun.target);
   this.group=new THREE.Group();this.scene.add(this.group);
   this.focus=new V3();this.trees=null;this.shadowAt=new V3(1e9);this.wx=WX.clear;this.tod=0;
@@ -76,7 +81,7 @@ export class World{
    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vFV;uniform float uTime;uniform vec2 uWind;\n'+(o.vh||'')).replace('#include <fog_vertex>','vFV=mvPosition.xyz;');
    if(o.v)s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+o.v);
    if(o.vn)s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+o.vn);
-   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFV;uniform float uTime;uniform vec3 uSun,uFogC,uFogS,uSunC,uLampD;uniform vec4 uLamp;uniform vec2 uFog;uniform float uSnow,uMistY;\n'+(o.fh||''))
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFV;uniform float uTime;uniform vec3 uSun,uFogC,uFogS,uSunC,uLampD;uniform vec4 uLamp;uniform vec2 uFog;uniform vec4 uBank;uniform float uSnow,uMistY;\n'+BANK+'\n'+(o.fh||''))
     .replace('#include <fog_fragment>',(m.isMeshStandardMaterial?LAMP:'')+FOG);
    if(o.f)s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',o.f);
    if(o.fn)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+o.fn);
@@ -110,7 +115,7 @@ export class World{
      vUv=iR.xy+uv*iR.zw;vQ=vec2(uv.x*iPos.w,y);vB=vec4(iB.x,uv,iB.w);vC=iC;vS=sign(iR.z);vRt=rt;vTo=vec3(to.x,0.,to.y);
      vec4 m=viewMatrix*vec4(P,1.);vFV=m.xyz;gl_Position=projectionMatrix*m;}`,
    fragmentShader:`varying vec3 vFV,vRt,vTo;varying vec2 vUv,vQ;varying vec4 vB,vC;varying float vS;
-    uniform sampler2D tT,tN,sT,sN,tB;uniform vec3 uSun,uFogC,uFogS,uSunC,uAmbT;uniform vec2 uFog;uniform float uSnow,uMistY;
+    uniform sampler2D tT,tN,sT,sN,tB;uniform vec3 uSun,uFogC,uFogS,uSunC,uAmbT;uniform vec2 uFog;uniform vec4 uBank;uniform float uSnow,uMistY,uTime;${BANK}
     void main(){vec2 dx=dFdx(vUv)*.8,dy=dFdy(vUv)*.8;bool st=vB.w>.5;float y=vQ.y;
      vec4 c=st?textureGrad(sT,vUv,dx,dy):textureGrad(tT,vUv,dx,dy);float gr=c.g;
      float far=smoothstep(40.,160.,length(vFV));c.a=min(1.,c.a*(1.1+far*.5));
@@ -138,8 +143,8 @@ export class World{
   // three draws shadows with its own material: give it the same pictures, turned to the sun so trunks throw full shadows
   this.mForestD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:T.trees,alphaTest:.35,side:THREE.DoubleSide});
   this.mForestD.onBeforeCompile=s=>{Object.assign(s.uniforms,u,own);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+vh).replace('#include <begin_vertex>',place.replace('TOWARD','normalize(uSun.xz)')+'vec3 transformed=iB.w>.5?vec3(0.,-500.,0.):P;vMapUv=iR.xy+uv*iR.zw;')};
-  this.mGround=this.atm(new THREE.MeshStandardMaterial({map:T.leaves,roughness:.97}),{key:'ground',uniforms:{uGrass:{value:T.grass},uShade:this.uShade={value:null},uLeafN:this.uLeafN={value:null},uReal:this.uReal={value:0},uEye:this.uEye,uCob:this.uCob={value:null},uCobN:this.uCobN={value:null},uRiv:this.uRiv={value:0}},vh:'attribute vec4 aMix;attribute float aLay;varying float vLay;varying vec4 vMix;varying vec3 vWP;',v:'vMix=aMix;vLay=aLay;vWP=(modelMatrix*vec4(position,1.)).xyz;',
-   fh:`varying float vLay;varying vec4 vMix;varying vec3 vWP;uniform sampler2D uGrass,uShade,uLeafN,uCob,uCobN;uniform float uReal,uRiv;uniform vec3 uEye;
+  this.mGround=this.atm(new THREE.MeshStandardMaterial({map:T.leaves,roughness:.97}),{key:'ground',uniforms:{uGrass:{value:T.grass},uShade:this.uShade={value:null},uLeafN:this.uLeafN={value:null},uReal:this.uReal={value:0},uEye:this.uEye,uCob:this.uCob={value:null},uCobN:this.uCobN={value:null},uRiv:this.uRiv={value:0},uCloud:this.uCloud={value:0}},vh:'attribute vec4 aMix;attribute float aLay;varying float vLay;varying vec4 vMix;varying vec3 vWP;',v:'vMix=aMix;vLay=aLay;vWP=(modelMatrix*vec4(position,1.)).xyz;',
+   fh:`varying float vLay;varying vec4 vMix;varying vec3 vWP;uniform sampler2D uGrass,uShade,uLeafN,uCob,uCobN;uniform float uReal,uRiv,uCloud;uniform vec3 uEye;
     float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
     float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
     // The stand never moves, so the litter is laid out around it: leaves keep their true width but are drawn longer
@@ -169,6 +174,7 @@ export class World{
     float sn=uSnow*smoothstep(.10,.34,n3*.35+n2*.25+n1*.2+.12-vMix.y*.5+(1.-vMix.x)*.08);
     c=mix(c,vec3(.80,.81,.85)*(.92+.12*n3),sn);
     vec2 sq=(P-uEye.xz)/SHADE+.5;float sh=texture2D(uShade,vec2(sq.x,1.-sq.y)).r;c*=mix(1.,sh,(1.-uSnow*.45)*step(abs(sq.x-.5),.499)*step(abs(sq.y-.5),.499));
+    {float k=smoothstep(.43,.60,vn(P*.0085+vec2(uTime*.0035,3.))*.75+vn(P*.031)*.25)*smoothstep(25.,90.,length(P-uEye.xz))*uCloud;c*=mix(vec3(1.),vec3(.66,.72,.82),k);} // thin cloud drifting over: sun and shade lying across the far ground
     if(uReal>.5){float y=dot(c,vec3(.33));c=mix(mix(vec3(y),c,.8)/max(y,.02)*vec3(1.0,.93,.80)*(.115+(min(y,.4)-.12)*.50),c,sn);}
     diffuseColor.rgb=c;`.replace('SHADE',SHADE.toFixed(1)),fn:`if(uRiv>.5&&vMix.y>.2){vec2 t=(texture2D(uCobN,vWP.xz*.55).xy*2.-1.)*smoothstep(.2,.6,vMix.y);normal=normalize(normal+mat3(viewMatrix)*vec3(t.x,0.,-t.y)*.9);}
    if(uReal>.5&&wl>.3){float nb=qw<.5?qb:qb+1.,R=3.*exp2(nb),j=h21(vec2(nb+7.,1.));vec2 m=vec2(R,1.)*.54,t=textureGrad(uLeafN,vec2(qa,vLay)*m+vec2(j,j*3.7),ex*m,ey*m).xy*2.-1.;vec3 rd=normalize(vec3(q.x,0.,q.y)),rt=vec3(-rd.z,0.,rd.x);normal=normalize(normal+mat3(viewMatrix)*(rt*t.x+rd*t.y)*.4*(1.-uSnow*.8));}`,spec:'mix(1.,.12,uReal*(1.-vMix.y))',fr:'roughnessFactor=mix(roughnessFactor,.32,vMix.y*.7*(1.-uRiv));'});
@@ -213,7 +219,7 @@ export class World{
   const shade=this.shadeMap(),spot=(px,pz,rx,k)=>shade(px-x,pz-z,rx,k);
   const lit=(px,pz,c)=>1-.72*c.timber*ss(.36,.58,fbm(px*.06+3,pz*.06+8)); // sun reaches the floor of the woods in patches
   this.uRiv.value=land.river?1:0;this.river.drops.visible=false;
-  this.uReal.value=real;if(land.river)this.river.build(x,z,ya,arc,clear,eye,spot,F,AT);else if(real){F.push(...this.ridge.build(x,z,yaw,arc,clear,eye,spot,shoot));this.river.grass(x,z,ya,arc,F,AT,.55,(a,b)=>fbm(a*.05+21,b*.05)<.54&&Math.hypot(a-x,b-z)>(clear?14:5),5,250,.8);if(!clear)this.river.boulders(x,z,ya,arc,20,15,90,F,spot,this.near)}else{
+  this.uReal.value=real;if(land.river)this.river.build(x,z,ya,arc,clear,eye,spot,F,AT);else if(real){F.push(...this.ridge.build(x,z,yaw,arc,clear,eye,spot,shoot));this.river.grass(x,z,ya,arc,F,AT,clear?.55:1.1,(a,b)=>{const d=Math.hypot(a-x,b-z);return fbm(a*.05+21,b*.05)<(clear?.54:.61-.07*ss(40,90,d))&&d>(clear?14:5)},5,250,.8);if(!clear){this.river.grass(x,z,ya,arc,F,AT,.5,(a,b)=>fbm(a*.11+31,b*.11+12)>.52,11,55,1.35);this.river.boulders(x,z,ya,arc,20,15,90,F,spot,this.near)}}else{
   for(const t of this.trees){const d=Math.hypot(t.x-x,t.z-z);if(d>395)continue;const a=ang(t.x,t.z);if(a>arc+32&&d>40)continue;
    if(d<6||a<arc+8&&(clear?clear(t,d,a):shoot(t,d,t.x-x,t.z-z,c0)))continue;if(d<390)this.near.push(t);
    const A=AT.trees[KIND[t.k]],h=TALL[t.k]*t.s*(.94+t.t*.12),fl=(t.a*7%1)>.5,[u,v,w,hh]=A.r;
@@ -246,7 +252,10 @@ export class World{
   // beyond the valley: two more ranks of the same timber over thick brush, soft in the haze
   for(let i=0;i<q.far;i++){const d=(c0.field>.5||c0.lane>.5?385:350)+R()*110,a=ya+(R()*2-1)*(arc+34)/57.3,k=R()<.2?5:R()<.2?1:R()<.3?7:R()*4|0,px=x+Math.sin(a)*d,pz=z-Math.cos(a)*d,y=height(px,pz)*.5+this.focus.y*.5-2,A=AT.trees[KIND[k]],h=TALL[k]*(1+R()*.5);
    F.push({d,p:[px,y,pz,h*A.asp],b:[h,.5,0,0],r:A.r,c:[.85+R()*.2,.4,0,0]});
-   if(i%3===0){const W=30+R()*20,B=AT.strips.woodsS;F.push({d:d-.1,p:[px,y-1,pz,W],b:[W/B.asp*.8,.5,0,1],r:B.r,c:[.6,.3,0,0]})}}}
+   if(i%3===0){const W=30+R()*20,B=AT.strips.woodsS;F.push({d:d-.1,p:[px,y-1,pz,W],b:[W/B.asp*.8,.5,0,1],r:B.r,c:[.6,.3,0,0]})}}
+  // seed heads and broom sedge round the foot of the hayfield blind: clumps low enough to look over, thinner down the middle
+  if(c0.field>.5&&!clear){const r9=rnd(91);for(let i=0,n=q.grass*.34;i<n;i++){const d=9+Math.pow(r9(),1.7)*60,e=(r9()*2-1)*(arc+26)/57.3,a=ya+e,px=x+Math.sin(a)*d,pz=z-Math.cos(a)*d,m=fbm(px*.10+31,pz*.10+12);
+   if(m<.40+.20*ss(22,60,d)+.05*(1-ss(.05,.30,Math.abs(e))))continue;strip('grass',px,pz,(.30+r9()*.36)*Math.min(1,.62+d*.02),.16+r9()*.34);F.at(-1).c[0]*=.72+r9()*.5}}}
   this.uShade.value=shade();
   // painted back to front from the stand, so every twig can be truly see-through
   // cropped short where the long shots are, so a deer stands clear of the grass
@@ -280,10 +289,10 @@ export class World{
  makeSky(){
   this.mSky=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{...this.u,t:{value:this.T.skydawn},uK:{value:1},uYaw:{value:0},uLow:{value:0},uTint:{value:new THREE.Color(1,1,1)}},
    vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
-   fragmentShader:`varying vec3 d;uniform sampler2D t;uniform float uK,uYaw,uLow;uniform vec3 uSun,uSunC,uTint,uFogC,uFogS;uniform vec2 uFog;void main(){vec3 v=normalize(d);float a=(atan(v.x,-v.z)-uYaw)/3.14159265;a=a-2.*floor(a*.5+.5);float e=asin(clamp(v.y,-1.,1.));
+   fragmentShader:`varying vec3 d;uniform sampler2D t;uniform float uK,uYaw,uLow;uniform vec3 uSun,uSunC,uTint,uFogC,uFogS;uniform vec2 uFog;uniform vec4 uBank;uniform float uMistY,uTime;${BANK}void main(){vec3 v=normalize(d);float a=(atan(v.x,-v.z)-uYaw)/3.14159265;a=a-2.*floor(a*.5+.5);float e=asin(clamp(v.y,-1.,1.));
     float vv=clamp(pow(max(e,0.)/1.35,.8),.004,.985);vv=mix(uLow,1.,vv); /* above the mountains, for flat country */vec3 c=textureLod(t,vec2(a+.5,vv),0.).rgb;c=mix(c,textureLod(t,vec2(.5,.93),4.).rgb,smoothstep(.75,1.3,e));c*=uTint;
     float s=max(dot(v,uSun),0.);c+=uSunC*(pow(s,900.)*9.+pow(s,60.)*.16+pow(s,8.)*.05);
-    float h=exp(-max(e,0.)*(9.-uFog.x*600.));c=mix(c,mix(uFogC,uFogS,pow(s,7.)),h*clamp(.25+uFog.x*130.,0.,.95));gl_FragColor=vec4(c*uK,1.);}`});
+    float h=exp(-max(e,0.)*(9.-uFog.x*600.));c=mix(c,mix(uFogC,uFogS,pow(s,7.)),h*clamp(.25+uFog.x*130.,0.,.95));c*=uK;if(uBank.y>0.)c=mix(c,mix(uFogC,uFogS,pow(s,7.)),bank(v,620.));gl_FragColor=vec4(c,1.);}`});
   this.sky=new THREE.Mesh(new THREE.SphereGeometry(800,48,24),this.mSky);this.sky.frustumCulled=false;this.sky.renderOrder=-1;this.scene.add(this.sky);
   this.envScene=new THREE.Scene();this.envSky=new THREE.Mesh(this.sky.geometry,this.mSky);this.envScene.add(this.envSky);const gd=new THREE.Mesh(new THREE.CircleGeometry(500,24),this.envG=new THREE.MeshBasicMaterial({color:0x2b241c}));gd.rotation.x=-Math.PI/2;gd.position.y=-6;this.envScene.add(gd);
   this.pm=new THREE.PMREMGenerator(this.r);
@@ -294,16 +303,20 @@ export class World{
  // time of day: t 0 = shooting light, 1 = full morning (or the reverse for an evening sit)
  setWeather(key,sunYaw,evening=false){this.wx=WX[key];this.wxKey=key;this.sunYaw=sunYaw;this.evening=evening;const blue=this.wx.sky==='skydawn';this.mSky.uniforms.t.value=blue?this.T.skyriver:this.T[this.wx.sky];this.mSky.uniforms.uYaw.value=blue?this.faceYaw:sunYaw;this.mSky.uniforms.uLow.value=blue&&land.valley?.33:0;this.u.uSnow.value=this.wx.snow;this.flakes.visible=!!this.wx.snow;this.setTime(0,true)}
  setTime(t,force){
-  this.tod=t;const w=this.wx,k=this.evening?1-t:t,el=.55+.30*k,s=this.u.uSun.value.set(Math.sin(this.sunYaw)*Math.cos(el),Math.sin(el),-Math.cos(this.sunYaw)*Math.cos(el));
+  this.tod=t;const w=this.wx,k=this.evening?1-t:t,el=.40+.45*k,s=this.u.uSun.value.set(Math.sin(this.sunYaw)*Math.cos(el),Math.sin(el),-Math.cos(this.sunYaw)*Math.cos(el));
   // full daylight all day: a steady sun, blue air and little haze, or flat light under cloud
   const grey=w.sky!=='skydawn',c=this.u.uSunC.value.setRGB(1,grey?.97:.94,grey?.93:.84).multiplyScalar(w.sun*(grey?1:.92+.08*k)),sky=this.mSky.uniforms,F=this.u;
   this.sun.color.setRGB(1,grey?.97:.80,grey?.93:.61).multiplyScalar(w.sun*(grey?1:.95));this.sun.intensity=1;this.grade=0;
   if(grey){const L=.40+.60*ss(0,.45,k);sky.uTint.value.setRGB(1,1,1);sky.uK.value=.95*L;F.uFogC.value.setRGB(.51,.555,.58).multiplyScalar(L*.95);F.uFogS.value.copy(F.uFogC.value);F.uFog.value.set(w.fog,w.mist*(1-.65*k)).multiplyScalar(.7)}
-  else{sky.uTint.value.setRGB(.90,1.0,1.16);sky.uK.value=.84;F.uFogC.value.setRGB(.306,.40,.51);F.uFogS.value.setRGB(.55,.60,.64);F.uFog.value.set(Math.max(w.fog,.0007),w.mist*.10)}
+  else{sky.uTint.value.setRGB(.90,1.0,1.16);sky.uK.value=.84;F.uFogC.value.setRGB(.306,.40,.51);F.uFogS.value.setRGB(.55,.60,.64);F.uFog.value.set(Math.max(w.fog,.0007),w.mist*.10);
+   // ground fog: pearly air that is brighter towards the sun, thin where deer walk, with the bank itself out along the far timber until the sun lifts it
+   if(w.bank){const b=1-.75*ss(.25,.9,k);sky.uTint.value.setRGB(.93,.97,1.02);sky.uK.value=.70;F.uFogC.value.setRGB(.335,.375,.41);F.uFogS.value.setRGB(.74,.70,.62);F.uFog.value.set(.0007+.0004*b,.0010*b);F.uBank.value.set(w.bank[0],w.bank[1]*b,w.bank[2],0)}}
+  if(!w.bank)F.uBank.value.y=0;
   F.uLamp.value.w=0;this.mFinal?.uniforms.ride.value.set(0,0,0);
   this.air0={c:F.uFogC.value.clone(),s:F.uFogS.value.clone(),f:F.uFog.value.clone()};
   this.uAmbT.value.copy(this.u.uFogC.value).multiplyScalar(w.amb*1.25);
-  this.expo=w.expo*(grey?2.4:1.7);
+  this.uCloud.value=grey?0:w.bank?.6:1;
+  this.expo=w.expo*(grey?2.4:1.7+.16*(1-k));
   if(force||Math.abs((this.envT??9)-k)>.12){this.envT=k;this.envG.color.setRGB(.13,.105,.08).multiplyScalar(w.snow?4:1);const ut=this.mSky.uniforms.uTint.value,u0=ut.clone();ut.multiply(grey?new THREE.Color(1.04,1,.95):new THREE.Color(.84,1.06,.98));const e=this.pm.fromScene(this.envScene,0,1,900);ut.copy(u0);this.scene.environment=e.texture;this.envRT?.dispose();this.envRT=e;this.scene.environmentIntensity=w.amb*1.25;this.shadowAt.set(1e9,0,0)}
  }
  // seen from the saddle: soft mist between the trees ahead, a lamp on the trail, and speed at the edges of sight. k 0 to 1, fx and fz the way you are going

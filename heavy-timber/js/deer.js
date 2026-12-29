@@ -1,7 +1,7 @@
 // Whitetail deer and elk: skinned body, fur, antlers grown and scored the Boone and Crockett way, gaits and anatomy.
 // Both share one skeleton layout. A record with sp:'elk' makes an elk; load it once with loadElk.
 import * as THREE from '../lib/three.min.js?v=2';
-import {rnd,mesh} from './world.js?v=14';
+import {rnd,mesh} from './world.js?v=15';
 const V3=THREE.Vector3,IN=.0254,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t;
 
 let W,shellTex;
@@ -69,6 +69,7 @@ function coat(o,shell=-1){
    ${shell<0?'':'{vec4 h=texture2D(uTuft,vT);vec2 g=fwidth(vT)*vec2(512.,256.);diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,vMapUv,5.).rgb,.65);diffuseColor.a=min(1.,h.a*(1.+.12*max(0.,log2(max(g.x,g.y)))))*(1.-.35*vT.y);diffuseColor.rgb*=clamp(h.rgb/max(h.a,.05),.45,.74)*1.5;}'}
    diffuseColor.rgb*=1.+uCow*(1.-smoothstep(.02,.15,dot(diffuseColor.rgb,vec3(.3,.6,.1))))*step(vA.y,.3); // cows and calves are paler where a bull is dark
    for(int i=0;i<2;i++)if(uW[i].w>0.){vec3 q=vM-uW[i].xyz;q.y=q.y>0.?q.y*1.3:q.y*.45;float d=length(q)+.012*(texture2D(uNoise,vM.xy*1.7+vM.z).r-.5);gW=max(gW,1.-smoothstep(uW[i].w*.55,uW[i].w,d));}
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.74,.67,.59),smoothstep(80.,190.,length(vFV))); // far off, a deer reads darker than dry grass, as in photographs
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.004,.003),gW*.9);`,
   fr:'roughnessFactor=mix(mix(roughnessFactor,.16,vA.y),.22,gW);',
   fe:'{float ao=vA.w;diffuseColor.rgb*=mix(1.,ao*ao,.55);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*1.3)+vec3(.10,.11,.13)*fr);}'});

@@ -1,8 +1,8 @@
 // Peaceful Valley: the club's own ground in southwest Itawamba County, Mississippi, at real size, from the club's own map.
 // It is too big for one hunt, so it is split into ten drives of 2 km. x runs east, z runs south, metres from the middle of the drive.
 // Hills are public elevation, woods are winter 2026 satellite pictures, and each hunting road follows the track you can see from the air.
-import {noise,fbm,ss,lerp,clamp} from './util.js?v=14';
-import {SPOTS,laneW} from './club.js?v=14';
+import {noise,fbm,ss,lerp,clamp} from './util.js?v=15';
+import {SPOTS,laneW} from './club.js?v=15';
 export const DRIVEKEY='heavy-timber-drive';
 // id, name, where its middle is on the club (metres), and what is there
 export const DRIVES=[["hershey","Hershey Road",-1790,-1480,"The northwest corner. Rankin, Hershey and Treestand roads run back to the branch."],["mule","Mule Road",110,-1640,"North end, up against Green Creek. Craper, Nest, Saltlick and Lake roads all fork off Mule Road."],["slide","Deer Hill",-1360,270,"Slip-N-Slide, 4-Wheeler, Christian, Frank and Jef roads, either side of Deer Hill Road."],["pen","North dog pen",160,440,"The middle of the club. The food plots, Ramage Road, Mt Dew Road and the dog wagon."],["brick","Brick House",2180,-140,"Green Road and Bourland Creek, out to the east line. Heavy Stand, Spare Tire and Brick House roads."],["ji","Middle dog pen",1370,960,"North and South J.I., Barrel Road and the pines around the middle pen."],["rock","White Rock",-930,2420,"White Rock, Sandhill, Spider and Bumpity-Bump, west of Bean Cemetery Road."],["ridge","Carpenter Ridge",1000,2670,"TV Road, the food plots, 8-Ball and Buzzard, over English Branch."],["burdine","Burdine Express",1080,4260,"99, Overall, Shingle, Bobcat and the long Burdine Express down to the gas line."],["south","South dog pen",-240,5350,"Ticket Road and Carpenter Road, with Big Hill and the south pen across Bean Cemetery Road."]];

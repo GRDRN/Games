@@ -1,12 +1,12 @@
 // The truck, the ATV or the side by side under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {cover} from './world.js?v=14';
-import {land,riverHeight,gravel} from './river.js?v=14';
-import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=14';
-import {truckParts} from './pickup.js?v=14';
-import {ohvParts} from './ohv.js?v=14';
-import {loadRider} from './rider.js?v=14';
-import {loadSeat,seatParts,wheelHands} from './seat.js?v=14';
+import {cover} from './world.js?v=15';
+import {land,riverHeight,gravel} from './river.js?v=15';
+import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=15';
+import {truckParts} from './pickup.js?v=15';
+import {ohvParts} from './ohv.js?v=15';
+import {loadRider} from './rider.js?v=15';
+import {loadSeat,seatParts,wheelHands} from './seat.js?v=15';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 // size and manners. len and wid: half the box that keeps your legs out. o, r: circles down its length that meet the trees. top: metres a second by ground
 export const RIDES={
