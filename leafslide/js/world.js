@@ -1,6 +1,7 @@
 // The island: ground, road, curbs, walls, tires, rocks, water and light.
 import * as THREE from 'three';
 import { buildTrack, CURB, WALL, smooth } from './track.js';
+import { shine } from './shine.js';
 import { THEMES } from './themes.js';
 import { rng, fbm, noiseTexture, geo, patch } from './util.js';
 import { plant, scatter } from './plants.js';
@@ -89,13 +90,15 @@ export class World{
         pud=min(pud,1.);diffuseColor.rgb=mix(tar,dirt,isD)*(1.-.35*pud);`)
       .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=.2;reflectedLight.indirectSpecular*=.55;')   // keeps the road dark when driving toward the sun
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.50,.92,isD)+(c.g-.5)*.22,.07,pud);')
-      .replace('#include <normal_fragment_maps>',`{ float s0=(c.g*.5+b.g*.4)*mix(.05,.35,isD)*(1.-pud); vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition); vec3 r1=cross(dpy,normal),r2=cross(normal,dpx); float dt=dot(dpx,r1); vec3 gr=sign(dt)*(dFdx(s0)*r1+dFdy(s0)*r2); normal=normalize(abs(dt)*normal-gr); }`);});
+      .replace('#include <normal_fragment_maps>',`{ // small bumps, taken from the noise picture itself so they stay smooth at every distance
+        vec2 q=vW.xz/2.3;float e=.022;vec4 h0=texture2D(uN,q),h1=texture2D(uN,q+vec2(e,0.)),h2=texture2D(uN,q+vec2(0.,e));vec2 g=vec2(h1.r-h0.r,h2.r-h0.r)*mix(.25,1.9,isD)+vec2(h1.g-h0.g,h2.g-h0.g)*mix(.10,.22,isD);
+        normal=normalize(normal-(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz*(1.-pud)); }`);});
     const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;this.scene.add(mesh);this.roadMat=m;
   }
   walls(){
     const T=this.T,paved=i=>!T.gap[i]&&T.dirt[i]<.5,N=this.noiseTex;this.paved=paved;
-    const curbM=patch(new THREE.MeshStandardMaterial({roughness:.5,side:THREE.DoubleSide}),s=>{s.uniforms.uN={value:N};s.vertexShader='attribute float along;varying float vS;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=along;vW=position;');
-      s.fragmentShader='uniform sampler2D uN;varying float vS;varying vec3 vW;\n'+s.fragmentShader.replace('#include <color_fragment>',`vec4 b=texture2D(uN,vW.xz/4.3),c=texture2D(uN,vW.xz/1.1);float w=abs(fract(vS/${(T.len/Math.round(T.len/4.6)).toFixed(4)})-.5)*2.;float k=smoothstep(.5-fwidth(w),.5+fwidth(w),w);
+    const curbM=patch(new THREE.MeshStandardMaterial({roughness:.5,side:THREE.DoubleSide}),s=>{s.uniforms.uN={value:N};s.uniforms.on=shine.on;s.vertexShader='attribute float along;varying float vS;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=along;vW=position;');
+      s.fragmentShader='uniform float on;uniform sampler2D uN;varying float vS;varying vec3 vW;\n'+s.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nif(on>.5){reflectedLight.directSpecular*=.22;reflectedLight.indirectSpecular*=.55;}').replace('#include <color_fragment>',`vec4 b=texture2D(uN,vW.xz/4.3),c=texture2D(uN,vW.xz/1.1);float w=abs(fract(vS/${(T.len/Math.round(T.len/4.6)).toFixed(4)})-.5)*2.;float k=smoothstep(.5-fwidth(w),.5+fwidth(w),w);
         diffuseColor.rgb=mix(vec3(.60,.018,.035),vec3(.78,.76,.72),k)*(.62+.42*smoothstep(.2,.6,b.r+c.g*.3));`);});
     const wallM=patch(new THREE.MeshStandardMaterial({roughness:.72,side:THREE.DoubleSide,envMapIntensity:.8}),s=>{s.uniforms.uN={value:N};s.vertexShader='attribute float along,lat;varying float vS,vL;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=along;vL=lat;vW=position;');
       s.fragmentShader='uniform sampler2D uN;varying float vS,vL;varying vec3 vW;\n'+s.fragmentShader.replace('#include <color_fragment>',`vec4 a=texture2D(uN,vec2(vS/11.,vW.y/7.)),b=texture2D(uN,vec2(vS/2.7,vW.y/2.)+vW.xz*.05);
