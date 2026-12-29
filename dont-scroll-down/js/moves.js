@@ -1,5 +1,5 @@
 // How each creature carries itself. All of it is worked out from sines, no stored animation.
-import{clamp,lerp}from'./core.js';
+import{clamp,lerp,damp,P,cam,facing}from'./core.js';
 const s=Math.sin,c=Math.cos;
 export function stand(q,t){const B=q.B;q.rest();B.armL.rotation.z=-.27;B.armR.rotation.z=.27;B.chest.rotation.x=.04+s(t*1.1)*.012;B.head.rotation.z=s(t*.7)*.04;}
 export function sway(q,t,d){const B=q.B;q.rest();B.hips.rotation.z=s(t*.5)*.018;B.chest.rotation.z=s(t*.5+1)*.02;B.head.rotation.z=s(t*.33)*.09+(d<9?.22:0);B.head.rotation.x=.12;const r=clamp((8-d)/6);B.armL.rotation.set(-r*.8,0,-.13+r*.25);B.armR.rotation.set(-r*.8,0,.13-r*.25);B.foreL.rotation.x=-r*.5;B.foreR.rotation.x=-r*.5;}
@@ -9,3 +9,8 @@ export function dance(q,t){const B=q.B,w=t*5;q.rest();B.hips.position.y+=Math.ab
 export function puppet(q,t){const B=q.B,k=Math.floor(t*7)/7;q.rest();B.chest.rotation.set(.12,s(k*2.1)*.12,0);B.armL.rotation.set(-.5,0,-.1);B.armR.rotation.set(-.7,0,.15);B.foreL.rotation.x=-.9;B.foreR.rotation.x=-.7;B.head.rotation.set(-.05,s(k*1.7)*.55,.25*s(k*3.1));}
 export function crawl(q,t,sp){const B=q.B,w=t*(4+sp*2.6),a=clamp(.2+sp*.16,0,.75);q.rest();B.hips.position.y+=s(w*2)*.015;B.hips.rotation.z=s(w)*.05;B.chest.rotation.y=s(w)*.09;B.armL.rotation.x=-s(w)*a;B.armR.rotation.x=s(w)*a;B.foreL.rotation.x=Math.max(0,c(w))*-a*.9;B.foreR.rotation.x=Math.max(0,-c(w))*-a*.9;B.legL.rotation.x=s(w)*a;B.legR.rotation.x=-s(w)*a;B.shinL.rotation.x=Math.max(0,-c(w))*a*.7;B.shinR.rotation.x=Math.max(0,c(w))*a*.7;const id=1-clamp(sp);B.head.rotation.set(-.12+s(t*1.3)*.08*id,s(t*.9)*.6*id+s(t*7)*.05*id,s(t*1.7)*.22*id);}
 export function lunge(q,t){const B=q.B,k=clamp(t*7);q.rest();if(q.name==='listen'){B.chest.rotation.x=-.12*k;B.head.rotation.set(-.02+s(t*50)*.05,s(t*43)*.08,s(t*37)*.14);B.armL.rotation.set(-.95*k,0,.12);B.armR.rotation.set(-.95*k,0,-.12);return;}B.chest.rotation.x=.16*k;B.head.rotation.set(-.1*k+s(t*50)*.045,s(t*43)*.07,s(t*37)*.13);const r=-1.55*k;B.armL.rotation.set(r,0,.25);B.armR.rotation.set(r,0,-.25);B.foreL.rotation.x=B.foreR.rotation.x=-.35*k;}
+
+// How directly you look at a point: 1 in the middle of the view, .35 around it, 0 at its edges, the same on every screen shape.
+export function gaze(x,y,z){const half=Math.min(Math.atan(Math.tan(cam.fov*Math.PI/360)*Math.max(cam.aspect,.1)),.97),a=Math.acos(clamp(facing(x,y,z),-1,1));return a<Math.min(.24,half*.34)?1:a<Math.min(.40,half*.58)?.35:0;}
+// A red glow on the side you'd turn to face o, k strong.
+export function edge(lv,o,k,dt){if(!lv.side){lv.side=document.createElement('div');lv.side.id='side';document.getElementById('hud').prepend(lv.side);}lv.sk=damp(lv.sk||0,k,7,dt);lv.side.style.opacity=lv.sk.toFixed(2);if(k)lv.side.className=Math.sin(Math.atan2(P.x-o.x,P.z-o.z)-P.yaw)>0?'l':'r';}
