@@ -58,7 +58,7 @@ nav a{position:relative;font:700 16px var(--H);letter-spacing:1.6px;text-transfo
 nav a:hover,nav a.on{color:#fff}
 nav a.on::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:3px;background:var(--duo);transform:skewX(-20deg)}
 nav a:focus-visible{outline-offset:-3px}
-@media(max-width:860px){
+@media(max-width:1000px){
   .hwrap{flex-direction:column;align-items:stretch;gap:0;padding-top:8px;padding-bottom:0}
   .brand{align-self:center}.brand img{width:38px;height:38px;border-radius:9px}h1{font-size:28px}
   nav{overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 6px}
@@ -73,7 +73,7 @@ nav a:focus-visible{outline-offset:-3px}
 main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:26px calc(20px + var(--r)) 56px calc(20px + var(--l));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-content:start}
 .card{background:var(--card);border:1px solid var(--line)}
 .g{--sc:var(--blue);display:flex;flex-direction:column;border-top:3px solid var(--sc)}
-[data-genre=racing]{--sc:#1f6bff}[data-genre=sports]{--sc:#d4a63f}[data-genre=action]{--sc:#ff4d5a}[data-genre=hunting]{--sc:#3fdc8a}[data-genre=rpg]{--sc:#c77dff}
+[data-genre=racing]{--sc:#1f6bff}[data-genre=sports]{--sc:#d4a63f}[data-genre=action]{--sc:#ff4d5a}[data-genre=hunting]{--sc:#3fdc8a}[data-genre=rpg]{--sc:#c77dff}[data-genre=farming]{--sc:#b5dd4c}[data-genre=horror]{--sc:#d9dee8}[data-genre=cards]{--sc:#35d0d6}
 .cover{display:block;background:#000;overflow:hidden}
 .cover img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 .bd{flex:1;display:flex;flex-direction:column;padding:16px 20px 20px}
@@ -97,8 +97,25 @@ h2{font:800 italic 40px/1 var(--H);text-transform:uppercase;color:#fff;margin:12
   .g .how{min-height:44px;font-size:16px;font-weight:700;border:0;padding:0;color:var(--mut)}
 }
 
+/* the front page's categories */
+.cats{grid-column:1/-1;margin-top:18px}
+#cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:18px 0 22px}
+.cat{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:16/10;padding:12px 14px;overflow:hidden;border:1px solid var(--line);border-top:3px solid var(--sc);text-transform:uppercase}
+.cat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.cat::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,12,.05) 25%,rgba(5,7,12,.92))}
+.cat b,.cat span{position:relative;z-index:1}
+.cat b{font:800 italic 30px/1 var(--H);color:#fff}.cat span{font:700 15px/1.3 var(--H);letter-spacing:1px;color:#d4dae5}
+.cat:hover{border-color:var(--sc)}.cat:hover img{transform:scale(1.04)}
+.all{display:flex;align-items:center;justify-content:center;min-height:50px;border:1px solid var(--line2);font:800 20px/1 var(--H);letter-spacing:1px;text-transform:uppercase}
+.all:hover{border-color:var(--gold)}
+@media(max-width:860px){#cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:719px){.top h2,.cats h2{font-size:28px}#cats{gap:10px;margin:12px 0}.cat{padding:9px 10px}.cat b{font-size:25px}.sort{width:100%}}
+@media(prefers-reduced-motion:reduce){.cat img{transition:none}}
+
 /* sorting, and each game's plays and date */
-.sort{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;min-height:44px}
+.top h2,.cats h2{font-size:34px;margin:0;padding-left:14px;border-left:4px solid var(--gold)}
+.sort{display:flex;align-items:center;gap:8px}
 .sort span{font:700 13px var(--H);letter-spacing:2.6px;text-transform:uppercase;color:var(--mut);margin-right:4px}
 .sort button{font:700 16px/1 var(--H);letter-spacing:1px;text-transform:uppercase;min-height:44px;padding:0 16px;border:1px solid var(--line2);color:var(--mut)}
 .sort button:hover{color:#fff}.sort button[aria-pressed=true]{color:#fff;border-color:var(--gold);background:rgba(212,166,63,.12)}

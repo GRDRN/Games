@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="preload" href="https://games-play-counter.grdrn-games.workers.dev/" as="fetch" crossorigin>
 <script>document.documentElement.className = 'wait'</script>
 </head>
@@ -28,8 +28,8 @@
 <header>
   <div class="hwrap">
     <a href="#/" class="brand"><img src="icon-180.png" width="180" height="180" alt=""><h1><b>GRDRN</b> <span>Games</span></h1></a>
-    <nav aria-label="Filter by genre">
-      <a href="#/" data-g="" class="on" aria-current="true">All</a>
+    <nav aria-label="Categories">
+      <a href="#/" data-g="" class="on" aria-current="true">Home</a>
       <a href="#/racing" data-g="racing">Racing</a>
       <a href="#/sports" data-g="sports">Sports</a>
       <a href="#/action" data-g="action">Action</a>
@@ -38,15 +38,20 @@
       <a href="#/horror" data-g="horror">Horror</a>
       <a href="#/rpg" data-g="rpg">RPG</a>
       <a href="#/cards" data-g="cards" data-n="Card">Cards</a>
+      <a href="#/all" data-g="all">All</a>
     </nav>
   </div>
 </header>
-<main>
-  <div class="sort" role="group" aria-label="Sort the games">
-    <span>Sort</span><button type="button" data-s="plays" aria-pressed="true">Most played</button><button type="button" data-s="new" aria-pressed="false">New and updated</button>
+<!-- The front page's featured games, in this order. Each is a game's folder name. Edit this line to change them. -->
+<main data-featured="maybury last-skate dont-scroll-down turn-em-loose tupelo-heat naskart">
+  <div class="top">
+    <h2 id="title">Featured</h2>
+    <div class="sort" role="group" aria-label="Sort the games">
+      <span>Sort</span><button type="button" data-s="plays" aria-pressed="true">Most played</button><button type="button" data-s="new" aria-pressed="false">New and updated</button>
+    </div>
   </div>
   <article class="card g" id="naskart" data-genre="racing">
-    <a class="cover" href="naskart/" tabindex="-1" aria-hidden="true"><img src="covers/naskart.webp?v=2" width="1280" height="720" alt=""></a>
+    <a class="cover" href="naskart/" tabindex="-1" aria-hidden="true"><img src="covers/naskart.webp?v=2" width="1280" height="720" alt="" loading="lazy"></a>
     <div class="bd">
       <div class="meta"><span class="chip">Racing</span></div>
       <h2>NASKART</h2>
@@ -56,7 +61,7 @@
     <template><p>Stock kart thunder with the LBRL field. Pick one of 22 league drivers and race seven rivals on nine tracks, from a desert canyon to a misty forest. Run single races or a season for the LBRL Cup.</p><dl><dt>On a phone</dt><dd>Thumb slider to steer, with Gas, Brake, E-brake and Boost buttons. Tap the E-brake while steering to drift.</dd><dt>On a keyboard</dt><dd>Arrows or WASD to drive, Space to drift, Shift to boost, E to use an item, P to pause.</dd></dl></template>
   </article>
   <article class="card g" id="fourth-and-legacy" data-genre="sports">
-    <a class="cover" href="fourth-and-legacy/" tabindex="-1" aria-hidden="true"><img src="covers/fourth-and-legacy.webp?v=2" width="1280" height="720" alt=""></a>
+    <a class="cover" href="fourth-and-legacy/" tabindex="-1" aria-hidden="true"><img src="covers/fourth-and-legacy.webp?v=2" width="1280" height="720" alt="" loading="lazy"></a>
     <div class="bd">
       <div class="meta"><span class="chip">Sports</span></div>
       <h2>Fourth &amp; Legacy</h2>
@@ -76,7 +81,7 @@
     <template><p>Two-on-two cartoon basketball with no referee. Pick a pair of misfits, from a swamp gator to a pepperoni pizza, then dunk, shove and break the backboard. Tour five arenas, play a single game, or share the screen with a friend.</p><dl><dt>On a phone</dt><dd>Hold it sideways. Left thumb moves. Right thumb has Shoot, Pass, Turbo and Gag. Tap Turbo then Shoot near the rim for a big dunk. Without the ball, Shoot blocks and Pass steals.</dd><dt>On a keyboard</dt><dd>Arrows or WASD to move, Shift for turbo, J to shoot or block, K to pass or steal, I for your gag, U to switch player, Esc to pause. Gamepads work too.</dd></dl></template>
   </article>
   <article class="card g" id="little-naskart" data-genre="racing">
-    <a class="cover" href="little-naskart/" tabindex="-1" aria-hidden="true"><img src="covers/little-naskart.webp?v=2" width="1280" height="720" alt=""></a>
+    <a class="cover" href="little-naskart/" tabindex="-1" aria-hidden="true"><img src="covers/little-naskart.webp?v=2" width="1280" height="720" alt="" loading="lazy"></a>
     <div class="bd">
       <div class="meta"><span class="chip">Racing</span><span class="size">10 to 18 MB</span></div>
       <h2>Little NASKART</h2>
@@ -86,7 +91,7 @@
     <template><p>NASKART shrunk down to bug size. Build a car from a soda can, a matchbox or a sardine tin, put a bug at the wheel, and race around a muddy backyard and a sandbox. Win pocket change, spend it on parts, or create your own driver.</p><dl><dt>On a phone</dt><dd>Thumb slider to steer, with Gas, Brake, E-brake and Boost buttons. Tap the E-brake while steering to drift.</dd><dt>On a keyboard</dt><dd>Arrows or WASD to drive, Space to drift, Shift to boost, E to use an item, P to pause.</dd></dl></template>
   </article>
   <article class="card g" id="leafslide" data-genre="racing">
-    <a class="cover" href="leafslide/" tabindex="-1" aria-hidden="true"><img src="covers/leafslide.webp?v=2" width="1280" height="720" alt=""></a>
+    <a class="cover" href="leafslide/" tabindex="-1" aria-hidden="true"><img src="covers/leafslide.webp?v=2" width="1280" height="720" alt="" loading="lazy"></a>
     <div class="bd">
       <div class="meta"><span class="chip">Racing</span><span class="size">3 MB</span></div>
       <h2>Leafslide</h2>
@@ -316,6 +321,7 @@
     </div>
     <template><p>A practice table for old-school Magic. Play real tournament decks from nine formats against the computer or a friend, with the rules enforced, sideboarding and a deck builder.</p><p>An unofficial, free fan game, not made, endorsed or sponsored by Wizards of the Coast. Card names and rules text belong to Wizards of the Coast. The paintings and frames were made for this game.</p><dl><dt>On a phone</dt><dd>Hold it sideways. Drag a card up from your hand to play it, or tap it for its choices. Hold any card to read it in full. Tap your creatures to attack and block.</dd><dt>On a computer</dt><dd>Click or drag cards with the mouse, and double-click any card to read it.</dd><dt>With a friend</dt><dd>Tap Play a friend, start a game and send them the code. They open this same page and type it in.</dd></dl></template>
   </article>
+  <section class="cats" aria-labelledby="ct"><h2 id="ct">Categories</h2><div id="cats"></div><a class="all" href="#/all">See all games</a></section>
 </main>
 <footer>
   <p>Your saves stay in this browser, on this device. Play counts are totals only, with nothing kept about who played.</p>
@@ -323,6 +329,6 @@
 </footer>
 <dialog id="sheet" aria-labelledby="sh"><h2 id="sh"></h2><div id="sb"></div><div class="act"><a class="play">Play</a><button class="how" type="button">Close</button></div></dialog>
 <script src="plays.js?v=1"></script>
-<script src="site.js?v=2"></script>
+<script src="site.js?v=3"></script>
 </body>
 </html>
