@@ -30,7 +30,7 @@ const V3=THREE.Vector3;
 // air: thin haze, thicker low down, glowing towards the sun
 export const AIR=`uniform vec3 uSun,uFogC,uFogS,uSunC;uniform vec4 uFog;
  vec4 air(vec3 wd,float d){float y0=cameraPosition.y-uFog.z,dy=wd.y*d*.09,a=exp(-max(y0,0.)*.09);float m=a*(abs(dy)<.01?1.:(1.-exp(-min(max(dy,-3.),20.)))/dy);
-  float f=1.-exp(-d*(uFog.x+uFog.y*m)-pow(d*uFog.w,3.));float g=max(dot(wd,uSun),0.);return vec4(mix(uFogC,uFogS,pow(g,5.)*.85+pow(g,24.)*.6),f);}`;
+  float f=1.-exp(-d*(uFog.x+uFog.y*m)-pow(d*uFog.w,3.));float g=max(dot(wd,uSun),0.);return vec4(mix(uFogC,uFogS,pow(g,8.)*.80+pow(g,26.)*.6),f);}`;
 export class Stage{
  constructor(canvas,q){this.q=q;const r=this.r=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NoToneMapping;r.info.autoReset=false;
   this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(50,1,.3,1500);
@@ -89,7 +89,7 @@ export class Stage{
   this.mVolB=S('varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec4 c=texture2D(t,v);vec3 s=c.rgb;float w=1.;for(int i=-3;i<4;i++){if(i==0)continue;vec4 q=texture2D(t,v+d*float(i));float k=exp(-abs(q.a-c.a)/(c.a*.25+.6))*(1.-abs(float(i))*.18);s+=q.rgb*k;w+=k;}gl_FragColor=vec4(s/w,c.a);}',{t:tv(),d:v2()});
   this.mBright=S('varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*px;vec3 s=min(texture2D(t,v+o).rgb,vec3(9.));if(!(s.r>=0.))s=vec3(0.);c+=s*smoothstep(.8,2.2,max(s.r,max(s.g,s.b)));}gl_FragColor=vec4(c*.25,1.);}',{t:tv(),px:v2()});
   this.mBlur=S('varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.2;for(int i=1;i<6;i++){float f=float(i);float w=.16*exp(-f*f*.09);c+=(texture2D(t,v+d*f).rgb+texture2D(t,v-d*f).rgb)*w;}gl_FragColor=vec4(c,1.);}',{t:tv(),d:v2()});
-  this.mFinal=S(`varying vec2 v;uniform sampler2D t,b,ao,vo,z;uniform vec2 res;uniform float expo,asp,time,dof,on;${LIN}
+  this.mFinal=S(`varying vec2 v;uniform sampler2D t,b,ao,vo,z;uniform vec2 res;uniform float expo,asp,time,dof,on;uniform vec3 shc;${LIN}
    vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
    void main(){vec3 c=texture2D(t,v).rgb;float d=lin(texture2D(z,v).r);
     #ifdef DOF
@@ -99,8 +99,8 @@ export class Stage{
     float a=1.;{vec2 p=2./res;float bw=0.;a=0.;for(int i=0;i<4;i++){vec2 q=texture2D(ao,v+vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5)*p).rg;float k=1./(.02+abs(q.g-d)/d);a+=q.r*k;bw+=k;}a/=bw;}
     float l0=dot(c,vec3(.3,.59,.11));a=mix(1.,a,on);c*=mix(vec3(a),mix(vec3(a),vec3(1.),.55),smoothstep(.5,2.2,l0))*mix(vec3(1.),vec3(1.06,1.,.94),(1.-a)*.5);
     c+=texture2D(vo,v).rgb*on;c+=texture2D(b,v).rgb*.13;c*=expo;c=aces(c);
-    float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.06);c=mix(c,c*c*(3.-2.*c),.30);c*=mix(vec3(.90,1.0,1.06),vec3(1.04,1.,.93),smoothstep(.04,.62,l));
-    c*=1.-.34*smoothstep(.42,1.15,length((v-.5)*vec2(min(asp,1.7),1.))*1.3);c=pow(max(c,0.),vec3(1./2.2));float g=fract(sin(dot(v*res+fract(time)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.014*(1.-l*.5);gl_FragColor=vec4(c,1.);}`,{t:tv(),b:tv(),ao:tv(),vo:tv(),z:tv(),res:v2(),expo:{value:1.72},asp:{value:1},time:{value:0},dof:{value:1},on:{value:1},nf:this.nf},this.q.dof?{DOF:1}:{})}
+    float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.06);c=mix(c,c*c*(3.-2.*c),.30);c*=mix(shc,vec3(1.04,1.,.94),smoothstep(.03,.50,l));
+    c*=1.-.34*smoothstep(.42,1.15,length((v-.5)*vec2(min(asp,1.7),1.))*1.3);c=pow(max(c,0.),vec3(1./2.2));float g=fract(sin(dot(v*res+fract(time)*91.,vec2(12.9898,78.233)))*43758.5453)-.5;c+=g*.014*(1.-l*.5);gl_FragColor=vec4(c,1.);}`,{t:tv(),b:tv(),ao:tv(),vo:tv(),z:tv(),res:v2(),expo:{value:1.72},asp:{value:1},time:{value:0},dof:{value:1},on:{value:1},shc:{value:new V3(.9,1,1.06)},nf:this.nf},this.q.dof?{DOF:1}:{})}
  resize(w,h,dpr){const W=Math.round(w*dpr),H=Math.round(h*dpr);this.r.setPixelRatio(1);this.r.setSize(W,H,false);this.W=W;this.H=H;this.rt?.depthTexture?.dispose();this.rt?.dispose();for(const k of['a1','a2','v1','v2','b1','b2'])this[k]?.dispose();
   this.rt=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:this.q.msaa,depthTexture:new THREE.DepthTexture(W,H,THREE.UnsignedIntType)});const T=(k,o={})=>new THREE.WebGLRenderTarget(Math.max(2,W/k|0),Math.max(2,H/k|0),{type:THREE.HalfFloatType,depthBuffer:false,...o});this.a1=T(2);this.a2=T(2);this.v1=T(4);this.v2=T(4);this.b1=T(4);this.b2=T(4);
   this.cam.aspect=w/h;this.cam.updateProjectionMatrix();this.mFinal.uniforms.res.value.set(W,H);this.mFinal.uniforms.asp.value=w/h}
