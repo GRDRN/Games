@@ -64,13 +64,15 @@
     }
     for (const [k, o] of old) if (o.el && !now.has(k)) { // cards that left go to their pile
       const c = byId.get(k), to = !c || o.sid ? null : c.zone === 'hand' ? $(c.owner ? '.backs' : '.hand') : pile(`${c.owner}:${c.zone}`); if (!to || c.zone === 'stack') continue;
-      const g = ghost(o.el, o), b = spot(to); anim(g, [{ rotate: o.r + 'deg' }, { rotate: o.r + 'deg', translate: '0 0', offset: .25 }, { translate: `${b.x - o.x}px ${b.y - o.y}px`, scale: .35, opacity: .2, rotate: '0deg' }], 620, { delay: late, fill: 'both' }).onfinish = () => g.remove();
+      const slow = news.some(f => f.t === 'gone' && f.oid === o.oid), g = ghost(o.el, o), b = spot(to); if (slow) g.classList.add('going'); anim(g, [{ rotate: o.r + 'deg' }, { rotate: o.r + 'deg', translate: '0 0', offset: slow ? .55 : .25 }, { translate: `${b.x - o.x}px ${b.y - o.y}px`, scale: .35, opacity: .2, rotate: '0deg' }], slow ? 1250 : 620, { delay: late, fill: 'both' }).onfinish = () => g.remove();
     }
     if (hits.length) for (const [k, o] of old) if (o.red && !(G.combat && G.step !== 'damage')) { const el = now.get(k); if (el) { anim(el, [{ translate: '0 0' }, { translate: `0 ${o.mine ? -52 : 52}px`, offset: .35 }, { translate: '0 0' }], 420, { composite: 'add' }); late = 160; } }
     const life = [0, 0]; for (const f of news) if (f.t === 'life') life[f.p] += f.n;
     life.forEach((v, p) => { const at = $(`[data-a="face:${p}"] .ava`); if (!v || !at) return; float(spot(at), v > 0 ? '+' + v : '−' + -v, v > 0 ? 'good' : 'bad', late); if (v < 0) { anim(at, [{ translate: '0 0' }, { translate: '-7px 0' }, { translate: '7px 0' }, { translate: '-4px 0' }, { translate: '0 0' }], 360, { delay: late }); if (!p) { const h = document.createElement('i'); h.className = 'hurtme'; fx.append(h); anim(h, [{ opacity: Math.min(.6, .25 - v * .07) }, { opacity: 0 }], 650, { delay: late }).onfinish = () => h.remove(); } } });
     const sum = new Map(); for (const f of news) if (f.t === 'hit') sum.set(f.oid, (sum.get(f.oid) || 0) + f.n);
     for (const [oid, v] of sum) { const o = [...old.values()].find(x => x.oid === oid); if (o) float(o, '−' + v, 'bad', late); }
+    const words = news.filter(f => f.t === 'gone' && f.how); for (const f of words) { const o = [...old.values()].find(x => x.oid === f.oid); if (o) float(o, f.how, (f.how === 'To hand' ? 'good' : 'bad') + ' tag', late + (sum.has(f.oid) ? 420 : 0)); }
+    for (const f of news) if (f.t === 'pump') { const o = [...old.values()].find(x => x.oid === f.oid); if (o) float(o, f.text, (f.good ? 'good' : 'bad') + ' tag', 0); }
     if (kinds.has('counter')) { const m = $('.mid'); if (m) float(spot(m), 'Countered', 'good word', 0); }
     if (newTurn && !G.over) { const e = document.createElement('div'); e.className = 'banner ' + (G.active ? 'opp' : ''); e.textContent = G.active ? 'Their turn' : 'Your turn'; e.style.top = spot($('.mid')).y + 'px'; fx.append(e); anim(e, [{ opacity: 0, scale: .85 }, { opacity: 1, scale: 1, offset: .2 }, { opacity: 1, scale: 1, offset: .7 }, { opacity: 0, scale: 1.05 }], 1050).onfinish = () => e.remove(); }
   }
@@ -116,5 +118,5 @@
   document.addEventListener('pointercancel', drop);
   addEventListener('contextmenu', e => { if (e.target.closest('.hand')) e.preventDefault(); });
 
-  BR.stage = { key, before, after, arrows, fan, floor, fit, on, snd, music, clean: () => { fx.textContent = ''; }, justHeld: e => muted && performance.now() - muted.t < 400 && Math.hypot(e.clientX - muted.x, e.clientY - muted.y) < 4 };
+  BR.stage = { cue: () => play('card'), key, before, after, arrows, fan, floor, fit, on, snd, music, clean: () => { fx.textContent = ''; }, justHeld: e => muted && performance.now() - muted.t < 400 && Math.hypot(e.clientX - muted.x, e.clientY - muted.y) < 4 };
 })();
