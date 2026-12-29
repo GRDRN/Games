@@ -1,5 +1,5 @@
 // The storm as numbers only: no drawing here, so bots can chase it in Node.
-import {TUNE} from './days.js';
+import {TUNE} from './days.js?v=2';
 export const YD=1.0936;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},hyp=Math.hypot;
 export {clamp,ss};
