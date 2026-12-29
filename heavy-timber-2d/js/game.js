@@ -1,9 +1,10 @@
 // Heavy Timber 2D. A side-on hunt in detailed pixel art with moving light, water reflections and weighty hits.
-import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=14';
-import {Sound} from './sound.js?v=14';
-import {solve} from './ballistics.js?v=14';
-import * as C from './camp.js?v=14';
-import * as F from './shotcam.js?v=14';
+import {U,setUI,clear,T,plate,fade,bar,burst,wide,INK,GOLD,ICE,RED,LEAF,GREY} from './ui.js?v=15';
+import {Sound} from './sound.js?v=15';
+import {solve} from './ballistics.js?v=15';
+import * as C from './camp.js?v=15';
+import * as F from './shotcam.js?v=15';
+import {lit,blades} from './lit.js?v=15';
 const $=i=>document.getElementById(i),cv=$('c'),hv=$('h'),X=cv.getContext('2d',{alpha:false}),S=new Sound(),R=Math.random,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ease=x=>x*x*(3-2*x),KEY='heavy-timber-16';
 const H=224,ZOOM=9,ZERO=250,SPAN=1100; // every layer is painted twice: for the open view, and with finer detail for the scope
 // A stand is its painted layers [how fast each slides, where it hangs], which of them go behind each lane, and where deer walk:
@@ -59,6 +60,7 @@ let held='g270';async function rifle(){const id=C.S.gun;if(!img[id])await Promis
 const fine=k=>KIND[k].elk||k==='hog'?[110,160]:k==='turkey'?[120,190]:BIG?[190,300]:[190],near=[],ask={};function closeup(kind){near.splice(near.indexOf(kind)>>>0,1);near.push(kind);for(const z of fine(kind)){const n=kind+z;if(!img[n]&&!ask[n]){ask[n]=1;const i=new Image;i.src=`assets/${n}.webp?v=${/^(cow|bull(?!et)|royal)/.test(n)?8:/^v/.test(n)?9:6}`;i.decode().then(()=>img[n]=i,()=>0).finally(()=>ask[n]=0)}}
  while(near.length>(ST.wild?3:2)){const o=near.findIndex(q=>!deer.some(d=>d.kind===q&&!d.paid));if(o<0||o===near.length-1)break;const[q]=near.splice(o,1);for(const z of fine(q))delete img[q+z]}}
 // on a slow device the picture first drops to one screen pixel per art pixel, then loses the glow and sun shafts
+const setIn=!/look=old/.test(location.search); // ?look=old draws the animals the way they were
 let easy=0,pace=16,calm=0;
 function watch(ms){if(ms<200&&(mode==='hunt'||mode==='title'))pace+=(ms-pace)*.03;if(++calm>90&&pace>25&&easy<2){easy++;calm=0;pace=16;size()}}
 function size(){const w=innerWidth,h=innerHeight,p=h>w*1.05;$('app').classList.toggle('port',p);W=p?256:clamp(Math.round(H*w/h),300,520);const px=(p?w*H/W:h)*devicePixelRatio;k=px>H*2.6&&!easy?4:2;cv.width=W*k;cv.height=H*k;$('v').style.height=p?w*H/W+'px':'100%';const u=clamp(px/H,1.5,5);hv.width=Math.round(W*u);hv.height=Math.round(H*u);setUI(hv.getContext('2d'),u);glow.canvas.width=W/2|0;glow.canvas.height=H/2;glow.imageSmoothingEnabled=true;aim.x=clamp(aim.x,8,W-8)}
@@ -91,12 +93,17 @@ function sheet(d,m,f=frame(d)){const F=info[d.kind].ppm;let b=0,bs=9;for(const z
 const tint=canvas(4,4);
 function blot(x,y,w,h,a){X.globalAlpha=a;X.imageSmoothingEnabled=true;X.drawImage(soft.canvas,P(x-w),P(y-h),P(w*2),P(h*2));X.imageSmoothingEnabled=false;X.globalAlpha=1}
 function sprite(d){const L=LANES[d.lane],z=view.z,dpu=zoomed()?2:k,[i,c,r]=sheet(d,L.ppm*z*dpu*(d.sz||1)),[ax,ay,w,h,ox,oy]=c,e=r/dpu,jit=stop>0&&d.flash>0?Math.sin(real*150)*1.6:0,x=VX(d.x-cam*L.f)+jit,lie=d.an==='fall'&&!L.wade?Math.max(0,-(oy+h)*e-.02*L.ppm*z)*clamp(d.fr/9):0,base=VY(d.y),y=base+lie+(d.sink||0)*L.ppm*z,X0=d.dir>0?x+ox*e:x-(ox+w)*e;if(X0>W+20||X0+w*e<-20)return;
- let vis=h;if(L.wade)vis=clamp(Math.floor((base-(y+oy*e))/e),0,h);else{const f=(d.an==='fall'?1.15:.8)*bulk(d),b=Math.min(1,bulk(d)),up=d.an==='fall'?.13*b*L.ppm*z*clamp(d.fr/9):0,a=clamp(1+(d.sink||0)/4);blot(x+L.ppm*z*.10*b,base+z*.6*b-up,L.ppm*z*f,L.ppm*z*.13*b,.55*a);blot(x,base-up,L.ppm*z*f*.6,L.ppm*z*.07*b,.5*a)}
- let s=i,sx=ax,sy=ay;if(d.flash>0){const T=tint.canvas;T.width=w;T.height=h;tint.drawImage(i,ax,ay,w,h,0,0,w,h);tint.globalCompositeOperation='source-atop';tint.fillStyle=`rgba(255,250,232,${clamp(d.flash*14)})`;tint.fillRect(0,0,w,h);tint.globalCompositeOperation='source-over';s=T;sx=sy=0}
- X.save();X.imageSmoothingEnabled=Math.abs(r-1)>.02;if(d.dir<0){X.translate(P(X0)*2+P(w*e),0);X.scale(-1,1)}
+ const q=setIn&&easy<2&&lit(i,i.src,c,d.dir,L.ppm*z*dpu*(d.sz||1)/r,site,clamp((L.yd-100)/300)),down=d.an==='fall'||(d.sink||0)<-.2;
+ if(q&&!L.wade&&!down){ // the shadow falls away to the right, in the animal's own shape
+  const g=-oy*e*k,hw=L.ppm*z*bulk(d);blot(x+hw*.12,base+z*.4,hw*.75,hw*.10,.26);X.save();X.globalAlpha=.46;X.imageSmoothingEnabled=true;X.setTransform(1,0,-.6,.13,P(X0)+.6*g,P(base)-.13*g);X.drawImage(q.s,0,0,w*e*k,h*e*k);X.restore();
+  for(const[fx,fy,fw]of q.feet)blot(X0+fx*e+.015*hw,y+(oy+fy)*e-.004*hw,Math.max(.085*hw,fw*e*.8),.030*hw,.72)}
+ let vis=h;if(L.wade)vis=clamp(Math.floor((base-(y+oy*e))/e),0,h);else if(!q||down){const f=(d.an==='fall'?1.15:.8)*bulk(d),b=Math.min(1,bulk(d)),up=d.an==='fall'?.13*b*L.ppm*z*clamp(d.fr/9):0,a=clamp(1+(d.sink||0)/4);blot(x+L.ppm*z*.10*b,base+z*.6*b-up,L.ppm*z*f,L.ppm*z*.13*b,.55*a);blot(x,base-up,L.ppm*z*f*.6,L.ppm*z*.07*b,.5*a)}
+ let s=i,sx=ax,sy=ay;if(q){s=q.c;sx=sy=0}if(d.flash>0){const T=tint.canvas;T.width=w;T.height=h;tint.drawImage(s,sx,sy,w,h,0,0,w,h);tint.globalCompositeOperation='source-atop';tint.fillStyle=`rgba(255,250,232,${clamp(d.flash*14)})`;tint.fillRect(0,0,w,h);tint.globalCompositeOperation='source-over';s=T;sx=sy=0}
+ X.save();X.imageSmoothingEnabled=Math.abs(r-1)>.02;if(d.dir<0&&!q){X.translate(P(X0)*2+P(w*e),0);X.scale(-1,1)}
  if(vis>0)X.drawImage(s,sx,sy,w,vis,P(X0),P(y+oy*e),w*e*k,vis*e*k);
  if(L.wade){const n=Math.min(vis*e,30*z*L.ppm/38),q=.5*z**.5;for(let v=0;v<n;v+=q){X.globalAlpha=.5*(1-v/n)**.8;X.drawImage(s,sx,sy+vis-(v+q)/e,w,q/e,P(X0+Math.sin(t*4+v*.55/z)*(.4+v*.06/z)*z),P(base+v*.8),w*e*k,Math.ceil(q*.8*k))}}
  X.restore();X.globalAlpha=1;
+ if(q&&!L.wade&&!down&&!ride&&(!zoomed()||d.lane>1)&&L.ppm*z>8){const m=L.ppm*z;blades(X,site,(d.x-L.ppm*bulk(d))/L.ppm,(d.x+L.ppm*bulk(d))/L.ppm,P(m),g=>P(VX(g*L.ppm-cam*L.f)),Math.round(L.y),P(base+m*.02),Math.max(1,Math.round(k/dots())))}
  if(L.wade&&vis>0)for(let r=0;r<5;r++){const q=(t*.6+r*.2)%1,ww=(.30+q*.62)*L.ppm*z,yy=base+q*3.4*z;X.globalAlpha=(1-q)*.85;X.strokeStyle='#eafcf4';X.lineWidth=Math.max(1,k*.5*z**.5*(1-q*.5));X.beginPath();X.ellipse(P(x+d.dir*2),P(yy),P(ww),P(ww*.11),0,-.15+r,2.5+r);X.stroke();X.globalAlpha=1}}
 function scene(){
  rect(0,0,W,H,'#2a62b8');layer('sky',-((t*1.1)%40));for(const n of ST.back[0]){layer(n);if(ride&&/far$/.test(n))turf(FAR)}if(ST.water){river();layer('bank')}if(ride){if(!ST.water)turf(177);defocus(clamp((view.z-1)/3))}else if(view.z>=ZOOM)defocus();if(!ride)haze();
@@ -170,7 +177,7 @@ function hud(){const m=6*60+38+clock/DAY*142,h=Math.floor(m/60);
 // the big slanted words that slam in on a hit
 function callout(){const p=pop,a=clamp(p.t/.13),out=clamp((p.t-p.d)/.18),s=1+(1-ease(a))*1.5,y=p.y||54,z=Math.min(p.z||30,W*.088);U.save();U.globalAlpha=(1-out)*a;U.translate(W/2+out*90,y+z*.36);const w=wide(p.s,z)+44;U.save();U.scale(clamp(a*1.6),1);plate(-w/2,-z*.62,w,z*1.24,fade(-w/2,0,w/2,0,'#0b0f1c00','#0b0f1ce0','#0b0f1ce0','#0b0f1c00'));plate(-w*.42,z*.62,w*.84,1.6,p.c[1]);U.restore();U.scale(s,s);T(p.s,0,-z*.36,z,p.c,1,{line:.16});U.restore();if(p.sub){U.globalAlpha=(1-out)*clamp(p.t*7-1);T(p.sub,W/2+out*90,y+z*1.12,10.5,ICE,1);U.globalAlpha=1}}
 // a deer on the overlay: m units per metre, feet at x,y
-function pose(d,x,y,m,f){if(elk(d)&&!elkIn)return;const[i,c,r]=sheet(d,m*U.canvas.height/H,f),e=m/(m*U.canvas.height/H/r);U.save();U.translate(x,y);U.scale((d.dir||1)*e,e);U.drawImage(i,c[0],c[1],c[2],c[3],c[4],c[5],c[2],c[3]);U.restore()}
+function pose(d,x,y,m,f){if(elk(d)&&!elkIn)return;const[i,c,r]=sheet(d,m*U.canvas.height/H,f),e=m/(m*U.canvas.height/H/r);if(d.dir<0&&setIn&&easy<2){U.drawImage(lit(i,i.src,c,-1,m*U.canvas.height/H/r,site,0).c,0,0,c[2],c[3],x-(c[4]+c[2])*e,y+c[5]*e,c[2]*e,c[3]*e);return}U.save();U.translate(x,y);U.scale((d.dir||1)*e,e);U.drawImage(i,c[0],c[1],c[2],c[3],c[4],c[5],c[2],c[3]);U.restore()}
 const idle=()=>A.look[0]+Math.floor(clamp(Math.sin(real*.5)*5+3,0,6));
 // The Governor's entrance
 function entrance(){const u=intro.t,q=ease(clamp(u*4)),o=ease(clamp((u-2.5)*4)),y=H*.50,h=62;U.save();U.globalAlpha=q*(1-o);plate(-30+(1-q)*-W+o*W,y,W+60,h,fade(0,y,0,y+h,'#3a1408','#8a2f10','#1a0a10'),0);U.beginPath();U.rect(0,y-26,W,h+26);U.clip();for(let i=0;i<26;i++){const x=((i*71+real*420*(1+i%3*.4))%(W+160))-80;U.globalAlpha=.20*q*(1-o);plate(x,y+(i*23)%h,60+i%4*30,.8,'#ffd890',0)}U.globalAlpha=q*(1-o);const m=66,p=info.king.pts[A.look[0]+4].head;pose({kind:'king',dir:1},W*.25-p[0]*m+(1-q)*-160+u*5,y+34+p[1]*m,m,A.look[0]+Math.floor(clamp(u*6,0,6)));U.restore();U.save();U.globalAlpha=q*(1-o);plate(-30,y-1.5,W+60,1.5,'#ffc860',0);plate(-30,y+h,W+60,1.5,'#ffc860',0);const x=W*.44+(1-q)*160-u*4;T('LEGENDARY WHITETAIL',x+3,y+13,10,GOLD);T('THE GOVERNOR',x,y+25,Math.min(30,W*.083),ICE);U.restore()}
