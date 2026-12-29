@@ -7,7 +7,9 @@ const spd=s=>{const n=s.length,m=new Array(n).fill(0);for(let i=1;i<n-1;i++){con
 export const stepAt=(m,t)=>{const s=m.step,d=s.m||spd(s);let i=0;while(i<s.length-1&&s[i+1][0]<=t)i++;const a=s[i],b=s[i+1];if(!b)return a[1];const h=b[0]-a[0],x=Math.min(1,Math.max(0,(t-a[0])/h));return a[1]+(b[1]-a[1])*x*x*(3-2*x)+h*x*(1-x)*((1-x)*d[i]-x*d[i+1])};
 const mv=(n,base,dur,keys,o={})=>{M[n]={n,dur,tr:track(keys,base),step:[[0,0]],hits:[],cancel:dur,turn:.2,...o};const m=M[n],e=m.step.at(-1)[1];
  // a lunge plants the leading foot ahead of where the body will be, and the trailing foot is never left far behind
- if(!m.rel)m.tr.forEach((k,i)=>{const w=stepAt(m,k.t),nx=stepAt(m,m.tr[Math.min(i+1,m.tr.length-1)].t),last=i===m.tr.length-1;for(const f of['rf','lf']){const a=[...k.p[f]],o=f==='rf'?'lf':'rf';if(last&&!/die/.test(n)&&n!=='kneel')a[2]=base[f][2]+e;else{if(!last&&a[2]>k.p[o][2]&&a[2]-w>-.35&&nx-w<.9)a[2]=Math.max(a[2],nx+.20);a[2]=Math.max(w-.46,Math.min(w+.66,a[2]))}k.p={...k.p,[f]:a}}})};
+ // which key lands the blow, and does a foot step through with it
+ const si=m.hits.length?Math.max(1,keys.findIndex(k=>k[0]>=m.hits[0].t0)):1;let pass=null;for(let i=1;i<keys.length-1;i++)for(const f of['rf','lf'])if(keys[i][1][f]&&keys[i][1][f][2]-base[f][2]>.2)pass=f;
+ if(!m.rel)m.tr.forEach((k,i)=>{const w=stepAt(m,k.t),nx=stepAt(m,m.tr[Math.min(i+1,m.tr.length-1)].t),last=i===m.tr.length-1;for(const f of['rf','lf']){const a=[...k.p[f]],o=f==='rf'?'lf':'rf';if(last&&!/die/.test(n)&&n!=='kneel')a[2]=base[f][2]+e;else{if(pass){if(f===pass&&i>=si)a[2]=Math.max(a[2],w+.05,nx+.24)}else if(!last&&i>=si&&nx-w<.9&&base[f][2]>base[o][2])a[2]=Math.max(a[2],nx+.22);a[2]=Math.max(w-.48,Math.min(w+.66,a[2]))}k.p={...k.p,[f]:a}}});m.lead=m.hits.length&&!m.rel?Math.min(.075,.17*m.hits[0].t0):0};
 export const base=(o)=>({...REST,...o});
 // ---- standing
 export const ST={
@@ -15,8 +17,8 @@ export const ST={
  swordBlock:base({hip:[0,-.09,0],hr:[0,-26,0],sp:[9,-20,0],hd:[2,0,0],rh:[-.36,1.02,.06],rd:[-.12,.35,.93],lh:[.10,1.17,.45],ln:[.10,.06,.99],rf:[-.17,0,-.22,-40,0],lf:[.12,0,.22,4,0]}),
  great:base({hr:[0,-24,0],sp:[7,-16,0],rh:[-.20,.95,.24],rd:[-.30,.62,-.72],sx:[1,1],rf:[-.18,0,-.18,-38,0],lf:[.14,0,.20,8,0],ed:[0,0,0]}),
  greatBlock:base({hip:[0,-.08,0],hr:[0,-20,0],sp:[8,-8,0],rh:[-.30,1.22,.40],rd:[.93,.22,.2],sx:[1,0],lh:[.36,1.36,.40],ld:[.9,.2,.2],rf:[-.18,0,-.22,-38,0],lf:[.14,0,.22,8,0]}),
- hay:base({hip:[0,-.05,0],sp:[17,-6,3],hd:[8,6,4],rh:[-.24,.86,.26],rd:[.42,.86,.18],ed:[-.2,-.2,.95],sx:[1,1],rf:[-.16,0,-.10,-22,0],lf:[.15,0,.13,16,0]}),
- watch:base({hip:[0,-.03,0],hr:[0,-12,0],sp:[4,-8,0],rh:[-.34,1.02,.12],rd:[-.04,.985,.16],lh:[.28,1.04,.28],ln:[.45,.0,.9],rf:[-.15,0,-.10,-28,0],lf:[.13,0,.14,8,0]}),
+ hay:base({hip:[0,-.10,0],sp:[17,-6,3],hd:[8,6,4],rh:[-.24,.86,.26],rd:[.42,.86,.18],ed:[-.2,-.2,.95],sx:[1,1],rf:[-.17,0,-.19,-30,0],lf:[.16,0,.20,12,0]}),
+ watch:base({hip:[0,-.06,0],hr:[0,-12,0],sp:[4,-8,0],rh:[-.34,1.02,.12],rd:[-.04,.985,.16],lh:[.28,1.04,.28],ln:[.45,.0,.9],rf:[-.16,0,-.17,-34,0],lf:[.14,0,.19,8,0]}),
  watchUp:base({hip:[0,-.09,0],hr:[0,-30,0],sp:[9,-24,0],rh:[-.36,1.20,-.02],rd:[.10,.02,.99],lh:[.09,1.16,.44],ln:[.08,.05,.99],rf:[-.17,0,-.24,-42,0],lf:[.12,0,.22,4,0]}),
  ring:base({hip:[0,-.10,0],hr:[4,-10,0],sp:[24,-8,2],hd:[4,0,0],rh:[-.36,.84,.22],rd:[.30,-.42,.72],sx:[1,0],lh:[.40,.88,.30],ld:[0,.2,1],rf:[-.23,0,-.14,-28,0],lf:[.22,0,.18,22,0],bl:[.0,1.1,-.6]}),
  ring2:base({hip:[0,-.11,0],hr:[4,8,0],sp:[21,6,0],hd:[4,0,0],rh:[-.42,.92,.18],rd:[-.32,-.52,.60],lh:[.42,.84,.10],ld:[.2,-.9,-.2],rf:[-.23,0,-.10,-28,0],lf:[.22,0,.20,22,0],bl:[.62,.36,-.35]}),
