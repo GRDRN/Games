@@ -58,3 +58,4 @@ body[data-mode=play] :is(#hud,#kit){opacity:1}
 #turn{display:none}@media (orientation:portrait) and (max-width:700px){body.touch #turn{position:fixed;inset:0;z-index:8;display:grid;place-content:center;background:var(--ink);font:400 26px/1.1 'Alfa Slab One',serif;text-align:center;padding:30px}}
 @media (min-height:640px){body:not(.touch) #bars{width:300px}#face{width:76px;height:76px}#hp{height:21px}.select h2{font-size:44px}.info{gap:14px;align-content:center;font-size:19px}.mug{width:72px;height:72px}.stand img{height:98%;top:6%}.shop{padding:28px 5vw;gap:14px}.wares{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.shop h2{font-size:38px}}
 @media (prefers-reduced-motion:reduce){#go.on,#load i,#ctl :is(#bscalp,#bfury).hot{animation:none}#go.on{opacity:1}}
+.shop header{padding-right:54px}
