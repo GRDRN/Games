@@ -1,5 +1,5 @@
 import { Sim, TUNE } from './sim.js';
-import { Film } from './gl.js';
+import { Film } from './gl.js?v=2';
 import { Sound } from './sound.js';
 const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window && navigator.maxTouchPoints > 0, FPS = 12;
 document.body.classList.toggle('touch', touch);
@@ -62,9 +62,12 @@ function frame(dt, t) {
   if (n.hidden && n.lit) { const k = n.covered ? .10 : .75; glows.push([6.19, 1.12, .55, [.75 * k * ck, .30 * k * ck, .07 * k * ck]]); cw = [6.22, 1.45, 1.05, ck * k * .32]; }
   if (fx.push && !n.hidden) glows.push([7.95, 1.7, 1.2, [.05, .025, .01]]);
   glows.push([9.40, .30, .8, [.13 * fk, .055 * fk, .015 * fk]]);
+  const fire = [[9.355, .50, .15, .28, 1], [9.54, .50, .14, .25, 2], [9.445, .50, .24, .52, 3], [9.395, .49, .18, .38, 4], [9.50, .49, .17, .35, 5]].map(([x, z, a, h, i]) => [x + (fl(p12 + i * 9) - .5) * .012, z, a, h * (.8 + .4 * fl(p12 + i * 31)), i]);
+  for (let i = 0; i < 4; i++) { const c = p12 / 26 + i * .27, u = c - Math.floor(c), q = Math.floor(c) * 7 + i; if (u < .8) glows.push([9.45 + (fl(q) - .5) * .2 + Math.sin(u * 9 + q) * .03, .56 + u * .42, .017, [1.1 * (1 - u), .42 * (1 - u), .08]]); }
+  const fill = 1.15 * (1 - fx.flame) * (m ? 0 : 1);
   const L = s.nib && lightsAt(s.nib.x, fk, ck, candle, s.nib.dir), M = s.miss && lightsAt(s.miss.x, fk, ck * .8, candle || (n.hidden && !n.covered && n.lit ? [6.2, 1.1] : null), s.miss.dir);
   film.draw({ t, view: [cam.x + sx, cz, hw, hh], par: [(cam.x - 6.3) * -.012 + sx, 0], lights: [1.15, 1.0 * fk, 1.5 * fx.door, 1.7 * fx.kiln * (.85 + .2 * fl(p12 + 7))], variant: sim.kiln ? 'kiln' : sim.doorOpen || fx.door > .05 ? 'door' : n.hidden ? 'ward' : '',
-    candle: cw, candleCol: [1.35, .82, .42], nib: s.nib && { ...s.nib, ...L }, miss: s.miss && { ...s.miss, ...M }, flame, glows, fgTint: [.5, .55, .62], fade: fx.fade, fear: fx.fear, beam: 1 });
+    candle: cw, candleCol: [1.35, .82, .42], nib: s.nib && { ...s.nib, ...L }, miss: s.miss && { ...s.miss, ...M }, flame, glows, fire, fill, fgTint: [.5, .55, .62], fade: fx.fade, fear: fx.fear, beam: 1 });
   // button and gauges
   const lab = sim.label(), b = $('act'), hot = m && n.hidden && n.lit && m.act === 'lean' && !n.covered; b.classList.toggle('on', !!lab); b.classList.toggle('now', !!hot); if ($('actl').textContent !== (lab || '')) $('actl').textContent = lab || '';
   const arc = n.hidden && n.lit ? sim.hand : sim.dig > 0 ? sim.dig / TUNE.dig : 0; $('arc').style.strokeDasharray = arc.toFixed(3) + ' 1'; $('arc').style.stroke = n.hidden && (sim.hand < .3 || sim.burnt) ? '#ff5a3a' : '#ffd48a';
