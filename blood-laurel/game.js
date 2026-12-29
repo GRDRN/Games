@@ -149,7 +149,7 @@ function heroUpd(h, dt) {
     case 'fin': return;
   }
   phys(h, dt);
-  const half = V.W / 2 / sAt(h.z, W.hz) - 55, lo = V.cam - half, hi = V.cam + half; h.x = clamp(h.x, lo, hi); h.z = clamp(h.z, zmin(), zmax());
+  const half = V.W / 2 / sAt(h.z, W.hz) - 55, lo = V.cam - half, hi = V.cam + half - (S.lock !== null ? S.pad || 0 : 0); h.x = clamp(h.x, lo, hi); h.z = clamp(h.z, zmin(), zmax());
   if ((h.st === 'jump' || (h.st === 'atk' && h.mv.air)) && h.h <= 0 && h.vh <= 0) { st(h, 'idle'); setF(h, 0); F.dust(h.x, h.z, 3); }
   for (const f of S.foes) if (!f.d.fly && f.h < 60 && h.h < 60 && Math.abs(f.z - h.z) < 26 && f.st !== 'lie' && f.st !== 'air') { const w = f.d.hb * .8 + 22, dx = h.x - f.x; if (Math.abs(dx) < w) { const pu = (w - Math.abs(dx)) * (dx < 0 ? -1 : 1); if (f.d.heavy) h.x += pu * .5; else { h.x += pu * .15; f.x -= pu * .2; } } }
 }
@@ -176,7 +176,7 @@ function foeUpd(f, dt) {
     case 'walk': {
       if (d.still) { setF(f, Math.sin(S.t * 1.7 + f.seed) > .7 ? 1 : 0); f.dir = -1; f.z += clamp(dz, -1, 1) * 34 * dt; if (f.cd <= 0 && h.st !== 'dead') choose(f, ad); break; }
       f.dir = dx > 0 ? 1 : -1; const on = Math.abs(sx(f.x, f.z) - V.W / 2) < V.W / 2 - 40; let want = d.boss ? 150 + d.hb : 105 + d.hb; const free = busy() < [1, 2, 3][S.diff] || d.boss; if (d.mv.some(m => m.shot) && f.seed > 4.5 && !d.boss) want = 430; if (!free || f.cd > .5) want += 90 + f.seed * 14;
-      const tx = clamp(h.x - f.dir * want, V.cam - V.W / 2 + 90, V.cam + V.W / 2 - 90), tz = clamp(h.z + (free && f.cd < .6 ? f.oz * .4 : f.oz * 2.4), zmin(), zmax()); let vx = clamp((tx - f.x) / 40, -1, 1), vz = clamp((tz - f.z) / 24, -1, 1); if (h.st === 'dead') vx = vz = 0;
+      const tx = clamp(h.x - f.dir * want, V.cam - V.W / 2 + 90, V.cam + V.W / 2 - 90 - (d.still ? 0 : S.pad || 0)), tz = clamp(h.z + (free && f.cd < .6 ? f.oz * .4 : f.oz * 2.4), zmin(), zmax()); let vx = clamp((tx - f.x) / 40, -1, 1), vz = clamp((tz - f.z) / 24, -1, 1); if (h.st === 'dead') vx = vz = 0;
       for (const o of S.foes) if (o !== f && Math.abs(o.x - f.x) < 70 && Math.abs(o.z - f.z) < 24) { vz += o.z > f.z || (o.z === f.z && o.seed > f.seed) ? -.6 : .6; vx += (o.x > f.x ? -.35 : .35); }
       f.vx = vx * d.spd * (S.diff === 2 ? 1.12 : 1); f.vz = vz * d.spd * .5; const mv = Math.abs(vx) + Math.abs(vz) > .25; if (mv) { if (f.sh.wk) stride(f, dt); else { f.wk += dt * d.spd / 17 * .8; setF(f, d.walk[f.wk % 4 | 0]); } } else setF(f, d.fly ? 1 : 0);
       if (f.cd <= 0 && on && free && h.st !== 'dead' && h.st !== 'air' && h.st !== 'rise' && !S.fin) choose(f, ad); break;
@@ -277,15 +277,24 @@ let wt = 0; function weather(dt) {
 }
 
 // ---------- drawing ----------
+// The stage's light on a fighter. It flickers by the fire and jumps with lightning.
+function lit(o, k = 1) { const s = S.st; if (!V.look || !s.key) return; const T = S.t, f = s.wea === 'ember' ? .86 + .1 * Math.sin(T * 11) + .08 * Math.sin(T * 17.3 + 1) : 1; o.key = s.key; o.rim = [...s.edge, k * f * (1 + S.flash * 1.6)]; }
+// Where a frame touches the ground: runs of solid cells in its two lowest rows, from the sheet's coarse mask.
+const FT = {}; function feet(sh, i) {
+  const c = FT[sh.name] = FT[sh.name] || []; if (c[i]) return c[i]; const f = sh.f[i], b = atob(sh.m[i]), w = Math.ceil(f[2] / 16), h = Math.ceil(f[3] / 16), on = (x, y) => { const n = y * w + x; return b.charCodeAt(n >> 3) >> (7 - (n & 7)) & 1; }, r = [];
+  for (let x = 0, a = -1; x <= w; x++) { const v = x < w && (on(x, h - 1) || on(x, h - 2)); if (v && a < 0) a = x; if (!v && a >= 0) { r.push([((a + x) * 8 - f[4]) * sh.s, (x - a) * 16 * sh.s]); a = -1; } } return c[i] = r;
+}
+function contact(e) { const s = sAt(e.z, W.hz), a = .95 * clamp(1 - e.h / 70, 0, 1); if (a > .02 && !e.rot && !e.planes) for (const [x, w] of feet(e.sh, e.i)) G.quadT(C._t, C.glow, sx(e.x, e.z) + x * e.dir * s * (e.sc || 1), e.z - 1, (w + 46) * s, 30 * s, 0, 0, 0, 0, a); }
 function look(e) {
   const s = S.st, d = e.d || {}, T = S.t, o = { sh: e.sh, i: e.i, x: 0, y: 0, dir: e.dir, rot: e.rot || 0, soak: e.soak, seed: e.seed, rim: s.rim, rd: s.rd, freeze: e.freeze || 0, char: e.char || 0, sc: 1 }; const sc = sAt(e.z, W.hz); o.sc = sc * (e.sc || 1); o.x = sx(e.x, e.z); o.y = e.z - e.h * sc; const br = Math.sin(T * 2.6 + (e.seed || 0)) * .009; o.sq = [1 - br, 1 + br]; if (e.pop) { o.sq[0] *= 1 + e.pop * .05; o.sq[1] *= 1 - e.pop * .035; }
   if (e.st === 'walk' && !e.sh.wk) { o.y -= Math.abs(Math.sin((e.wk || 0) * Math.PI / 2)) * 5 * sc; o.bend = Math.sin((e.wk || 0) * 1.57) * .012; } if (e.st === 'atk') o.shear = .03 * e.dir * (e.pop || 0); if (e.bend) o.bend = e.bend; if (e.shear) o.shear = e.shear; if (e.sq) o.sq = e.sq;
+  lit(o, e.hero ? 1.2 : 1);
   const t = e.tint || [1, 1, 1, 1]; let q = 1; if (S.dim < .98 && !(S.fin && (e === S.fin.f || e === S.hero)) && !S.cine) q = lerp(.5, 1, S.dim); o.tint = [t[0] * s.tint[0] * q, t[1] * s.tint[1] * q, t[2] * s.tint[2] * q, 1]; if (e.a !== undefined) o.tint[3] = e.a;
   if (e.flash > 0) o.flash = [1, .82, .75, e.flash * .42]; if (e.st === 'wind') { const p = clamp(e.t / e.mv.w, 0, 1); o.rim = [1, .25 + .5 * p, .12, .8 + 1.2 * p * (.6 + .4 * Math.sin(T * 34))]; } if (e.hero && S.rage) o.rim = [1.3, .08, .05, 1.6 + .5 * Math.sin(T * 14)]; if (e.st === 'charge') o.rim = [1.2, .3, .1, .6 + e.chg * 2]; if (e.inv > 0 && e.hero && e.st !== 'fin' && e.st !== 'rage') o.tint[3] = Math.sin(S.t * 46) > 0 ? .55 : 1; if (e.dis) o.diss = e.dis; if (e.ember !== undefined) o.ember = e.ember; if (e.planes) o.planes = e.planes; if (e.pv) o.pv = e.pv;
   if (S.xray) { if (S.xray.f === e) { const k = clamp(S.xray.t * 8, 0, 1); o.xray = k; } else { o.tint = [o.tint[0] * .25, o.tint[1] * .25, o.tint[2] * .3, o.tint[3]]; } } return o;
 }
 function drawEnt(e) { if (e.hide || e.st === 'gone') return; const o = look(e); if (e.pt > 0 && e.pf >= 0 && (e.st === 'atk' || e.st === 'act' || e.st === 'fin')) { const q = { ...o, i: e.pf, tint: [...o.tint.slice(0, 3), .32 * o.tint[3]] }; G.sprite(q); } G.sprite(o); if (S.xray && S.xray.f === e) bones(e); }
-function pieceO(p) { const s = sAt(p.z, W.hz), t = p.tint || [1, 1, 1, 1], g = S.st.tint; const o = { sh: p.sh, i: p.i, dir: p.dir, rot: p.rot, sc: s * p.sc, planes: p.planes, soak: p.soak, seed: p.seed, rim: S.st.rim, rd: S.st.rd, freeze: p.freeze, char: p.char, tint: [t[0] * g[0], t[1] * g[1], t[2] * g[2], 1] };
+function pieceO(p) { const s = sAt(p.z, W.hz), t = p.tint || [1, 1, 1, 1], g = S.st.tint; const o = { sh: p.sh, i: p.i, dir: p.dir, rot: p.rot, sc: s * p.sc, planes: p.planes, soak: p.soak, seed: p.seed, rim: S.st.rim, rd: S.st.rd, freeze: p.freeze, char: p.char, tint: [t[0] * g[0], t[1] * g[1], t[2] * g[2], 1] }; lit(o);
   if (p.st === 'stand' || p.st === 'topple') { if (p.x0 === undefined) { const f = p.sh.f[p.i]; p.x0 = p.x - (p.px - f[4]) * p.dir * p.sh.s * p.sc; } p.rot = p.st === 'topple' ? -p.dir * (p.ta || 0) : Math.sin(p.t * 5) * .025; o.rot = p.rot; o.x = sx(p.x0, p.z); o.y = p.z; return o; }
   o.pv = [p.px, p.py]; o.pvc = 1; o.x = sx(p.x, p.z); o.y = p.z - p.h * s; if (p.st === 'cam') { const k = p.k || 0; if (p.sx0 === undefined) { p.sx0 = o.x; p.sy0 = o.y; p.cx = V.W * (.5 + p.dir * -.3); p.cy = 230; } o.x = lerp(p.sx0, p.cx, k); o.y = lerp(p.sy0, p.cy, k) - Math.sin(k * 3.14) * 120; o.sc = s * p.sc * (1 + k * k * 5.2); } return o; }
 function bones(e) {
@@ -294,8 +303,8 @@ function bones(e) {
 }
 function shadow(e, i, x, h, z, a, o = {}) { const s = sAt(z, W.hz); G.sprite({ sh: e.sh, i, dir: e.dir, x: sx(x, z) + h * .3, y: z + 2, sc: s * (e.sc || 1), tint: [0, 0, 0, a * clamp(1 - h / 900, .3, 1)], mode: 1, ...o }); }
 export function draw(T) {
-  const s = S.st; F.flushDecals(); G.begin(); G.drawBg(s, T, S.dim * (S.xray ? .25 : 1), S.flash); const ents = [...S.foes, ...S.extra, S.hero].filter(e => e && !e.hide && e.st !== 'gone');
-  if (S.dim > .3 && !S.xray) for (const e of ents) { if (s.refl && e.h < 200) { const o = look(e); o.y = e.z + e.h * .9; o.mode = 2; o.tint = [o.tint[0], o.tint[1], o.tint[2], s.refl]; o.rot = -o.rot; G.sprite(o); } shadow(e, e.i, e.x, e.h, e.z, .5, e.planes ? { planes: e.planes } : {}); }
+  const s = S.st; V.shd = V.look ? [-s.rd[0] * .7, -.3] : [.55, .26]; F.flushDecals(); G.begin(); G.drawBg(s, T, S.dim * (S.xray ? .25 : 1), S.flash); const ents = [...S.foes, ...S.extra, S.hero].filter(e => e && !e.hide && e.st !== 'gone');
+  if (S.dim > .3 && !S.xray) for (const e of ents) { if (s.refl && e.h < 200) { const o = look(e); o.y = e.z + e.h * .9; o.mode = 2; o.tint = [o.tint[0], o.tint[1], o.tint[2], s.refl]; o.rot = -o.rot; G.sprite(o); } shadow(e, e.i, e.x, e.h, e.z, V.look ? .58 : .5, e.planes ? { planes: e.planes } : {}); if (V.look) contact(e); }
   for (const p of F.pieces) if (p.st === 'fly') { const S1 = sAt(p.z, W.hz); G.quadT(C._t, C.glow, sx(p.x, p.z), p.z + 3, p.w2 * 2.6 * S1, 26 * S1, 0, 0, 0, 0, .45); }
   for (const f of S.foes) if (f.st === 'wind') { const m = f.mv, k = clamp(f.t / m.w, 0, 1); if (m.lane || m.sweep || (m.beam && f.d.boss)) { const w = m.sweep ? 420 : (m.lane || m.beam) + 60, z = f.z, x0 = sx(f.x + f.dir * (f.d.still ? 60 : 40), z); G.quadT(C._t, C.glow, x0 + f.dir * w * .5, z, w * 1.25, m.sweep ? 230 : 78, 0, 1, .1, .05, .25 + .45 * k * (.6 + .4 * Math.sin(S.t * 30)), 1); } }
   for (const q of S.shots) if (q.k === 'boulder' || q.k === 'icicle') G.quadT(C._t, C.ring, sx(q.tx || q.x, q.tz || q.z), q.tz || q.z, 190, 56, 0, 1, .2, .1, .75, 1);
