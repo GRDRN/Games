@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Say Again</title>
+<meta name="description" content="Say Again is a free 3D dinosaur island escape game in your browser. A shipwreck, a radio, and hunters that copy your friend's voice. Sneak, throw stones, light flares and reach the boat. Plays on phones and computers.">
+<meta property="og:type" content="website"><meta property="og:title" content="Say Again">
+<meta property="og:description" content="A storm, a mayday, and an island that learned to talk. Free in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/say-again.jpg?v=1"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#05080c">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="hp" aria-label="Health"><i></i><i></i><i></i></div><p id="goal"></p></div>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div id="tell" role="status"></div>
+  <div id="mark" hidden><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg><b></b></div><div id="threat"></div><div id="dot" hidden></div>
+  <button id="use" class="btn"><span id="useT">Use</span><kbd>E</kbd></button>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="low" class="btn big"><svg viewBox="0 0 24 24"><path d="M13 5.500a1.700 1.700 0 1 0 0-.01M12 9l-4 3 5 3-2 5M8 12l-3 4M12 9l4 3 3-1"/></svg><span id="lowT">Crouch</span><kbd>C</kbd></button>
+  <button id="throw" class="btn"><svg viewBox="0 0 24 24"><path d="M5 17l2-7 6-3 5 4 1 6Z"/></svg><b id="stoneN">0</b><kbd>Click</kbd></button>
+  <button id="flare" class="btn" hidden><svg viewBox="0 0 24 24"><path d="M12 21V11M12 8V3M8 9 5 6M16 9l3-3M9 21h6"/></svg><b id="flareN">0</b><kbd>Q</kbd></button>
+  <button id="skipT" hidden>Skip the lesson</button>
+</div>
+<div id="film" hidden><i></i><i></i><button id="skipF">Skip scene</button></div>
+<div id="cap" hidden></div>
+<div id="title" class="screen"><div class="wrap"><h1>Say Again</h1><p class="sub">A storm, a mayday, and an island that learned to talk.</p><p id="load"><span id="loadT">Loading the island</span><i><b id="loadB"></b></i></p><div id="menu" hidden><button id="cont" hidden>Continue</button><button id="new">New game</button><button id="chap" hidden>Chapters</button><button id="set">Settings</button></div><p class="credit">Best with headphones. All voices are computer-made.</p></div></div>
+<div id="load2" class="screen" hidden><div id="pic"></div><div class="wrap"><h2 id="areaN"></h2><p id="areaT"></p><p id="bar"><i><b id="barB"></b></i></p><button id="go" hidden>Go on</button></div></div>
+<div id="paused" class="screen dim" hidden><div class="wrap"><h2>Paused</h2><button id="resume">Keep playing</button><button id="notes">Notes</button><button id="retry">Last checkpoint</button><button id="set2">Settings</button><button id="quit">Main menu</button></div></div>
+<div id="settings" class="screen dim" hidden><div class="wrap wide"><h2>Settings</h2><div id="opts"></div><button id="setX">Done</button></div></div>
+<div id="chapters" class="screen dim" hidden><div class="wrap wide"><h2>Chapters</h2><div id="chaps"></div><button id="chapX">Back</button></div></div>
+<div id="page" class="screen dim" hidden><div class="paper"><p id="pageT"></p><div class="row"><button id="prev">Back</button><button id="pageX">Close</button><button id="nextP">Next</button></div></div></div>
+<div id="dead" class="screen" hidden><div class="wrap"><p id="deadT"></p><p id="deadS" class="sub"></p><button id="again">Try again</button><button id="menuB">Main menu</button></div></div>
+<div id="end" class="screen" hidden><div class="wrap"><h2>Say Again</h2><p id="endT" class="sub"></p><p class="credit">Made with Claude. Voices are computer-made. Some animal and sea recordings are from the U.S. National Park Service.</p><button id="endB">Main menu</button></div></div>
+<div id="lost" class="screen" hidden><div class="wrap"><p>The picture was lost. Your last checkpoint is safe.</p><button onclick="location.reload()">Open it again</button></div></div>
+<script src="fullscreen.js" data-show="#title:not([hidden]),#paused:not([hidden]),#dead:not([hidden]),#end:not([hidden]),#load2:not([hidden])"></script>
+<script type="module" src="js/main.js"></script>
+<script src="../plays.js" defer></script></body></html>
