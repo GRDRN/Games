@@ -172,3 +172,5 @@ input#dname{font:600 18px Vollkorn,serif;padding:10px 12px;min-height:46px;borde
 @media(orientation:landscape) and (max-aspect-ratio:13/10){.stk{width:196px}}
 @media(orientation:landscape) and (max-height:520px){.lane{flex:0 1 auto}}
 #say.long .txt{padding-bottom:48px;overflow-y:auto;scrollbar-width:none}#say.long .cardbox{width:clamp(104px,30vw,150px)}
+.split .lp{width:52px;height:44px;min-height:0;padding:0;border-radius:5px;flex:none;background:#2b2115 center 24%/cover}.split>div{padding:5px 0}.split small{display:block;opacity:.8}.split small.dies{color:#ff9c82;opacity:1;font-weight:700}.split button:not(.lp){width:46px;min-height:44px;padding:0;font-size:1.35rem;line-height:1}.split b{min-width:1.3em;text-align:center;font-size:1.25rem}
+.split>div>span{flex:1}

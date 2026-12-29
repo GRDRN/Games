@@ -261,6 +261,9 @@
   // ---------- combat ----------
   const canAttack = (G, p) => { const truce = up(G, 'The Long Truce').length; return creatures(G, p).filter(c => !c.tapped && (!c.sick || has(G, c, 'haste')) && !(truce && pt(G, c)[0] >= 3)); };
   const canBlock = (G, b, a) => !b.tapped && !has(G, b, 'noblock') && (!has(G, a, 'flying') || has(G, b, 'flying'));
+  // Damage split among several blockers: kill them in turn, what is left goes on the last (or past them all with trample).
+  const fill = (need, n, tr) => need.map((k, i) => { const v = !tr && i === need.length - 1 ? n : Math.min(n, k); n -= v; return v; });
+  const shared = (usual, n, said) => Array.isArray(said) && said.length === usual.length && said.every(v => Number.isInteger(v) && v >= 0) && said.reduce((x, y) => x + y, 0) === n ? said : usual;
   function* combat(G, atOnce) {
     const p = G.active, d = other(p); G.combat = null; if (!canAttack(G, p).length) return;
     if (!atOnce) { G.step = 'begincombat'; yield* priority(G); if (G.over) return; }
@@ -271,7 +274,8 @@
     yield* priority(G); if (G.over) return;
     G.step = 'block'; const here = o => { const c = find(G, o); return c && isCreature(c) ? c : null; }, live = G.combat.att.filter(x => here(x.a)), bl = creatures(G, d).filter(b => live.some(x => canBlock(G, b, find(G, x.a))));
     if (live.length && bl.length) for (const [b, a] of yield { kind: 'block', p: d, attackers: live.map(x => x.a), options: bl.map(b => ({ b: b.oid, can: live.filter(x => canBlock(G, b, find(G, x.a))).map(x => x.a) })), prompt: 'Choose blockers' }) { const x = live.find(y => y.a === a); x.by.push(b); x.blocked = true; log(G, `${find(G, b).name} blocks ${find(G, a).name}.`, d, 'block', find(G, b).name); }
-    for (const x of live) if (x.by.length > 1) x.by = yield { kind: 'damageorder', p, a: x.a, items: x.by, prompt: `Who takes damage from ${find(G, x.a).name} first?` };
+    // Games begun before 2026-12-29 line the blockers up instead of splitting the damage; their saves replay that way.
+    if (!G.split) for (const x of live) if (x.by.length > 1) x.by = yield { kind: 'damageorder', p, a: x.a, items: x.by, prompt: `Who takes damage from ${find(G, x.a).name} first?` };
     yield* priority(G); if (G.over) return; G.step = 'damage';
     const fs = o => { const c = here(o); return c && has(G, c, 'first strike'); }, first = G.combat.att.some(x => fs(x.a) || x.by.some(fs)), struck = new Set();
     for (const round of first ? [1, 2] : [2]) {
@@ -281,6 +285,7 @@
         if (a && acts(a)) {
           let n = Math.max(0, pt(G, a)[0]); const s = { name: a.name, card: a, ctrl: a.ctrl }, tr = has(G, a, 'trample');
           if (!x.blocked) hits.push([s, 'p' + d, n]);
+          else if (G.split && by.length > 1) { const need = by.map(b => Math.max(0, pt(G, b)[1] - b.damage)), all = need.reduce((x, y) => x + y, 0); let k = fill(need, n, tr); if (n > 0 && n < all) k = shared(k, n, yield { kind: 'split', p, a: x.a, items: oids(by), need, n, prompt: `Split ${a.name}'s ${n} damage` }); k.forEach((v, i) => { if (v > 0) hits.push([s, by[i].oid, v]); n -= v; }); if (tr && n > 0) hits.push([s, 'p' + d, n]); }
           else { by.forEach((b, i) => { const need = Math.max(0, pt(G, b)[1] - b.damage), k = !tr && i === by.length - 1 ? n : Math.min(n, need); if (k > 0) hits.push([s, b.oid, k]); n -= k; }); if (tr && n > 0) hits.push([s, 'p' + d, n]); }
         }
         if (a) for (const b of by) if (acts(b)) hits.push([{ name: b.name, card: b, ctrl: b.ctrl }, a.oid, Math.max(0, pt(G, b)[0])]);
@@ -331,7 +336,7 @@
   function machine(G, gen) { const M = { G, req: null, answers: [] }; M.answer = a => { M.answers.push(a); const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; }; M.req = gen.next().value || null; return M; }
   // setup: { seed, names:[a,b], lists:[[[name,count]..],..], first }. prep(G) lets a test arrange the table.
   function start(setup, prep) {
-    const G = { names: setup.names, active: setup.first || 0, turn: 0, step: 'mulligan', bf: [], stack: [], trig: [], log: [], fx: [], oid: 1, sid: 1, over: false, winner: null, combat: null, rand: rng(setup.seed) }; let id = 0;
+    const G = { split: !!setup.split, names: setup.names, active: setup.first || 0, turn: 0, step: 'mulligan', bf: [], stack: [], trig: [], log: [], fx: [], oid: 1, sid: 1, over: false, winner: null, combat: null, rand: rng(setup.seed) }; let id = 0;
     G.p = [0, 1].map(p => ({ life: 20, pool: [0, 0, 0, 0, 0, 0], buried: 0, extra: 0, casts: 0, hand: [], gy: [], exile: [], lib: setup.lists[p].flatMap(([name, n]) => Array.from({ length: n }, () => ({ id: id++, name, owner: p, ctrl: p, zone: 'lib', oid: G.oid++, mods: [], ...fresh }))) }));
     return machine(G, prep ? (function* () { prep(G); while (!G.over) yield* turn(G); })() : game(G));
   }

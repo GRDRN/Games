@@ -252,6 +252,14 @@
     return out;
   }
 
+  // Kill the best set of blockers the damage can reach; anything over goes on the best one still standing.
+  function split(G, q) {
+    const v = q.items.map(o => cv(G, find(G, o)) + .01); let top = 0, at = -1;
+    for (let m = 0; m < 1 << Math.min(q.items.length, 10); m++) { let k = 0, w = 0; q.need.forEach((x, i) => { if (m >> i & 1) { k += x; w += v[i]; } }); if (k <= q.n && w > at) { at = w; top = m; } }
+    const out = q.need.map((x, i) => top >> i & 1 ? x : 0), over = q.n - sum(out, x => x), rest = v.map((x, i) => i).filter(i => !(top >> i & 1)).sort((a, b) => v[b] - v[a]);
+    out[rest.length ? rest[0] : 0] += over; return out;
+  }
+
   // ---------- other choices ----------
   function choose(G, p, q) {
     const cs = q.from.map(o => card(G, o)), low = (f, n = q.max) => cs.slice().sort((a, b) => f(a) - f(b)).slice(0, n).map(c => c.oid), P = G.p[p], o = other(p), L = lands(G, p);
@@ -281,6 +289,7 @@
       case 'target': { const h = hint; hint = null; return h && q.options.includes(h) ? h : pickTarget(G, p, q.src, q.options); }
       case 'choose': return choose(G, p, q);
       case 'damageorder': return q.items.slice().sort((a, b) => left(G, find(G, a)) - left(G, find(G, b)));
+      case 'split': return split(G, q);
       case 'attack': return attack(G, p, q); case 'block': return block(G, p, q);
     }
   }
