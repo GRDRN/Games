@@ -101,7 +101,9 @@
     // A full hand on a narrow screen gets smaller cards, so that about a third of each stays in sight.
     const full = cs[0].offsetWidth, cw = Math.min(full, Math.max(Math.min(W < 330 ? 76 : 88, full), (W - 26) / (1 + .33 * (n - 1)))); if (cw < full) H.style.setProperty('--cw', cw + 'px');
     const step = Math.min(cw * .72, (W - cw - 20) / Math.max(1, n - 1)), lean = Math.min(4.5, 24 / n), mid = (n - 1) / 2;
-    cs.forEach((c, i) => { const d = i - mid; c.style.setProperty('--x', W / 2 + d * step - cw / 2 + 'px'); c.style.setProperty('--y', d * d * lean * step * .0095 + 'px'); c.style.setProperty('--r', d * lean + 'deg'); });
+    // New card elements would otherwise glide in from the left edge on every redraw.
+    cs.forEach(c => { c.style.transition = 'none'; });
+    cs.forEach((c, i) => { const d = i - mid; c.style.setProperty('--x', W / 2 + d * step - cw / 2 + 'px'); c.style.setProperty('--y', d * d * lean * step * .0095 + 'px'); c.style.setProperty('--r', d * lean + 'deg'); }); H.offsetWidth; cs.forEach(c => { getComputedStyle(c).transform; c.style.transition = ''; });
   }
   // Put the painted floor so that its gold seam runs between the two sides.
   function floor() {
