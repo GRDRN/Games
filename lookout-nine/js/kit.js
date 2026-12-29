@@ -1,5 +1,5 @@
 // Small kit for building things out of textured boxes, bars and lumps, merged by material.
-import { THREE, atm, tex } from './gfx.js';
+import { THREE, atm, tex, NOISE } from './gfx.js';
 import { seeded } from './sim.js';
 const T = {}, SC = { bark: 1.1, plank: 1.5, rust: 2, cloth: .9, rock: 1.6, dirt: 1.4 }, FILE = { dirt: 'clay', bark: 'oakbark', rock: 'rock', plank: 't_plank', rust: 't_rust', cloth: 't_cloth' }, M = {};
 const load = n => T[n] || (T[n] = [tex(FILE[n] + '.webp', { rep: 1 }), tex(FILE[n] + (n === 'bark' || n === 'rock' || n === 'dirt' ? '-n' : '_n') + '.webp', { rep: 1, lin: 1 })]);
@@ -7,7 +7,9 @@ const load = n => T[n] || (T[n] = [tex(FILE[n] + '.webp', { rep: 1 }), tex(FILE[
 export function mat(n) {
   if (M[n]) return M[n]; if (n[0] === '!') { const [c, k] = n.slice(1).split('*'); return M[n] = new THREE.MeshBasicMaterial({ color: new THREE.Color('#' + c).multiplyScalar(+(k || 1)) }); }
   const [t, c] = n.split('#'), o = { color: c ? new THREE.Color('#' + c.slice(0, 6)) : 0xffffff, roughness: ({ rust: .6, plank: .8 }[t] ?? .92), metalness: 0, vertexColors: true };
-  if (t) { const [a, b] = load(t); o.map = a; o.normalMap = b; } if (n.endsWith('/m')) { o.roughness = .4; o.metalness = .7; } if (n.endsWith('/2')) o.side = THREE.DoubleSide; const m = new THREE.MeshStandardMaterial(o); if (t === 'bark') m.normalScale.set(1.6, 1.6); const gray = { bark: .68, rock: .8, rust: .35, plank: .4, dirt: .3 }[t] ?? 0; return M[n] = atm(m, { key: 'kit' + gray, f: '#include <map_fragment>\n' + (gray ? `{float l=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l),${gray.toFixed(2)})${t === 'rust' ? '*1.9+.012' : t === 'rock' ? '*1.355' : t === 'bark' ? '*1.4' : ''};}` : '') });
+  if (t) { const [a, b] = load(t); o.map = a; o.normalMap = b; } if (n.endsWith('/m')) { o.roughness = .4; o.metalness = .7; } if (n.endsWith('/2')) o.side = THREE.DoubleSide; const m = new THREE.MeshStandardMaterial(o); if (t === 'bark') m.normalScale.set(1.6, 1.6); if (t === 'bark' || t === 'rock') m.shadowSide = THREE.FrontSide; /* no bright gap between a thing and its shadow */ const gray = { bark: .68, rock: .8, rust: .35, plank: .4, dirt: .3 }[t] ?? 0; return M[n] = atm(m, { key: 'kit' + gray, f: '#include <map_fragment>\n' + (gray ? `{float l=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l),${gray.toFixed(2)})${t === 'rust' ? '*1.9+.012' : t === 'rock' ? '*1.355' : t === 'bark' ? '*1.4' : ''};}` : '')
+    // no two posts alike: each has its own age, dark rain streaks run down, mud splashes up from the ground
+    + (t === 'bark' ? '{float a=vW.x+vW.z*1.31,g=n2(vW.xz*vec2(4.1,3.7)+9.),k=n2(vMapUv*vec2(9.,.7))*.6+n2(vMapUv*vec2(26.,2.2))*.4;diffuseColor.rgb*=mix(vec3(.50,.52,.55),vec3(1.12,1.04,.95),g)*(.52+.72*smoothstep(.22,.75,k));float d=smoothstep(.62,.0,vW.y+(k-.5)*.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.032,.024)*(.6+k),d*.8);}' : ''), fh: t === 'bark' ? NOISE : '' });
 }
 export class Kit{constructor(){this.g={};this.m=null;}
   k(n){return this.g[n]||(this.g[n]={p:[],n:[],u:[],c:[],i:[],s:SC[n.split('#')[0]]||1});}
