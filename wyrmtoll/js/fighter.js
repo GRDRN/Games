@@ -1,7 +1,7 @@
 // One body for heroes and foes: movement, blows, arts, being hit.
-import { HEROES, WEAPONS, FOES, ARTS, EL, XP, DIFF, BOONS } from './data.js';
-import { sfx } from './sound.js';
-import * as fx from './fx.js';
+import { HEROES, WEAPONS, FOES, ARTS, EL, XP, DIFF, BOONS } from './data.js?v=2';
+import { sfx } from './sound.js?v=2';
+import * as fx from './fx.js?v=2';
 export const G = { atlas: null, img: {}, ents: [], shots: [], zones: [], items: [], objs: [], cam: 0, lockL: 0, lockR: 9999, shake: 0, freeze: 0, t: 0, diff: 1, party: [], gold: 0, bag: { potion: 2, oil: 2, ether: 0 }, shards: 0, stage: null, kills: 0, slow: 1, msg: () => {}, W: 1280 };
 export const TOP = 512, BOT = 692; const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, near = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) * 1.6;
 const T = { idle: .13, walk: .085, run: .06, a1: [.055, .07, .05, .06, .07, .07], a2: [.05, .06, .05, .06, .07, .07], a3: [.06, .07, .06, .05, .06, .10, .08], heavy: [.05, .07, .06, .05, .06, .09, .09], dash: [.04, .05, .08, .09, .06], jatk: [.05, .05, .10, .4], cast: [.06, .08, .09, .06, .12, .07], shoot: [.10, .16, .20, .22, .07, .16], roll: .055, rise: .085, hurt: [.05, .4], guard: [.03, 1], win: [.12, .1, .1, .1, 9], fall: [9, 9, 9, 9], jump: [9, 9, 9, 9] };
