@@ -55,3 +55,4 @@ h2{font-size:clamp(22px,4.4vmin + 8px,40px);line-height:1.2;text-wrap:balance}
 #edge{position:absolute;inset:0;box-shadow:inset 0 0 0 0 #c9402f;transition:box-shadow .12s}.freeze #edge{box-shadow:inset 0 0 46px 6px #c9402fb0}
 @media(max-height:460px){.fine{margin-top:10px}.row{margin-top:14px}#title h1{font-size:19.5vh}.panel{padding:12px 20px 16px}.set{padding:4px 0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#side{position:absolute;inset:0;opacity:0;pointer-events:none}#side.l{background:linear-gradient(90deg,#b3161cb8 0,#8c0f1448 7%,#0000 24%)}#side.r{background:linear-gradient(270deg,#b3161cb8 0,#8c0f1448 7%,#0000 24%)}
