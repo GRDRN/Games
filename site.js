@@ -21,6 +21,8 @@
     tabs.forEach(a => { a.classList.toggle('on', a === tab); a === tab ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
     let n = 0;
     games.forEach(g => { g.hidden = view ? view !== 'all' && g.dataset.genre !== view : !featured.includes(g); if (!g.hidden) n++; });
+    // An odd number of featured games gives the first one the whole row
+    featured.forEach((g, i) => g.classList.toggle('lead', !view && !i && featured.length % 2 === 1));
     cats.hidden = !!view; $('.sort').hidden = !view || n < 2;
     $('#title').textContent = view === 'all' ? 'All games' : view ? tab.textContent : 'Featured';
     if (!view) n = games.length;
