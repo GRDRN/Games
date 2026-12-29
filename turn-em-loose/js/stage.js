@@ -1,7 +1,7 @@
 // The camera and light for the polished stretch: sun with two shadow pictures (woods and truck), a live picture of the woods that paint and
 // water reflect, soft dark in the corners (half size), sunlight hanging in the air (quarter size), and the film pass.
 import * as THREE from '../lib/three.min.js?v=1';
-import {FILM_PARS,FILM_BODY,filmUniforms,filmFrame} from './film.js?v=24';
+import {FILM_PARS,FILM_BODY,filmUniforms,filmFrame} from './film.js?v=25';
 const V3=THREE.Vector3;
 // ---- patches to three's own shaders, made once, before any material is built
 {const C=THREE.ShaderChunk;
@@ -36,7 +36,9 @@ export class Stage{
  constructor(canvas,q){this.q=q;if(!q.phone)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('#define FILM_TAPS 8','#define FILM_TAPS 12');const r=this.r=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.toneMapping=THREE.NoToneMapping;r.info.autoReset=false;
   this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(50,1,.06,700);
   this.u={uTime:{value:0},uWind:{value:new THREE.Vector2(.6,.25)},uSun:{value:new V3(0,.5,-1)},uSunC:{value:new THREE.Color()},uFogC:{value:new THREE.Color()},uFogS:{value:new THREE.Color()},uFog:{value:new THREE.Vector4(.0012,.0075,0,.0062)},uSnow:{value:0},
-   uCubeA:{value:null},uCubeB:{value:null},uSurr:{value:new THREE.Vector2(0,0)},uTruck:{value:new THREE.Vector4(0,0,0,1)},uTruckY:{value:0},uTs:{value:new THREE.Vector2(2.1,.6)}};
+   uCubeA:{value:null},uCubeB:{value:null},uSurr:{value:new THREE.Vector2(0,0)},uTruck:{value:new THREE.Vector4(0,0,0,1)},uTruckY:{value:0},uTs:{value:new THREE.Vector2(2.1,.6)},
+   // uLift: how much sky light reaches the ground where the sun does not. uSkyL: that light's color. uFeet: animals close by, for the soft dark under them
+   uLift:{value:0},uSkyL:{value:new THREE.Color()},uFeet:{value:[...Array(8)].map(()=>new THREE.Vector4(1e5,1e5,1,0))},uFeetN:{value:0}};
   const L=this.sun=new THREE.DirectionalLight(0xffffff,1),D=this.sun2=new THREE.DirectionalLight(0,1);
   for(const[l,s,bias,nb,rad]of[[L,q.shadow,-.0007,.04,1.6],[D,q.shadow2,-.0008,.02,1.8]]){l.castShadow=true;l.shadow.mapSize.set(s,s);l.shadow.bias=bias;l.shadow.normalBias=nb;l.shadow.radius=rad;l.shadow.autoUpdate=false;l.layers.enable(1);this.scene.add(l,l.target)}
   this.hemi=new THREE.HemisphereLight(0xffffff,0x443322,1);this.hemi.layers.enable(1);this.scene.add(this.hemi);

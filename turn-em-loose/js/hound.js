@@ -1,6 +1,6 @@
 // The hounds: one sculpted body, painted per dog, with walk, trot and gallop worked out from where each foot has to land.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp,height} from './block.js?v=24';
+import {rnd,ss,lerp,clamp,height} from './block.js?v=25';
 let geo,rig,W;
 export async function loadHound(world){W=world;rig=await fetch('assets/hound.json').then(r=>r.json());const b=Uint8Array.from(atob(rig.b64),c=>c.charCodeAt(0)).buffer,n=rig.n;let o=0;const take=(A,k)=>{const a=new A(b.slice(o,o+k*A.BYTES_PER_ELEMENT));o+=k*A.BYTES_PER_ELEMENT;return a};
  geo=new THREE.BufferGeometry();const B=(a,k,m)=>new THREE.BufferAttribute(a,k,m);geo.setAttribute('position',B(take(Float32Array,n*3),3));geo.setAttribute('normal',B(take(Int8Array,n*4),4,true));geo.setAttribute('skinIndex',B(take(Uint8Array,n*4),4));geo.setAttribute('skinWeight',B(take(Uint8Array,n*4),4,true));geo.setAttribute('aP',B(take(Uint8Array,n*4),4));geo.setIndex(B(take(Uint32Array,rig.t*3),1));geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),1);rig.b64=null}
@@ -9,7 +9,7 @@ const PAINT=`
  float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
  float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
  vec3 coat(vec3 p,float ty,float sd){
-  float az=abs(p.z);vec3 q=p*9.+sd*17.3;float n=n3(q)*.65+n3(q*2.7)*.35,e=(n-.5);float fur=.82+.36*n3(p*vec3(130.,420.,420.));
+  float az=abs(p.z);vec3 q=p*9.+sd*17.3;float n=n3(q)*.65+n3(q*2.7)*.35,e=(n-.5);float px=max(fwidth(p.x),max(fwidth(p.y),fwidth(p.z))),fine=smoothstep(.0045,.0012,px);float fur=mix(1.,.80+.40*n3(p*vec3(90.,300.,300.)),fine)*(.90+.20*n3(p*vec3(14.,34.,34.)+sd));
   vec3 wh=vec3(.76,.71,.63),bk=vec3(.022,.019,.018),tn=vec3(.40,.175,.062),c;
   float head=smoothstep(.405,.43,p.x)*step(.55,p.y),ear=head*smoothstep(.049,.058,az)*step(p.x,.53),muz=head*smoothstep(.560,.585,p.x+e*.03),blaze=head*smoothstep(.016,.009,az+e*.012-(p.x-.5)*.05)*smoothstep(.47,.50,p.x)*step(.70,p.y),low=smoothstep(.30,.24,p.y+e*.10),tip=smoothstep(-.535,-.56,p.x);
   float back=smoothstep(.485,.52,p.y+e*.17-.05*smoothstep(.12,.32,p.x)),belly=smoothstep(.455,.42,p.y+e*.10);
@@ -19,16 +19,20 @@ const PAINT=`
    vec3 hd=mix(tn,mix(tn,bk,.35),ear*.6);if(ty>.5)hd=vec3(.52,.28,.10);hd=mix(hd,wh,max(muz,blaze));hd=mix(hd,wh,smoothstep(.665,.65,p.y)*(1.-ear)*.9);c=mix(c,hd,head);c=mix(c,wh,tip);
    float fk=smoothstep(.70,.78,n3(p*95.+sd));c=mix(c,mix(tn,bk,.5),fk*low*.35);
   }else if(ty<2.5){ // blue ticked: black flecks through white, black saddle and ears, tan points
-   float tk=n3(p*vec3(150.)+sd)*.5+n3(p*vec3(330.))*.5;c=mix(vec3(.045,.05,.062),vec3(.50,.51,.53),smoothstep(.36,.70,tk)*.8);c=mix(c,bk,smoothstep(.56,.66,n3(q*.6)*.75+(p.y-.45)*1.1));c=mix(c,tn,smoothstep(.20,.13,p.y+e*.08)*.8);
+   float tk=n3(p*vec3(150.)+sd)*.5+n3(p*vec3(330.))*.5,t1=smoothstep(.36,.70,tk);t1=mix(.14+.58*smoothstep(.25,.75,n3(p*vec3(70.)+sd)*.6+n3(p*vec3(31.)+sd)*.4),t1,smoothstep(.0055,.0015,px));c=mix(vec3(.045,.05,.062),vec3(.45,.455,.47),t1*.8);c=mix(c,bk,smoothstep(.56,.66,n3(q*.6)*.75+(p.y-.45)*1.1));c=mix(c,tn,smoothstep(.20,.13,p.y+e*.08)*.8);
    vec3 hd=mix(bk,tn,max(muz*.9,smoothstep(.672,.655,p.y)*(1.-ear)));hd=mix(hd,tn,smoothstep(.012,.008,length(vec2(p.x-.535,az-.022)))*step(.735,p.y));c=mix(c,hd,head);
   }else if(ty<3.5){c=mix(vec3(.265,.072,.026),vec3(.36,.12,.045),n)*mix(1.,.72,ear);c=mix(c,vec3(.17,.05,.022),muz*.5);}
   else{c=mix(bk,vec3(.36,.14,.045),max(smoothstep(.235,.18,p.y+e*.07),smoothstep(.36,.40,p.x)*belly));vec3 hd=mix(bk,vec3(.36,.14,.045),max(muz*.95,smoothstep(.672,.655,p.y)*(1.-ear)));hd=mix(hd,vec3(.36,.14,.045),smoothstep(.012,.008,length(vec2(p.x-.535,az-.022)))*step(.735,p.y));c=mix(c,hd,head);}
   c=mix(c,vec3(.016,.013,.012),smoothstep(.645,.650,p.x)*step(.685,p.y));c*=mix(1.,.10,head*smoothstep(.006,.003,abs(p.y-.673+.10*(p.x-.6)))*smoothstep(.55,.575,p.x)*smoothstep(.008,.014,az)); // nose leather and the line of the mouth
   c=mix(c,vec3(.02),head*smoothstep(.0145,.0115,length(p-vec3(.535,.7255,sign(p.z)*.0345))));return c*fur;}`;
 function paint(d){const m=new THREE.MeshStandardMaterial({roughness:.72,envMapIntensity:.8});
- return W.atm(m,{spec:'.35',key:'hound3',uniforms:{uTy:{value:COATS.indexOf(d.coat)},uSd:{value:(d.seed||1)%97},uCol:{value:new THREE.Color(d.collar||0xff5a10)}},vh:'attribute vec4 aP;varying vec4 vP;varying vec3 vM;',v:'vP=aP;vM=position;',fh:'varying vec4 vP;varying vec3 vM;uniform float uTy,uSd;uniform vec3 uCol;'+PAINT,
+ return W.atm(m,{spec:'.35',key:'hound4',uniforms:{uTy:{value:COATS.indexOf(d.coat)},uSd:{value:(d.seed||1)%97},uCol:{value:new THREE.Color(d.collar||0xff5a10)}},vh:'attribute vec4 aP;varying vec4 vP;varying vec3 vM;',v:'vP=aP;vM=position;',fh:'varying vec4 vP;varying vec3 vM;uniform float uTy,uSd;uniform vec3 uCol,uSkyL;uniform float uLift;'+PAINT,
   f:`if(vP.x<.5)diffuseColor.rgb=coat(vM,uTy,uSd);else if(vP.x<1.5)diffuseColor.rgb=vec3(.055,.022,.008);else if(vP.x<2.5)diffuseColor.rgb=uCol;else diffuseColor.rgb=vec3(.02);`,
-  fr:'if(vP.x>.5&&vP.x<1.5)roughnessFactor=.06;if(vP.x<.5&&vM.x>.647)roughnessFactor=.3;',fe:'{float ao=vP.y/255.;diffuseColor.rgb*=mix(1.,ao,.75);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*.25)+vec3(.08)*fr);}'})}
+  fr:'if(vP.x>.5&&vP.x<1.5)roughnessFactor=.06;if(vP.x<.5&&vM.x>.647)roughnessFactor=.3;',fe:`{float ao=vP.y/255.;diffuseColor.rgb*=mix(1.,ao,.75);float fr=pow(1.-abs(dot(normalize(vFV),normal)),3.);float bk=pow(max(dot(normalize(vFV)*mat3(viewMatrix),uSun),0.),4.);totalEmissiveRadiance+=diffuseColor.rgb*(uSunC*(bk*fr*.25)+vec3(.08)*fr);}`,
+  // softly lit from the sun's side of the sky, darker on the other. In the shade the sky also puts a cool sheen along the top and
+  // edges, so black coats and dark legs keep their outline
+  fl:`{vec3 wn=normalize(normal*mat3(viewMatrix));reflectedLight.indirectDiffuse*=1.+min(uLift*4.,1.)*(.34*dot(wn,normalize(vec3(uSun.x,.25,uSun.z)))-.04);
+   float ed=pow(1.-abs(dot(normalize(vFV),normal)),2.2);totalEmissiveRadiance+=(1.-.75*gSun)*uSkyL*((diffuseColor.rgb*.18+.020)*ed*(.45+.55*wn.y)+.010*max(wn.y,0.)*step(vP.x,.5)+diffuseColor.rgb*(1.-diffuseColor.g)*.12*smoothstep(.45,.1,vM.y));}`})}
 const JF={a:[.27,.50],b:[.195,.355],c:[.232,.150],d:[.228,.045],o:[.14,.555]},JR={a:[-.27,.52],b:[-.185,.345],c:[-.368,.180],d:[-.345,.045],o:[-.27,.555]},W2=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export class Hound{
  constructor(d){this.d=d;const beagle=d.breed==='Beagle';this.scale=(beagle?.63:d.breed==='Bluetick'||d.breed==='Black and Tan'?1.04:1)*(1+((d.seed*7)%9-4)*.008);const R=this.R=rnd(d.seed+3);

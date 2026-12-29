@@ -14,17 +14,17 @@
 <script>if(matchMedia('(display-mode:fullscreen)').matches)document.documentElement.classList.add('app')</script><style>.app #fsbtn{display:none!important}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=24"></head><body>
+<link rel="stylesheet" href="style.css?v=25"></head><body>
 <canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div class="scr show" id="load"><h2>Turn 'Em Loose</h2><i><b></b></i><p class="dim small" id="lmsg">Loading the dog box</p></div>
-<div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Turn 'Em Loose</h1><p>Drop the tailgate and let the hounds go. Listen to the race, work out where that deer will cross, and be standing there when he does.</p><div class="row"><button class="go" id="start">Go hunting</button><button id="snd">Sound on</button></div></div>
+<div class="scr" id="title"><a id="home" href="../">‹ All games</a><h1>Turn 'Em Loose</h1><p>Turn the hounds out, listen to the race, and beat that deer to the crossing.</p><div class="row"><button class="go" id="start">Go hunting</button><button id="snd">Sound on</button><button id="tell">Feedback</button></div><p class="small" id="inapp" hidden>Playing inside another app? Open this page in your phone’s own browser. It gets full screen, and your hunts are saved there.</p></div>
 <div class="scr" id="camp"><header><h2 id="date"></h2><span class="m" id="money"></span><nav id="tabs"></nav></header><div id="body"></div><footer id="foot"></footer></div>
 <div class="scr" id="hud">
  <canvas id="mini" width="264" height="264" role="button" aria-label="GPS map, tap to open"></canvas>
  <div id="cond"></div>
  <div id="tr"><button id="truck">Truck</button><button id="ff">Speed up</button></div>
  <div id="fps"></div>
- <div id="radio" role="status"><b></b><span></span></div><div id="say" role="status"></div>
+ <div id="msg"><div id="radio" role="status" style="display:none"><b></b><span></span></div><div id="say" role="status"></div><div id="coach" role="status"></div></div>
  <div id="calls"><button id="horn">Horn</button><button id="tone">Tone</button><button id="leave">Quit race</button></div>
  <button class="go" id="walk">Walk to him</button>
  <div id="zoomw" aria-label="Scope power"><div></div><b>2x</b></div>
@@ -36,8 +36,8 @@
  <button class="go" id="loose">Turn 'em loose</button>
 </div>
 <div class="scr" id="big"><div id="bigw"><canvas id="bmap" width="1000" height="1000" aria-label="GPS map of the block with your hounds"></canvas></div><div id="bside"><h3 id="bt"></h3><p id="bd" class="small"></p><div class="row"><button class="go" id="jump">Go there now</button><button id="drive">Drive there</button><button id="bx">Close</button></div><p id="bmsg" class="small"></p><div class="row"><button id="bhorn">Horn</button><button id="btone">Tone</button></div></div></div>
-<div class="scr" id="card"><div></div></div><div id="fade"></div>
-<script type="module" src="js/main.js?v=24"></script>
+<div class="scr" id="card"><div></div></div><div class="scr" id="fb"></div><div id="fade"></div>
+<script type="module" src="js/main.js?v=25"></script>
 <style>#camp header .m{margin-right:48px}#camp header h2{max-width:calc(100% - 52px)}#fps{display:none;position:absolute;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);font:500 12px Barlow,sans-serif;color:#e9e4d4;opacity:.75;text-shadow:0 1px 2px #000;pointer-events:none}.clubmap .area{border-radius:3px;background:rgba(12,13,9,.10);border:1px solid rgba(12,13,9,.55);padding:0;min-width:0;min-height:0;transform:none;opacity:1}.clubmap .area.sel{background:rgba(255,107,26,.42);border:3px solid #ff6b1a}</style>
 <script src="fullscreen.js" data-show="#title.show,#camp.show,#card.show,#big.show"></script>
 <script src="../plays.js" defer></script>
