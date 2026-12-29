@@ -5,7 +5,7 @@ import { S, I, press, step, draw, newHero, startStage, at } from './game.js';
 import { HEROES, FOES, STAGES, FIN } from './data.js';
 import * as A from './audio.js';
 const $ = q => document.querySelector(q), ov = $('#ov'), KEY = 'bloodlaurel1';
-let sv = { hero: 'nash', diff: 1, st: 0, wv: 0, un: 0, best: 0, m: .7, s: .9, q: 1 }; try { Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
+let sv = { hero: 'nash', diff: 1, st: 0, wv: 0, un: 0, best: 0, m: .7, s: .9, q: 1, lk: 1 }; try { Object.assign(sv, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { } };
 let atlas, mode = 'boot', paused = false, touch = matchMedia('(pointer:coarse)').matches, T = 0;
 
@@ -18,7 +18,7 @@ const need = n => { const D = STAGES[n], s = new Set(D.waves.flat()); s.add(D.bo
 async function loadStage(n, prog) { const L = [sv.hero, ...need(n)]; for (const k in S.sheets) if (!HEROES[k] && !L.includes(k)) { G.dropTex(S.sheets[k].tex); delete S.sheets[k]; } let c = 0; const N = L.length + 1, t = () => prog && prog(++c / N); await Promise.all([stageTex(n).then(t), ...L.map(k => sheet(k).then(t))]); }
 async function boot() {
   if (!G.init($('#c'))) { ov.innerHTML = '<div class="scr mid"><h2>This browser cannot run the game</h2><p>It needs WebGL 2. Chrome, Edge, Firefox and Safari from the last few years have it.</p></div>'; return; }
-  G.setQuality(sv.q); addEventListener('resize', () => G.resize()); title(true);
+  G.setQuality(sv.q); G.V.look = sv.lk; addEventListener('resize', () => G.resize()); title(true);
   const [at0, st] = await Promise.all([fetch('a/atlas.json').then(r => r.json()), fetch('a/stages.json').then(r => r.json())]); atlas = at0; st.forEach((d, i) => Object.assign(STAGES[i], d)); F.buildAtlas();
   const [g, f] = await Promise.all([img('a/gib.webp'), img('a/fg.webp')]); S.gibT = G.mkTex(g, { mip: true }); S.fgT = G.mkTex(f); S.fgR = atlas.fg.r; F.W.gibR = atlas.gib.r; F.W.gib = S.gibT; A.vol.m = sv.m; A.vol.s = sv.s; A.load(); mode = 'title'; const b = $('#play'); if (b) b.disabled = false; Object.keys(HEROES).forEach(k => cut(k)); requestAnimationFrame(loop);
 }
@@ -29,7 +29,7 @@ async function port(c, k) { const b = await cut(k), g = c.getContext('2d'); g.cl
 // ---------- screens ----------
 const scr = (h, cls = '') => { ov.innerHTML = `<div class="scr ${cls}">${h}</div>`; return ov.firstChild; };
 const on = (id, f) => { const e = $(id); if (e) e.onclick = ev => { A.unlock(); A.play('ui', .8); f(ev); }; };
-function hud(v) { $('#hud').hidden = !v; $('#tc').hidden = !v || !touch; }
+function hud(v) { $('#hud').hidden = !v; $('#tc').hidden = !v || !touch; S.pad = touch ? G.V.W * .21 : 0; }
 const HOME = document.documentElement.dataset.home; // set on the games site only
 function title(first) {
   mode = first ? 'boot' : 'title'; S.on = 0; hud(false); A.music('m0', null); scr(`<div class="in"><h1>Blood<br>Laurel</h1><p>Three hunters walk into the red mountains after the monsters of the old stories. Extremely gory. Not for kids.</p><button class="bt" id="play" ${first ? 'disabled' : ''}>Play</button>${sv.st || sv.wv ? `<button class="bt q" id="cont">Continue: ${STAGES[sv.st].t}</button>` : ''}<button class="bt q" id="how">Controls</button>${HOME ? `<a class="bt q" href="${HOME}">All games</a>` : ''}</div>`, 'title');
@@ -50,7 +50,7 @@ async function begin(n, w, keep) {
   sv.st = n; sv.wv = w; sv.un = Math.max(sv.un, n); save(); const b = $('#gg'); try { await loadStage(n, p => { b.textContent = 'Loading ' + (p * 100 | 0) + '%'; }); } catch (err) { b.textContent = 'Try again'; b.disabled = false; b.onclick = () => begin(n, w, keep); return; } b.textContent = 'Fight'; b.disabled = false; b.focus({ preventScroll: true }); on('#gg', () => fight(n, w)); if (window.__bl && window.__bl.auto) fight(n, w);
 }
 function fight(n, w) { ov.innerHTML = ''; S.diff = sv.diff; const old = S.hero; S.hero = newHero(sv.hero); if (old && old.k === sv.hero) S.hero.soak = old.soak; startStage(n, w); S.meter = Math.max(S.meter, 0); mode = 'play'; paused = false; hud(true); $('#hn').textContent = S.hero.d.n; port($('#por'), sv.hero); $('#foe').hidden = true; A.music(STAGES[n].m, 'amb' + (n + 1)); I.q.length = 0; }
-function pause(v) { if (mode !== 'play' || paused === v) return; paused = v; A.pauseAll(v); if (!v) { ov.innerHTML = ''; return; } scr(`<h2>Paused</h2><label>Music <input type="range" id="vm" min="0" max="1" step=".05" value="${sv.m}"></label><label>Sound <input type="range" id="vs" min="0" max="1" step=".05" value="${sv.s}"></label><p>Picture: ${['Fast', 'Good', 'Best'].map((q, i) => `<button class="bt q" data-q="${i}" aria-pressed="${sv.q === i}">${q}</button>`).join('')}</p><p><button class="bt" id="rs">Resume</button><button class="bt q" id="hw">Controls</button><button class="bt q" id="qt">Quit to title</button></p>`, 'mid'); on('#rs', () => pause(false)); on('#hw', () => controls(() => { paused = false; pause(true); })); on('#qt', () => { paused = false; title(); }); $('#vm').oninput = e => { sv.m = A.vol.m = +e.target.value; A.musVol(); save(); }; $('#vs').oninput = e => { sv.s = A.vol.s = +e.target.value; A.musVol(); save(); }; document.querySelectorAll('[data-q]').forEach(e => e.onclick = () => { sv.q = +e.dataset.q; save(); G.setQuality(sv.q); document.querySelectorAll('[data-q]').forEach(q => q.setAttribute('aria-pressed', q === e)); }); }
+function pause(v) { if (mode !== 'play' || paused === v) return; paused = v; A.pauseAll(v); if (!v) { ov.innerHTML = ''; return; } scr(`<h2>Paused</h2><label>Music <input type="range" id="vm" min="0" max="1" step=".05" value="${sv.m}"></label><label>Sound <input type="range" id="vs" min="0" max="1" step=".05" value="${sv.s}"></label><p>Picture: ${['Fast', 'Good', 'Best'].map((q, i) => `<button class="bt q" data-q="${i}" aria-pressed="${sv.q === i}">${q}</button>`).join('')}</p><p>Light: ${['Old', 'New'].map((q, i) => `<button class="bt q" data-l="${i}" aria-pressed="${sv.lk === i}">${q}</button>`).join('')}</p><p><button class="bt" id="rs">Resume</button><button class="bt q" id="hw">Controls</button><button class="bt q" id="qt">Quit to title</button></p>`, 'mid'); on('#rs', () => pause(false)); on('#hw', () => controls(() => { paused = false; pause(true); })); on('#qt', () => { paused = false; title(); }); $('#vm').oninput = e => { sv.m = A.vol.m = +e.target.value; A.musVol(); save(); }; $('#vs').oninput = e => { sv.s = A.vol.s = +e.target.value; A.musVol(); save(); }; document.querySelectorAll('[data-l]').forEach(e => e.onclick = () => { sv.lk = G.V.look = +e.dataset.l; save(); document.querySelectorAll('[data-l]').forEach(q => q.setAttribute('aria-pressed', q === e)); }); document.querySelectorAll('[data-q]').forEach(e => e.onclick = () => { sv.q = +e.dataset.q; save(); G.setQuality(sv.q); document.querySelectorAll('[data-q]').forEach(q => q.setAttribute('aria-pressed', q === e)); }); }
 
 // ---------- game callbacks ----------
 let vt = 0; const say = (n, d = 0) => { const now = performance.now(); if (now + d < vt) return; vt = now + d + 1100; setTimeout(() => A.play('v_' + n, 1), d); };
@@ -83,7 +83,7 @@ function hudUpd() { const h = S.hero; const cz = !!S.script; if (E.cz !== cz) { 
 
 let lt = 0, ac = 0, slow = 0, nf = 0; function loop(t) {
   requestAnimationFrame(loop); if (window.__bl.stop) return; let dt = Math.min(.1, (t - lt) / 1000); lt = t; if (mode === 'boot' || mode === 'title' || mode === 'menu' || mode === 'load' || mode === 'done' && 0 || !S.on) return; if (paused) return; T += dt; input(); ac += dt; let n = 0; while (ac > 1 / 60 && n++ < 4) { step(1 / 60); ac -= 1 / 60; } if (n >= 4) ac = 0; draw(T); hudUpd();
-  nf++; slow += dt > .03 ? 1 : 0; if (nf > 240) { if (slow > 150 && sv.q > 0) { sv.q--; save(); G.setQuality(sv.q); } nf = slow = 0; }
+  nf++; slow += dt > .03 ? 1 : 0; if (nf > 240) { if (slow > 150 && sv.q > 0) { sv.q--; save(); G.setQuality(sv.q); } else if (slow > 150 && sv.lk) { sv.lk = G.V.look = 0; save(); } nf = slow = 0; }
 }
 window.__bl = Object.assign(window.__bl || {}, { S, I, press, G, F, A, sv, begin, fight, FOES, frame: (n = 1, d = 1) => { for (let i = 0; i < n; i++) { T += 1 / 60; step(1 / 60); } if (d) { draw(T); hudUpd(); } }, mode: () => mode });
 boot();
