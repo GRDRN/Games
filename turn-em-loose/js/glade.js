@@ -1,11 +1,11 @@
 // The woods of one hunting area. Every tree, bush, fern, log and rock is a model: near ones drawn in full, farther ones lighter, and the deep
 // woods as pictures taken of the same models. Trees are placed once; what grows under them is worked out square by square as you come near.
-import {markWater} from './film.js?v=24';
+import {markWater} from './film.js?v=25';
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,noise,fbm,ss,lerp,clamp} from './util.js?v=24';
-import {HALF,creekD,PENS,pineSize,inPines} from './valley.js?v=24';
-import {LANES,lane,ground,cov,open,level,bankAt,PUD,puds,pud,RUT,RUTG,lay,waterStrip} from './terrain.js?v=24';
-import {AIR} from './stage.js?v=24';
+import {rnd,noise,fbm,ss,lerp,clamp} from './util.js?v=25';
+import {HALF,creekD,PENS,pineSize,inPines} from './valley.js?v=25';
+import {LANES,lane,ground,cov,open,level,bankAt,PUD,puds,pud,RUT,RUTG,lay,waterStrip} from './terrain.js?v=25';
+import {AIR} from './stage.js?v=25';
 const V3=THREE.Vector3,CS=16,TREE={whiteoak:'oak',redoak:'oak',sweetgum:'oak',pine:'pine',beech:'smooth',maple:'smooth',holly:'smooth',cedar:'pine'},SMALL=['fern','grass','sedge','cane','limb'];
 const hue=`float ihash=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);`;
 
@@ -42,7 +42,7 @@ export class Glade{
   this.uFadeD={value:new THREE.Vector4(this.q.brush*.72,this.q.brush,0,0)};this.mL=leaf('t',0);this.mU=leaf('u',1);
   this.mLD=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:T.plants,alphaTest:.45,side:THREE.DoubleSide});
   this.mGround=S.atm(new THREE.MeshStandardMaterial({roughness:1}),{key:'gr',uniforms:{tL:{value:T.litter},tLn:{value:T.litterN},tC:{value:T.clay},tCn:{value:T.clayN},tG:{value:T.grass}},vh:'attribute vec4 aM;attribute vec4 aL;varying vec4 vM,vL;varying vec3 vP;',v:'vM=aM;vL=aL;vP=(modelMatrix*vec4(position,1.)).xyz;',
-   fh:`varying vec4 vM,vL;varying vec3 vP;uniform sampler2D tL,tLn,tC,tCn,tG;uniform vec4 uTruck;uniform vec2 uTs;uniform float uTruckY;float gR,gO;vec3 gN;float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+   fh:`varying vec4 vM,vL;varying vec3 vP;uniform sampler2D tL,tLn,tC,tCn,tG;uniform vec4 uTruck;uniform vec2 uTs;uniform float uTruckY,uLift;uniform vec4 uFeet[8];uniform int uFeetN;float gR,gO,gF;vec3 gN;float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
     vec2 rot(vec2 p){return vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8);}`,
    f:`{vec2 P=vP.xz;float n1=n2(P*.23),nb=n2(P*1.9),nc=n2(P*7.),mixk=smoothstep(.35,.65,n2(P*.6+3.));
      vec3 l1=texture2D(tL,P*.48).rgb,l2=texture2D(tL,rot(P)*.31+.4).rgb,la=mix(l1,l2,mixk);vec3 q1=texture2D(tLn,P*.48).xyz,q2=texture2D(tLn,rot(P)*.31+.4).xyz;vec3 ln=mix(q1,vec3(.5+(q2.x-.5)*.8+(q2.y-.5)*.6,.5-(q2.x-.5)*.6+(q2.y-.5)*.8,q2.z),mixk);
@@ -52,13 +52,15 @@ export class Glade{
      vec3 ga=mix(la*vec3(.62,.80,.34),pow(mix(texture2D(tG,P*.33).rgb,texture2D(tG,rot(P)*.21+.3).rgb,mixk),vec3(.9))*mix(vec3(1.55,1.12,.62),vec3(.92,1.02,.48),smoothstep(.45,.72,n2(P*.055+31.))),vL.w)*mix(.55+.8*nc,.8+.4*nc,vL.w);
      // which one lies on top depends on how high its bumps stand
      float bare=vM.x+(cn.z-.5)*.5-(ln.z-.5)*.7+(nc-.5)*.5+(nb-.5)*.35;float k=smoothstep(.36,.60,bare);vec3 c=mix(la,ca,k);vec3 nm=mix(vec3(ln.xy,1.),vec3(cn.xy,1.),k);float gk=smoothstep(.45,.95,vM.z+vL.w*.35+(nc-.5)*.7+(nb-.5)*.6)*(1.-k*.5)*.75;c=mix(c,ga,gk);
+     // past where ferns and brush are drawn, the floor keeps their patches: dull green, shaded hollows and pale drifts of leaves
+     {float fa=smoothstep(16.,40.,length(vFV))*(1.-k)*min(uLift*12.,1.)*(1.-vL.w*.7);if(fa>.01){float p1=n2(P*.31+11.)*.6+n2(P*1.15+5.)*.4,p2=n2(P*.52+60.)*.55+n2(P*2.3)*.45;c=mix(c,vec3(.060,.075,.026)*(.55+.9*nb),fa*smoothstep(.50,.66,p1)*.72);c*=1.+fa*(smoothstep(.35,.75,p2)*.75-.36);}}
      // tyre marks pressed into the ruts
      float a=abs(vL.x),r=a-.80,tr=smoothstep(.17,.12,abs(r))*k*(1.-vL.z*.8)*smoothstep(26.,10.,length(vFV)),ph=vL.y*15.+abs(r)*22.*sign(vL.x);float lug=smoothstep(-.25,.25,sin(ph*2.))*smoothstep(.02,.04,abs(r));c*=1.-tr*.22*(1.-lug);vec2 td=vec2(0.);{float g=cos(ph*2.)*tr*.55;td=vec2(g*.35);}
-     float wet=clamp(vM.y+(nb-.5)*.35-(cn.z-.5)*.5*k,0.,1.);c*=mix(1.,.44,wet*(.45+.55*k));gR=mix(mix(.95,.90,k),.30,smoothstep(.35,.95,wet)*k);
+     float wet=clamp(vM.y+(nb-.5)*.35-(cn.z-.5)*.5*k,0.,1.);c*=mix(1.,.44,wet*(.45+.55*k));gR=mix(mix(.95,.90,k),.46,smoothstep(.35,.95,wet)*k);
      float mo=smoothstep(.60,.95,n2(P*.7+20.)+vM.w*.3+(nc-.5)*.5+(nb-.5)*.3)*(1.-k)*.7;c=mix(c,vec3(.050,.068,.018)*(.35+1.3*nc)*(.4+ll*5.),mo);
      vec2 d=P-uTruck.xy,q=abs(vec2(dot(d,uTruck.zw),dot(d,vec2(-uTruck.w,uTruck.z))));float under=smoothstep(uTs.x+1.2,uTs.x-.2,q.x)*smoothstep(uTs.y+.95,uTs.y-.05,q.y);gO=(1.-.80*under)*mix(.55,1.,smoothstep(.0,.55,mix(ln.z,cn.z,k)));
-     gN=vec3((nm.xy-.5)*2.*mix(1.5,1.2,k)*(1.-gk*.6)*(1.-smoothstep(.7,1.,wet)*k*.5)+td,0.);diffuseColor.rgb=c*mix(1.,.72+.28*gO,1.);}`,
-   fr:'roughnessFactor=gR;',fn:'normal=normalize(normal+mat3(viewMatrix)*vec3(gN.x,0.,-gN.y)*smoothstep(60.,18.,length(vFV)));',fl:'reflectedLight.indirectDiffuse*=gO;reflectedLight.indirectSpecular*=gO*gO;',spec:'mix(.25,1.4,1.-gR)'});
+     gN=vec3((nm.xy-.5)*2.*mix(1.5,1.2,k)*(1.-gk*.6)*(1.-smoothstep(.7,1.,wet)*k*.5)+td,0.);gF=1.;for(int i=0;i<8;i++){if(i>=uFeetN)break;vec4 F=uFeet[i];vec2 q=P-F.xy;float r=length(vec2(dot(q,F.zw),dot(q,vec2(-F.w,F.z))*2.3));gF*=1.-.62*pow(1.-min(r,1.),1.3);}diffuseColor.rgb=c*mix(1.,.72+.28*gO,1.);}`,
+   fr:'roughnessFactor=gR;',fn:'normal=normalize(normal+mat3(viewMatrix)*vec3(gN.x,0.,-gN.y)*smoothstep(60.,18.,length(vFV)));',fl:'reflectedLight.indirectDiffuse*=gO*gF*(1.+uLift*(1.-gSun*.8)*smoothstep(70.,25.,length(vFV)));reflectedLight.indirectSpecular*=gO*gO*gF;',spec:'mix(.25,1.1,1.-gR)'});
   const wat=(key,amp,dk)=>S.atm(new THREE.MeshStandardMaterial({color:0x1b130a,roughness:.02,metalness:0,transparent:true,opacity:.80}),{key:key,uniforms:{uRip:{value:T.rip}},vh:'attribute float e;varying float vE;varying vec3 vP;',v:'vE=e;vP=(modelMatrix*vec4(position,1.)).xyz;',fh:'varying float vE;varying vec3 vP;uniform sampler2D uRip;',fn:`{vec2 p=vP.xz;vec2 a=texture2D(uRip,p*.35+uTime*vec2(.010,.016)).xy*2.-1.+(texture2D(uRip,p*.11-uTime*vec2(.03,.02)).xy*2.-1.);normal=normalize(mat3(viewMatrix)*vec3(a.x*${amp},1.,a.y*${amp}));}`,fl:`{float fr=pow(1.-max(dot(normalize(-vFV),normal),0.),4.);float n=sin(vP.x*9.+sin(vP.z*7.)*1.3)*.5+sin(vP.z*11.+vP.x*4.)*.5;diffuseColor.a=mix(.62,.96,fr)*smoothstep(1.,.80,vE+n*.05);reflectedLight.indirectSpecular*=vec3(.95,.92,.85)*${dk};}`});this.mWater=markWater(wat('wa','.030','1.'));this.mCreek=markWater(wat('wc','.11','.62'))}
 
  *build(){this.materials();yield*lay();this.lists();yield;yield*this.plan();this.photos();yield;this.water();this.leaves();yield}

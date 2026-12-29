@@ -1,7 +1,7 @@
 // The film look: shadows that are crisp where they touch and soften with height, blur from real movement, trees mirrored in puddles and
 // creeks, and what the wheels throw up. Everything here can be switched off, and then the picture is exactly the old one.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd} from './block.js?v=24';
+import {rnd} from './block.js?v=25';
 // ---- shadows. A light whose shadow radius is negative asks for these: the number is how wide the softest edge may get, in shadow-map dots.
 {const C=THREE.ShaderChunk,at='float getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {';
  if(!C.shadowmap_pars_fragment.includes(at))console.warn('film shadow patch missed');

@@ -1,7 +1,7 @@
 // What stands on the ground besides the woods, and the questions the rest of the game asks about it: how high, what is solid, what just got run over.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,PENS} from './block.js?v=24';
-import {boxes} from './props.js?v=24';
+import {rnd,PENS} from './block.js?v=25';
+import {boxes} from './props.js?v=25';
 export const BRIDGE=null,onBridge=()=>null;
 export class Country{
  constructor(W,q){this.W=W;this.G=W.glade;this.g=new THREE.Group();this.g.visible=false;W.scene.add(this.g);this.pens=new THREE.Group();W.scene.add(this.pens);this.cells=this.G.solid;this.ready=true;const u=W.u;this.uTr=u.uTruck;this.uTs=u.uTs;this.uMe={value:new THREE.Vector4()};for(const p of PENS)this.pen(p)}
