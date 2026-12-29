@@ -97,6 +97,10 @@ h2{font:800 italic 40px/1 var(--H);text-transform:uppercase;color:#fff;margin:12
   .g .how{min-height:44px;font-size:16px;font-weight:700;border:0;padding:0;color:var(--mut)}
 }
 
+/* the first featured game, when it has a row to itself */
+.lead{grid-column:1/-1}
+@media(min-width:720px){.lead{flex-direction:row}.lead .cover{flex:0 0 58%}.lead .cover img{height:100%}.lead .bd{padding:22px 24px}}
+
 /* the front page's categories */
 .cats{grid-column:1/-1;margin-top:18px}
 #cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:18px 0 22px}
