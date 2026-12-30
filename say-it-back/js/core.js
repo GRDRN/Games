@@ -81,6 +81,7 @@ export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.
 export const release=()=>{try{document.exitPointerLock?.();}catch{}};
 cv.addEventListener('mousedown',e=>{if(G.touch||!G.on||G.paused)return;if(!locked){grab();return;}IN[e.button===2?'R':'L']=1;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cv;if(was&&!locked&&G.on&&!G.paused&&!P.lock&&!P.reading)hooks.pause();});
+addEventListener('padlook',e=>{if(G.on&&!G.paused)look(e.dx*.0023,e.dy*.002);});
 addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0023,e.movementY*.002);});
 function look(x,y){if(P.lock>1)return;const k=[.7,1,1.45,2][opt.look];P.yaw-=x*k;P.pitch=clamp(P.pitch-y*k,-1.35,1.35);P.looked=(P.looked||0)+Math.abs(x)+Math.abs(y);}
 const T={stick:null,look:null},TAPS={};
@@ -136,7 +137,7 @@ function torchUp(dt,on){tq.slerp(cam.quaternion,1-Math.exp(-11*dt));tv.set(.2,-.
 // ---------------------------------------------------------------- the player
 let beatT=0;export const fear={v:0,want:0};
 export function move(dt,S){
-  let mx=IN.mx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),mz=IN.mz+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0),l=hyp(mx,mz);if(l>1){mx/=l;mz/=l;l=1;}
+  let mx=IN.mx+(window.PAD?.x||0)+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),mz=IN.mz+(window.PAD?.y||0)+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0),l=hyp(mx,mz);if(l>1){mx/=l;mz/=l;l=1;}
   if(P.lock||P.still){mx=mz=l=0;}const key=K.KeyW||K.KeyA||K.KeyS||K.KeyD||K.ArrowUp||K.ArrowDown||K.ArrowLeft||K.ArrowRight,slowK=(K.KeyC||K.ControlLeft)&&key;let run=(IN.run||K.ShiftLeft||K.ShiftRight||K.Space)&&l>.6&&P.stam>.02&&!P.tired;
   P.stam=clamp(P.stam+dt*(run?-.16:l<.1?.22:.13));if(P.stam<=.02)P.tired=1;if(P.stam>.3)P.tired=0;
   const curve=l<.55?l*.72:l,sp=run?P.maxRun:P.maxWalk*(slowK?.4:curve),s=Math.sin(P.yaw),c=Math.cos(P.yaw),n=l||1,wx=(mx*c+mz*s)/n*sp*(l?1:0),wz=(-mx*s+mz*c)/n*sp*(l?1:0);

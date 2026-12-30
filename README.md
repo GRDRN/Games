@@ -15,3 +15,12 @@ Free browser games at https://grdrn.github.io/Games/ (the address is case-sensit
 - **Size, and packed files:** GitHub Pages allows a site 1 GB. To stay under it, big `.json` files are stored compressed in a second repository, [GRDRN/Games-files](https://github.com/GRDRN/Games-files), served at `/Games-files/` on the same address. Each such game's `packed.js` lists them and makes `fetch('x.json')` return the plain text, so the games' own code is unchanged. To update a game, clone Games-files beside this repository as `../games-files`, copy the game's plain files in here, run `python3 tools/pack.py <game>`, merge Games-files first, wait until its page serves the new files, then merge here. Without that clone the tool keeps `x.json.gz` beside the game, which works too but uses this site's space. A plain `x.json` lying beside its old packed copy is ignored until you do. `index.html` must keep its `packed.js` line. `python3 tools/pack.py --unpack <game>` puts the plain files back. The tool also keeps one shared copy of the three.js engine in `shared/three-…/`; a game's own `lib/three*.js` is then one line that points there.
 - **Follow the Red Line:** after any change, run `python3 tools/pack.py red-line`, then `python3 tools/fresh.py red-line`. The second stamps every script's address, so players get the new version at once and never a mix of old and new.
 - **What to do next:** after ten seconds without progress every game points at the next thing to do: a ring on it, a frame round the button to press, or an arrow at the edge when it is out of view. The drawing is in each game's `hint.js` and `nexthint.js` (the same files in every game but Follow the Red Line, which has its own copy of `hint.js`); what to point at is a small function in the game's own script. Players switch it off in a game's settings, and that holds for all games except Follow the Red Line.
+
+## Controllers
+
+`pad.js` and `pads.js` at the site's root give every game PlayStation controller support (menus, sticks, on-screen button names). `pads.js` holds each game's button layout; its first comment explains the format. A game needs these two lines before `</body>`, in this order, and an entry under its folder name:
+
+    <script src="../pads.js" defer></script>
+    <script src="../pad.js" defer></script>
+
+Leave them out of a game that reads the controller by itself and handles its own menus (Fair Day Arcade), or presses count twice. A game that reads it only in play sets `own: true`.

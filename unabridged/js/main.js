@@ -43,6 +43,7 @@ const keys={},st={id:null,x:0,y:0},look={id:null};let runHeld=false;
 const stickEl=$('#stick'),nub=stickEl.firstElementChild;
 const setStick=(x,y)=>{const r=stickEl.getBoundingClientRect();let dx=(x-r.left-r.width/2)/(r.width*.42),dy=(y-r.top-r.height/2)/(r.height*.42);const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}st.x=dx;st.y=dy;nub.style.transform=`translate(${dx*36}px,${dy*36}px)`};
 const nearStick=e=>{if(!touch||!G.canMove)return false;const r=stickEl.getBoundingClientRect();return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width*.85};
+addEventListener('padlook',e=>{if(G.drag){G.drag(Math.hypot(e.dx,e.dy)/900);return}const k=.0026*G.save.lookv;G.yaw-=e.dx*k;G.pitch=clamp(G.pitch+e.dy*k*.7,-.28,.75);G.lookAt=G.t});
 const endP=id=>{if(st.id===id){st.id=null;st.x=st.y=0;nub.style.transform=''}if(look.id===id)look.id=null};
 addEventListener('pointerdown',e=>{S.start();if(e.target.closest('button,input,#note,.strip,.slot,#book>div'))return;if(G.next&&!G.drag&&(!G.canMove||e.target.closest('#cap'))){G.next();return}if(e.target.closest('#cap'))return;
   if(nearStick(e)&&st.id===null){st.id=e.pointerId;setStick(e.clientX,e.clientY)}else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.t=e.timeStamp}try{$('#c').setPointerCapture(e.pointerId)}catch{}});
@@ -60,7 +61,7 @@ document.addEventListener('visibilitychange',()=>{S.hush(document.hidden);last=0
 document.addEventListener('contextmenu',e=>e.preventDefault());
 // ---- each moment
 let stepAcc=0;const cp=V(0,2,5),cl=V(0,1,0);let cf=50;G.cp=cp;
-function movePlayer(dt){const r=G.red;if(!r)return;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+st.x,y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+st.y;if(G.bot&&G.canMove){[x,y]=G.bot(dt)||[0,0]}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(!G.canMove)x=y=0;
+function movePlayer(dt){const r=G.red;if(!r)return;let x=(window.PAD?.x||0)+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+st.x,y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+st.y+(window.PAD?.y||0);if(G.bot&&G.canMove){[x,y]=G.bot(dt)||[0,0]}const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(!G.canMove)x=y=0;
   G.running=(runHeld||keys.ShiftLeft||keys.ShiftRight||G.botRun)&&G.canMove;const sp=(G.running?4.1:1.95)*(G.slow||1);const s=Math.sin(G.yaw),c=Math.cos(G.yaw);const wx=(x*c+y*s)*sp,wz=(-x*s+y*c)*sp;const e=1-Math.exp(-dt*9);G.vel.x+=(wx-G.vel.x)*e;G.vel.z+=(wz-G.vel.z)*e;
   if(G.walkTo&&!G.canMove){const w=G.walkTo,dx=w.x-r.position.x,dz=w.z-r.position.z,d=Math.hypot(dx,dz);if(d<.08){G.walkTo=null;G.vel.set(0,0,0)}else{const v=Math.min(w.sp||1.5,d*5);G.vel.set(dx/d*v,0,dz/d*v)}}
   const p=r.position;p.x+=G.vel.x*dt;p.z+=G.vel.z*dt;for(const b of G.blocks){const dx=p.x-b.x,dz=p.z-b.z,R=b.r+.22,d=dx*dx+dz*dz;if(d<R*R&&d>1e-6){const q=Math.sqrt(d);p.x=b.x+dx/q*R;p.z=b.z+dz/q*R}}G.bound?.(p);p.y+=(G.ground(p.x,p.z)-p.y)*(1-Math.exp(-dt*16));

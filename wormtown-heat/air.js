@@ -28,7 +28,7 @@ const AIR = { list: [], kit: {}, ready: 0, fog: 1, me: null };
     if (P.air === a) { AIR.drop(); P.x = a.x; P.z = a.z; P.y = Math.max(a.y, floorAt(a.x, a.z, a.y)); P.vx = P.vz = P.vy = 0; const q = { x: P.x, y: P.y + .4, z: P.z }; pushOut(q, .5); P.x = q.x; P.z = q.z; P.hp = 1; hurt(P, 99, null); }
   }
   // ---- flight
-  const inputs = () => { const x = clamp(IN.mx + (K.KeyD || 0) - (K.KeyA || 0), -1, 1), y = clamp(IN.mz + (K.KeyS || 0) - (K.KeyW || 0) + (K.ArrowDown || 0) - (K.ArrowUp || 0), -1, 1), sl = (K.ArrowRight || 0) - (K.ArrowLeft || 0), e = v => Math.sign(v) * Math.pow(Math.abs(v), 1.4); return { x: e(x), y: e(y) * (AIR.inv && P.air && P.air.k === 'plane' ? -1 : 1), sl, u: (IN.gas || K.Space ? 1 : 0) - (IN.brk || K.ShiftLeft || K.KeyC ? 1 : 0) }; };
+  const inputs = () => { const x = clamp(IN.mx + (window.PAD?.x || 0) + (K.KeyD || 0) - (K.KeyA || 0), -1, 1), y = clamp(IN.mz + (window.PAD?.y || 0) + (K.KeyS || 0) - (K.KeyW || 0) + (K.ArrowDown || 0) - (K.ArrowUp || 0), -1, 1), sl = (K.ArrowRight || 0) - (K.ArrowLeft || 0), e = v => Math.sign(v) * Math.pow(Math.abs(v), 1.4); return { x: e(x), y: e(y) * (AIR.inv && P.air && P.air.k === 'plane' ? -1 : 1), sl, u: (IN.gas || window.PAD?.r2 > .2 || K.Space ? 1 : 0) - (IN.brk || window.PAD?.l2 > .2 || K.ShiftLeft || K.KeyC ? 1 : 0) }; };
   const NONE = { x: 0, y: 0, sl: 0, u: 0 };
   const axes = a => { fw.set(0, 0, 1).applyQuaternion(a.q); up.set(0, 1, 0).applyQuaternion(a.q); rt.set(-1, 0, 0).applyQuaternion(a.q); };
   const spinBy = (a, wx, wy, wz) => { const l = hyp(wx, wy, wz); if (l < 1e-9) return; a.q.multiply(qa.setFromAxisAngle(tmp.set(wx / l, wy / l, wz / l), l)).normalize(); };   // body axes: x left, y up, z forward

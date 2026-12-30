@@ -1379,12 +1379,14 @@ let NXH=null,NXC=k=>k;import('./nexthint.js').then(m=>{NXH=m.nextHint({root:docu
 function onward(dt){if(!NXH||mode!='race')return;const go=$('bG');NXH.see(dt,C,{key:NXC('r'+time0(),1e6-pl.prog),pause:!!pl.done||auto,target:()=>{if(abs(pl.v)<3&&go&&go.offsetWidth&&!pl.spin)return go;const p=spot(pl.s+32,0,1);const q=[p.x,p.y,p.z];return NXH.inView(q)?null:q}})}
 const time0=()=>pl.i+'|'+trk;
 function draw(dt,t){dust.step(dt);glow.step(dt);world(dt,t);camera(dt);C.updateMatrixWorld();FOR.frame();FOR.mirror();for(const k of K)if(k!==pl&&mode!='menu'&&C.position.distanceTo(k.m.g.position)<6.4)k.m.g.visible=false;if(mode!='menu')hud(dt);onward(dt);engine();music();if(POST.on){const z=calm||mode=='menu'?0:pl.boost>0?.2*SP:.05*sm((pl.v/BASE.vmax-.75)*4)+.09*sm((pl.v/BASE.vmax-1.05)*5);POST.z+=(z-POST.z)*min(1,dt*7);POST.render()}else R.render(S,C)}
-function frame(now){if(!window.__manual)requestAnimationFrame(frame);const dt=min((now-prev)/1000,.07);prev=now;if(mode=='pause'){return}if(mode!='menu'){acc+=dt;let n=0;while(acc>=DT&&n++<5){tick();acc-=DT}if(n>5)acc=0}draw(dt,now/1000);
+function frame(now){if(!window.__manual)requestAnimationFrame(frame);const dt=min((now-prev)/1000,.07);prev=now;if(mode=='pause'){return}if(mode!='menu'){padDrive();acc+=dt;let n=0;while(acc>=DT&&n++<5){tick();acc-=DT}if(n>5)acc=0}draw(dt,now/1000);
  if(++fr>40){slow=lerp(slow,dt,.05);if(slow>.026&&fr>130){fr=41;if(pr>1.15){pr=max(1.1,pr*.82);R.setPixelRatio(pr);size()}else if(wq>.5)wq=.4;else if(POST.on)POST.on=false;else if(sun.castShadow)sun.castShadow=false;else if(pr>.8){pr=.8;R.setPixelRatio(pr);size()}slow=.016}}}
 
 // ---- input ---------------------------------------------------------------------------------------------------
 const pedal=(g,b,e)=>{g=g?1:0;b=b?1:0;e=e?1:0;inp.eb=e;$('bE').classList.toggle('dn',!!e);if(g&&!inp.gas&&mode=='count')pl.early=time;inp.gas=g;inp.brake=b;$('bG').classList.toggle('dn',!!g);$('bD').classList.toggle('dn',!!b)};
 const keys={};function kb(){inp.x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);pedal(keys.ArrowUp||keys.KeyW,keys.ArrowDown||keys.KeyS,keys.Space)}
+// controller: R2 gas, L2 brake, X or R1 e-brake, all with feel
+let padIn=0;function padDrive(){const p=window.PAD;if(!p?.on||mode!='race'&&mode!='count'||p.menu){if(padIn){padIn=0;kb()}return}padIn=1;const x=p.x||(p.held.dr?1:0)-(p.held.dl?1:0);inp.x=Math.sign(x)*Math.abs(x)**1.35;pedal(p.r2>.12,p.l2>.2,p.held.x||p.held.r1)}
 addEventListener('keydown',e=>{if(e.repeat||mode=='menu'||mode=='pause'&&e.code!='Escape'&&e.code!='KeyP')return;if(e.target.tagName=='BUTTON'&&!$('end').hidden)return;keys[e.code]=1;if(/Arrow|Space/.test(e.code))e.preventDefault();kb();if(/Shift|KeyX/.test(e.code))useBoost(pl);if(/KeyE|Enter|KeyZ/.test(e.code)&&mode=='race')fire(pl);if(/Escape|KeyP/.test(e.code))pause()});
 addEventListener('keyup',e=>{keys[e.code]=0;if(mode!='menu')kb()});
 const touchOn=()=>document.body.classList.add('touch');if(matchMedia('(pointer:coarse)').matches)touchOn();addEventListener('touchstart',touchOn,{passive:true,once:true});
@@ -1416,5 +1418,7 @@ if(!window.__manual)requestAnimationFrame(t=>{prev=t;frame(t)});
 <style>@media(orientation:landscape) and (max-height:560px){#home{right:calc(62px + env(safe-area-inset-right,0px))}}</style>
 <script src="fullscreen.js" data-show="#menu,#cup,#champ,#all,#stop,#end"></script>
 <script src="../plays.js" defer></script>
+<script src="../pads.js" defer></script>
+<script src="../pad.js" defer></script>
 </body>
 </html>
