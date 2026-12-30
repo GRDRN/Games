@@ -77,7 +77,7 @@
     if (!c.faceDown && !c.ape && !h && SIZE[c.name]) [p, t] = SIZE[c.name](G, c);
     if (h && !(animated(G, c) && onBf(G, 'Opalescence').concat(G.bf.filter(o => o.name === 'Opalescence')).some(o => o.oid > Math.max(...G.bf.filter(x => x.name === 'Humility').map(x => x.oid))))) p = t = 1;
     const add = b => { if (b) { p += b[0]; t += b[1]; } };
-    if (!c.faceDown && !h && BONUS[c.name]) add(BONUS[c.name](G, c));
+    if (!c.faceDown && !h && BONUS[c.name]) add(BONUS[c.name](G, c)); else if (h && G.v >= 10 && !c.faceDown && c.name === 'Phantom Nishoba') add([c.counters || 0, c.counters || 0]); // counters outlast Humility
     for (const o of lords(G)) { const b = LORD[o.name](G, o, c); if (b) add([b[1], b[2]]); }
     for (const a of G.bf) if (a.on === c.oid && WEAR[a.name]) add(WEAR[a.name](G, a, c));
     add(c.plus); for (const w of c.wilt || []) add([w.p, w.t]); p += c.boost || 0; t += c.tough || 0; if (c.twist) [p, t] = [t, p];
@@ -1314,7 +1314,7 @@
     if (setup.sides) G.p.forEach((P, p) => { P.side = cards(setup.sides[p], p, 'side'); });
     const M = { G, req: null, answers: [] }; let gen;
     if (prep) { prep(G); gen = (function* () { yield* play(G, prep.run || turn); })(); } else gen = game(G);
-    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } if (M.answers.length > setup.up8) G.v = 8; if (M.answers.length > setup.up9) G.v = 9; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
+    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } if (M.answers.length > setup.up8) G.v = 8; if (M.answers.length > setup.up9) G.v = 9; if (M.answers.length > setup.up10) G.v = 10; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
     M.req = gen.next().value || null;
     return M;
   }
