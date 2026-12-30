@@ -16,7 +16,7 @@ export const STOPS=[
  {id:'boohag',n:'Don\u2019t You Know Me',s:'Paint the door blue. Hold your breath.',d:[-30,-22],al:'right',open:1},
  {id:'brown',n:'Still Looking',open:1,s:'They come up off the ridge on clear nights.',d:[30,14]},
  {id:'tunnel',n:'Let Her Sleep',open:1,s:'Somebody is trying to sleep.',d:[-12,46]},
- {id:'knox',n:'The old theatre',s:'It was a hospital first.',d:[-30,-14],al:'right'},
+ {id:'knox',open:1,n:'Nobody Looks Up',s:'It was a hospital first.',d:[-30,-14],al:'right'},
  {id:'wampus',n:'The Wampus Cat',s:'Cries outside the camp like somebody hurt.',d:[-24,52],al:'right'},
  {id:'ryman',n:'Last row, stage left',s:'The show was over an hour ago.',d:[-22,50],al:'right'},
  {id:'bell',n:'The Witch',s:'She knows every name in the house.',d:[-28,-14],al:'right'},
