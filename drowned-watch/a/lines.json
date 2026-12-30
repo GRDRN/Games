@@ -1,0 +1,167 @@
+{
+"main1": {
+"who": "main",
+"t": "Carrow Rock, Carrow Rock. This is Mainland. Halcyon left harbour at four, with your relief aboard.",
+"d": 6.77
+},
+"main2": {
+"who": "main",
+"t": "It is blowing a full gale out there. Keep the light in till she is alongside. Mainland out.",
+"d": 6.38
+},
+"mar1": {
+"who": "mar",
+"t": "Is there a light? Is that a light?",
+"d": 3.02
+},
+"mar2": {
+"who": "mar",
+"t": "Marigold, out of Leith. Nine hands. We can see you, keeper. We could see you then, too.",
+"d": 6.97
+},
+"mar3": {
+"who": "mar",
+"t": "Then it went out. Only a minute. A minute was all she needed.",
+"d": 4.95
+},
+"mar4": {
+"who": "mar",
+"t": "Write us down. Nobody ever wrote us down.",
+"d": 4.15
+},
+"agn1": {
+"who": "agn",
+"t": "Carrow Rock. This is the Sister Agnes. Forty passengers, and the fog coming down.",
+"d": 5.49
+},
+"agn2": {
+"who": "agn",
+"t": "Our bell is ringing. Can you hear it? Ring back. Ring the same, and we will know you are there.",
+"d": 4.95
+},
+"agn3": {
+"who": "agn",
+"t": "There. There you are. We turned the wrong way, that night. Nobody rang.",
+"d": 4.1
+},
+"agn4": {
+"who": "agn",
+"t": "Someone came up your stairs for us, keeper. She only wants us home.",
+"d": 4.36
+},
+"agnx": {
+"who": "agn",
+"t": "No. That is not our bell. Listen again.",
+"d": 2.95
+},
+"cor1": {
+"who": "cor",
+"t": "Corrie Lass, Corrie Lass. I can't make out the rock. Is that you, or is it a star?",
+"d": 5.31
+},
+"cor2": {
+"who": "cor",
+"t": "Show me. Cover the light, and show it. Three times. Then I'll know which way is in.",
+"d": 5.18
+},
+"cor3": {
+"who": "cor",
+"t": "One. Two. Three. That's home, that is. Thank you, mister.",
+"d": 3.97
+},
+"cor4": {
+"who": "cor",
+"t": "There's a woman walking out here. She's got a net over her face.",
+"d": 4.25
+},
+"fal1": {
+"who": "fal",
+"t": "Carrow Rock. This is Mainland. There are raiders off the coast tonight. Put out your light.",
+"d": 7.2
+},
+"fal2": {
+"who": "fal",
+"t": "Put out your light, and open the hatch. Your relief is on the stairs.",
+"d": 6.1
+},
+"tru1": {
+"who": "main",
+"t": "Carrow Rock, this is Mainland. We have sent no such order. Do not put out that light.",
+"d": 5.87
+},
+"tru2": {
+"who": "main",
+"t": "Keeper. Who have you been talking to?",
+"d": 2.54
+},
+"orm1": {
+"who": "orm",
+"t": "Steamer Ormond. Eighteen hundred tons of coal, and thirty one men.",
+"d": 4.77
+},
+"orm2": {
+"who": "orm",
+"t": "We were told the light would be out, and we believed it. We never knew what we struck. Look at your chart, keeper. Tell us where we lie.",
+"d": 7.84
+},
+"orm3": {
+"who": "orm",
+"t": "South east. So that's where we are. Thirty one men, keeper. Don't let her count thirty two.",
+"d": 5.68
+},
+"hal1": {
+"who": "hal",
+"t": "Carrow Rock, Carrow Rock. This is Halcyon. I can't see your light.",
+"d": 5.03
+},
+"hal2": {
+"who": "hal",
+"t": "One passenger for the Rock. Your relief. He says he's sorry he's late.",
+"d": 5.49
+},
+"hal3": {
+"who": "hal",
+"t": "There's a blue lamp ahead of us now. We're steering for that.",
+"d": 4.43
+},
+"hal4": {
+"who": "hal",
+"t": "November the fourteenth, nineteen thirty one. All hands. And the keeper.",
+"d": 5.82
+},
+"wid1": {
+"who": "wid",
+"t": "Let me in. It is so cold on the stairs.",
+"d": 6.45
+},
+"wid2": {
+"who": "wid",
+"t": "It's the relief. Open up.",
+"d": 4.13
+},
+"wid3": {
+"who": "wid",
+"t": "You have kept it long enough.",
+"d": 3.37
+},
+"wid4": {
+"who": "wid",
+"t": "I only want you home.",
+"d": 3.11
+},
+"wid5": {
+"who": "wid",
+"t": "I have the watch.",
+"d": 3.16
+},
+"wid6": {
+"who": "wid",
+"t": "They are all down but you.",
+"d": 3.44
+},
+"wid7": {
+"who": "wid",
+"t": "Come down.",
+"d": 2.82
+}
+}
