@@ -48,7 +48,7 @@
     // Players take turns until a whole round goes by with nobody putting a card down.
     Eureka: { *resolve(G, it) {
       for (let put = true; put;) { put = false; for (const p of [it.ctrl, other(it.ctrl)]) {
-        const l = G.p[p].hand.filter(c => isPerm(c.name) && (!CARDS[c.name].subs.includes('Aura') || (AURA[c.name] || (G => G.bf.filter(isLand)))(G, p).length)); if (!l.length) continue;
+        const l = G.p[p].hand.filter(c => isPerm(c.name) && (!CARDS[c.name].subs.includes('Aura') || R.hosts(G, c.name, p, true).length)); if (!l.length) continue;
         const [o] = yield { kind: 'choose', p, from: l.map(c => c.oid), min: 0, max: 1, prompt: 'Eureka: put a card from your hand onto the battlefield, or stop', src: it.name, why: 'show' }, c = l.find(x => x.oid === o); if (!c) continue;
         put = true; log(G, `${P$(G, p)} puts ${c.name} onto the battlefield.`, p); yield* enter(G, c, p);
       } }

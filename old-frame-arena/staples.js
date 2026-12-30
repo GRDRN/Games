@@ -9,7 +9,7 @@
   const swamps = (G, p) => G.bf.filter(c => c.ctrl === p && isLand(c) && landSubs(G, c).includes('Swamp')).length, blast = (G, it, n) => { for (const c of creatures(G)) damage(G, spell(it), c.oid, n); };
   // Find a card and put it onto the battlefield. An Aura with nothing to go on stays in the library.
   function* bring(G, p, ok, prompt, src, why) {
-    const c = yield* search(G, p, ok, prompt, src, why), lost = c && CARDS[c.name].subs.includes('Aura') && !(AURA[c.name] || (G => G.bf.filter(isLand)))(G, p).length;
+    const c = yield* search(G, p, ok, prompt, src, why), lost = c && CARDS[c.name].subs.includes('Aura') && !R.hosts(G, c.name, p, true).length;
     log(G, c ? `${P$(G, p)} finds ${c.name}${lost ? ', but there is nothing to put it on' : ''}.` : `${P$(G, p)} finds nothing.`, p); if (c && !lost) yield* enter(G, c, p); shuffle(G, G.p[p].lib);
   }
 
@@ -47,10 +47,10 @@
   const onCreature = n => (G, p) => { const l = legal(G, 'creature', p, n); return creatures(G).filter(c => l.includes(c.oid) || G.bf.some(a => a.on === c.oid && a.name === n)); };
   AURA['Pattern of Rebirth'] = onCreature('Pattern of Rebirth');
   MOURN['Pattern of Rebirth'] = (G, o, c, old, by) => { if (o.on === old.oid) trigger(G, o.ctrl, o, `${P$(G, by)} may find a creature and put it onto the battlefield`, { *resolve() { yield* bring(G, by, d => d.types.includes('Creature'), 'Put a creature onto the battlefield', 'Pattern of Rebirth', 'pattern'); } }); };
-  AURA.Confiscate = (G, p) => { const l = legal(G, 'permanent', p, 'Confiscate'); return G.bf.filter(c => c.name !== 'Confiscate' && l.includes(c.oid) || G.bf.some(a => a.on === c.oid && a.name === 'Confiscate')); };
+  AURA.Confiscate = (G, p) => { const l = legal(G, 'permanent', p, 'Confiscate'); return G.bf.filter(c => (c.name !== 'Confiscate' || G.v >= 8) && l.includes(c.oid) || G.bf.some(a => a.on === c.oid && a.name === 'Confiscate')); };
   // The one who controls the creature chooses the target, and may decline. The creature deals the damage, as big as it last was.
-  SEES.Pandemonium = (G, o, c) => { if (!isCreature(G, c)) return; const oid = c.oid, p = c.ctrl; let n = pt(G, c)[0], name = ref(c); trigger(G, p, o, `${cap(name)} may deal damage equal to its power`, { target: 'any', *resolve(G, it) {
-    const x = find(G, oid); if (x && isCreature(G, x)) n = pt(G, x)[0]; if (n > 0 && (yield { kind: 'yesno', p, src: o.name, prompt: `Have ${name} deal ${n} damage to ${PM.nameOf(G, it.target)}?`, why: 'pandemonium', about: it.target })) damage(G, { name: c.name, card: c, ctrl: p }, it.target, n); } }); };
+  SEES.Pandemonium = (G, o, c) => { if (!isCreature(G, c)) return; const oid = c.oid, p = c.ctrl, was = pt(G, c)[0], name = ref(c); trigger(G, p, o, `${cap(name)} may deal damage equal to its power`, { target: 'any', eye: oid, *resolve(G, it) {
+    const x = find(G, oid), n = x && isCreature(G, x) ? pt(G, x)[0] : G.v >= 8 && it.pow !== undefined ? it.pow : was; if (n > 0 && (yield { kind: 'yesno', p, src: o.name, prompt: `Have ${name} deal ${n} damage to ${PM.nameOf(G, it.target)}?`, why: 'pandemonium', about: it.target })) damage(G, { name: c.name, card: c, ctrl: p }, it.target, n); } }); };
   LORD['Bad Moon'] = (G, o, c) => colorsOf(G, c).includes('B') && [[], 1, 1]; LORD['Dread of Night'] = (G, o, c) => colorsOf(G, c).includes('W') && [[], -1, -1];
   HALT['Light of Day'] = (G, o, c) => colorsOf(G, c).includes('B'); HALT['Form of the Dragon'] = (G, o, c) => o.ctrl !== c.ctrl && !kwOf(G, c).includes('flying');
   ETB.Sarcomancy = ['Create a 2/2 Zombie', null, function* (G, it) { mint(G, it.ctrl, 'Zombie Token', 1, '2/2 Zombie'); }];
