@@ -1,5 +1,5 @@
 // Made by tools/pack.py: these files are stored compressed; fetch() hands the game the plain text.
-(()=>{const P={"models/models.json":"models/models.json.gz?407bc36cb7"};
+(()=>{const P={"models/models.json":"/Games-files/m/407bc36cb7.json.gz"};
 const real=window.fetch.bind(window),here=new URL('.',document.currentScript.src).href;
 const old=()=>window.gunzipOld?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../gunzip-old.js',here);s.onload=()=>ok();s.onerror=()=>no(new Error('gunzip-old.js'));document.head.append(s);});
 window.fetch=async(q,o)=>{

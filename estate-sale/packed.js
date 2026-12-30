@@ -1,5 +1,5 @@
 // Made by tools/pack.py: these files are stored compressed; fetch() hands the game the plain text.
-(()=>{const P={"a/bird.json":"a/bird.json.gz?189da2de83","a/camera.json":"a/camera.json.gz?595309eb16","a/globe.json":"a/globe.json.gz?cbc7866bd1","a/keys.json":"a/keys.json.gz?bad5049729","a/musicbox.json":"a/musicbox.json.gz?f43f317526","a/room5.json":"a/room5.json.gz?60c3f983e9","a/room6.json":"a/room6.json.gz?9695fd4fb8","a/teacup.json":"a/teacup.json.gz?2718b663d7"};
+(()=>{const P={"a/bird.json":"/Games-files/m/189da2de83.json.gz","a/camera.json":"/Games-files/m/595309eb16.json.gz","a/globe.json":"/Games-files/m/cbc7866bd1.json.gz","a/keys.json":"/Games-files/m/bad5049729.json.gz","a/musicbox.json":"/Games-files/m/f43f317526.json.gz","a/room5.json":"/Games-files/m/60c3f983e9.json.gz","a/room6.json":"/Games-files/m/9695fd4fb8.json.gz","a/teacup.json":"/Games-files/m/2718b663d7.json.gz"};
 const real=window.fetch.bind(window),here=new URL('.',document.currentScript.src).href;
 const old=()=>window.gunzipOld?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../gunzip-old.js',here);s.onload=()=>ok();s.onerror=()=>no(new Error('gunzip-old.js'));document.head.append(s);});
 window.fetch=async(q,o)=>{

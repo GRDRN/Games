@@ -1,5 +1,5 @@
 // Made by tools/pack.py: these files are stored compressed; fetch() hands the game the plain text.
-(()=>{const P={"a/caller.json":"a/caller.json.gz?67c523476f","a/glade.json":"../shared/0512c9da9c.json.gz","a/harrow.json":"a/harrow.json.gz?b305d39620","a/long.json":"a/long.json.gz?f89e8a2d80","a/odell.json":"a/odell.json.gz?25cfa90806","a/stilt.json":"a/stilt.json.gz?f02e37063a","a/tess.json":"a/tess.json.gz?8dc6e40f40","a/truck.json":"../shared/7395b10860.json.gz"};
+(()=>{const P={"a/caller.json":"/Games-files/m/67c523476f.json.gz","a/glade.json":"/Games-files/m/0512c9da9c.json.gz","a/harrow.json":"/Games-files/m/b305d39620.json.gz","a/long.json":"/Games-files/m/f89e8a2d80.json.gz","a/odell.json":"/Games-files/m/25cfa90806.json.gz","a/stilt.json":"/Games-files/m/f02e37063a.json.gz","a/tess.json":"/Games-files/m/8dc6e40f40.json.gz","a/truck.json":"/Games-files/m/7395b10860.json.gz"};
 const real=window.fetch.bind(window),here=new URL('.',document.currentScript.src).href;
 const old=()=>window.gunzipOld?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../gunzip-old.js',here);s.onload=()=>ok();s.onerror=()=>no(new Error('gunzip-old.js'));document.head.append(s);});
 window.fetch=async(q,o)=>{

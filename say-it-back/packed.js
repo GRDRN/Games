@@ -1,5 +1,5 @@
 // Made by tools/pack.py: these files are stored compressed; fetch() hands the game the plain text.
-(()=>{const P={"a/parts.json":"a/parts.json.gz?876921291a","a/r_line.json":"a/r_line.json.gz?add504b87c","a/r_lobby.json":"a/r_lobby.json.gz?72c2f6434b","a/r_packing.json":"a/r_packing.json.gz?72189f95d2","a/r_power.json":"a/r_power.json.gz?25ad7b7d5e","a/r_sorting.json":"a/r_sorting.json.gz?d617d68f2c","a/r_vents.json":"a/r_vents.json.gz?3580bc3823","a/r_ware.json":"a/r_ware.json.gz?b671adc8fa"};
+(()=>{const P={"a/parts.json":"/Games-files/m/876921291a.json.gz","a/r_line.json":"/Games-files/m/add504b87c.json.gz","a/r_lobby.json":"/Games-files/m/72c2f6434b.json.gz","a/r_packing.json":"/Games-files/m/72189f95d2.json.gz","a/r_power.json":"/Games-files/m/25ad7b7d5e.json.gz","a/r_sorting.json":"/Games-files/m/d617d68f2c.json.gz","a/r_vents.json":"/Games-files/m/3580bc3823.json.gz","a/r_ware.json":"/Games-files/m/b671adc8fa.json.gz"};
 const real=window.fetch.bind(window),here=new URL('.',document.currentScript.src).href;
 const old=()=>window.gunzipOld?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../gunzip-old.js',here);s.onload=()=>ok();s.onerror=()=>no(new Error('gunzip-old.js'));document.head.append(s);});
 window.fetch=async(q,o)=>{

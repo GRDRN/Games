@@ -1,5 +1,5 @@
 // Made by tools/pack.py: these files are stored compressed; fetch() hands the game the plain text.
-(()=>{const P={"a/dog.json":"a/dog.json.gz?60acafcc01","a/flat.json":"a/flat.json.gz?e01e414456","a/hand.json":"../shared/b319147593.json.gz","a/loose.json":"a/loose.json.gz?9143614655","a/wood.json":"a/wood.json.gz?a00cf1b977"};
+(()=>{const P={"a/dog.json":"/Games-files/m/60acafcc01.json.gz","a/flat.json":"/Games-files/m/e01e414456.json.gz","a/hand.json":"/Games-files/m/b319147593.json.gz","a/loose.json":"/Games-files/m/9143614655.json.gz","a/wood.json":"/Games-files/m/a00cf1b977.json.gz"};
 const real=window.fetch.bind(window),here=new URL('.',document.currentScript.src).href;
 const old=()=>window.gunzipOld?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('../gunzip-old.js',here);s.onload=()=>ok();s.onerror=()=>no(new Error('gunzip-old.js'));document.head.append(s);});
 window.fetch=async(q,o)=>{
