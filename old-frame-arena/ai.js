@@ -220,7 +220,7 @@
       const enough = G.p.reduce((n, P) => n + P.gy.filter(x => land(x.name)).length, 0) >= 1;
       const a = inOrder(c, [...(enough ? ['Terravore'] : []), ...(c.lands.length <= 2 ? [...cheap, ...lib] : ['Call of the Herd', ...lib, ...cheap]), 'Seal of Cleansing', 'Aura of Silence', 'Phyrexian Furnace', ...(c.foe === 'goblins' || c.foe === 'sligh' ? ['Cursed Totem'] : [])]) || ape(c); if (a) return a;
       if (c.tlands.length > c.lands.length) { const w = c.use('Weathered Wayfarer'); if (w) return w; } if (vore || c.lands.length >= 3) { const w = waste(c, 2); if (w) return w; }
-      const cy = c.lands.length >= 4 && (c.get('cycle', 'Tranquil Thicket') || c.get('cycle', 'Secluded Steppe')); return cy ? c.go(cy) : undefined;
+      const cy = c.lands.length >= 4 && (c.get('cycle', 'Tranquil Thicket') || c.get('cycle', 'Secluded Steppe') || c.get('cycle', 'Forgotten Cave')); return cy ? c.go(cy) : undefined;
     },
 
     gamekeeper(c) {

@@ -87,6 +87,9 @@
   const WEAR = {};
   // Can this permanent use an ability with {T} in its cost?
   const ready = (G, c) => !c.tapped && !(isCreature(G, c) && c.sick && !kwOf(G, c).includes('haste'));
+  const able = (G, c) => G.v >= 7 ? ready(G, c) : !c.tapped;
+  // A nonbasic land under Blood Moon, wherever it is.
+  const blank = (G, c) => !c.faceDown && CARDS[c.name].types.includes('Land') && !CARDS[c.name].types.includes('Basic') && moon(G);
   const muted = (G, c) => isCreature(G, c) && (onBf(G, 'Cursed Totem').length > 0 || humble(G, c) || !!G.cl && onBf(G, 'Linvala, Keeper of Silence').some(o => o.ctrl !== c.ctrl)) || isLand(c) && ownSubs(G, c) !== CARDS[c.name].subs;
   // Null Rod and Stony Silence.
   const rodded = G => onBf(G, 'Null Rod').length > 0 || onBf(G, 'Stony Silence').length > 0;
@@ -135,7 +138,9 @@
     if (c.zone === 'bf') G.p[c.ctrl].left = G.turn;
     if (zone === 'gy' && G.cl && onBf(G, 'Rest in Peace').length) { zone = 'exile'; where = undefined; }
     if (zone === 'gy' && !c.token && (willed(G, c.owner) || G.cl && onBf(G, 'Leyline of the Void').some(o => o.ctrl !== c.owner))) { zone = 'exile'; where = undefined; }
-    const from = c.zone, by = c.ctrl, was = c.name, had = c.known, died = from === 'bf' && zone === 'gy' && isCreature(G, c), quiet = c.faceDown || from === 'bf' && humble(G, c), old = died && { name: was, pt: pt(G, c), subs: subsOf(G, c), colors: colorsOf(G, c), bled: c.bled, plus: c.plus, brand: c.brand, haunt: c.haunt, link: c.link, kw: G.cl ? kwOf(G, c) : [] };
+    // Exiled instead of dying: an unearthed creature, or one that Anger of the Gods burned.
+    if (G.v >= 7 && c.zone === 'bf' && (c.ghost && zone !== 'exile' || c.ash && zone === 'gy')) { zone = 'exile'; where = undefined; }
+    const from = c.zone, by = c.ctrl, was = c.name, had = c.known, died = from === 'bf' && zone === 'gy' && isCreature(G, c), quiet = c.faceDown || from === 'bf' && humble(G, c), old = died && { oid: c.oid, name: was, pt: pt(G, c), subs: subsOf(G, c), colors: colorsOf(G, c), bled: c.bled, plus: c.plus, brand: c.brand, haunt: c.haunt, link: c.link, kw: G.cl ? kwOf(G, c) : [] };
     if (from === 'bf' && (c.ghost && zone !== 'exile' || c.ash && zone === 'gy')) { zone = 'exile'; where = undefined; } // an unearthed creature
     leave(G, c);
     if (from === 'bf' && G.combat) quit(G, c);
@@ -213,25 +218,27 @@
   function* enter(G, c, ctrl, { faceDown, tapped, on, kicked, x, haste } = {}) {
     const data = CARDS[c.name]; let set = {};
     if (caged(G, c)) return void log(G, `${c.name} can't leave the ${c.zone === 'gy' ? 'graveyard' : 'library'}: Grafdigger's Cage.`, c.owner);
-    if (!faceDown && ENTERS[c.name]) { const a = yield* ENTERS[c.name](G, c, ctrl, tapped); if (a === false) { if (c.zone !== 'gy') move(G, c, 'gy'); return; } set = a || {}; }
+    // Blood Moon and Humility count before a permanent enters: it has no text that says how it does.
+    const dull = G.v >= 7 && !faceDown && (blank(G, c) || humble(G, { ...c, ...CLEAN, zone: 'bf', ctrl }));
+    if (!faceDown && !dull && ENTERS[c.name]) { const a = yield* ENTERS[c.name](G, c, ctrl, tapped); if (a === false) { if (c.zone !== 'gy') move(G, c, 'gy'); return; } set = a || {}; }
     if (!faceDown && data.subs.includes('Aura') && !on) {
       const l = hosts(G, c.name, ctrl); if (!l.length) { if (c.zone !== 'gy') move(G, c, 'gy'); return; }
       on = l.length === 1 ? l[0].oid : (yield { kind: 'choose', p: ctrl, from: l.map(x => x.oid), min: 1, max: 1, prompt: `Choose ${l[0].zone === 'gy' ? 'a creature card' : isLand(l[0]) ? 'a land' : 'a creature'} for ${c.name}`, src: c.name, why: 'aura' })[0];
     }
     const wasGy = c.zone === 'gy', wasCast = c.zone === 'stack' && c.from; c.from = null; leave(G, c);
     const slow = !faceDown && (data.types.includes('Artifact') || data.types.includes('Land')) && onBf(G, 'Root Maze').length > 0;
-    Object.assign(c, CLEAN, { zone: 'bf', oid: G.oid++, ctrl, got: ctrl === c.owner ? null : ctrl, tapped: !!tapped || slow || (!faceDown && !!data.tapped), faceDown: !!faceDown, named: null, sick: true, on: on || null, x: x || 0 }, set);
+    Object.assign(c, CLEAN, { zone: 'bf', oid: G.oid++, ctrl, got: ctrl === c.owner ? null : ctrl, tapped: !!tapped || slow || (!faceDown && !dull && !!data.tapped), faceDown: !!faceDown, named: null, sick: true, on: on || null, x: x || 0 }, set);
     if (haste) c.gain = ['haste'];
-    if (!faceDown) setUp(c); c.risen = wasGy || wasCast === 'flash'; swell(G, c);
+    if (!faceDown) setUp(c, dull); c.risen = wasGy || wasCast === 'flash'; swell(G, c);
     G.bf.push(c); if (wasGy) mimic(G); if (c.name === "Volrath's Shapeshifter") mimic(G);
     arrive(G, c, ctrl, kicked, faceDown); seen(G, c);
   }
   // What a permanent does as it enters.
   function arrive(G, c, ctrl, kicked, faceDown) {
-    if (!faceDown && ETB[c.name] && !humble(G, c)) for (const [text, target, resolve, when, always] of Array.isArray(ETB[c.name][0]) ? ETB[c.name] : [ETB[c.name]]) if (!when || when(G, c, kicked)) trigger(G, ctrl, c, text, { target, oid: c.oid, link: c.link, kicked, resolve, always });
+    if (!faceDown && ETB[c.name] && !humble(G, c) && !(G.v >= 7 && blank(G, c))) for (const [text, target, resolve, when, always] of Array.isArray(ETB[c.name][0]) ? ETB[c.name] : [ETB[c.name]]) if (!when || when(G, c, kicked)) trigger(G, ctrl, c, text, { target, oid: c.oid, link: c.link, kicked, resolve, always });
   }
   // A token that is a copy of another permanent.
-  function clone(G, p, o) { const c = { id: 't' + G.oid, name: o.name, owner: p, token: true, zone: 'bf', ...CLEAN, oid: G.oid++, ctrl: p, sick: true }; setUp(c); if (o.phantasm) { c.phantasm = true; c.kin = o.kin; } swell(G, c); G.bf.push(c); arrive(G, c, p); seen(G, c); return c; }
+  function clone(G, p, o) { const c = { id: 't' + G.oid, name: o.name, owner: p, token: true, zone: 'bf', ...CLEAN, oid: G.oid++, ctrl: p, sick: true }; setUp(c, G.v >= 7 && humble(G, c)); if (o.phantasm) { c.phantasm = true; c.kin = o.kin; } swell(G, c); G.bf.push(c); arrive(G, c, p); seen(G, c); return c; }
   // +1/+1 counters: Hardened Scales adds one for each copy, and SWELLS lists what watches them being put on something.
   const SWELLS = {}, scales = (G, c) => G.cl && isCreature(G, { ...c, zone: 'bf' }) ? onBf(G, 'Hardened Scales').filter(o => o.ctrl === c.ctrl).length : 0;
   const swelled = (G, c) => { if (G.cl) for (const o of G.bf) if (SWELLS[o.name] && !o.faceDown) SWELLS[o.name](G, o, c); };
@@ -246,7 +253,8 @@
     for (const o of G.bf) if (!o.faceDown && SEES[o.name] && !humble(G, o)) SEES[o.name](G, o, c); }
   // Counters and links a permanent starts with.
   const START = { 'Phantom Nishoba': c => { c.counters = 7; }, 'Parallax Wave': c => { c.link = { cards: [] }; }, 'Parallax Tide': c => { c.link = { cards: [] }; }, 'Mesmeric Fiend': c => { c.link = { cards: [] }; } };
-  const setUp = c => { const d = CARDS[c.name]; if (d.fade) c.counters = d.fade; if (d.mine) c.counters = d.mine; if (d.echo) c.echo = true; if (d.loyalty) c.counters = d.loyalty; if (START[c.name]) START[c.name](c); };
+  // dull: Humility or Blood Moon took the text that gives it counters.
+  const setUp = (c, dull) => { const d = CARDS[c.name]; if (d.fade) c.counters = d.fade; if (d.mine) c.counters = d.mine; if (d.echo) c.echo = true; if (d.loyalty) c.counters = d.loyalty; if (START[c.name]) START[c.name](c); if (dull) { c.counters = 0; c.plus = null; } };
   const PM_TYPES = () => [...new Set(Object.values(CARDS).filter(c => c.types.includes('Creature')).flatMap(c => c.subs))].sort();
   const toGrave = (G, c) => move(G, c, 'gy');
   // Cards that do something when an opponent's spell or ability makes you discard them.
@@ -273,7 +281,9 @@
   // Sigarda: opponents' spells and abilities can't make you sacrifice.
   const sheltered = (G, p) => !!G.cl && !!G.now && G.now.ctrl !== p && onBf(G, 'Sigarda, Host of Herons').some(c => c.ctrl === p);
   const steel = (G, c) => !!G.cl && kwOf(G, c).includes('indestructible');
-  function sacrifice(G, c) { log(G, `${G.names[c.ctrl]} sacrifices ${ref(c)}.`, c.ctrl); toGrave(G, c); }
+  // SACKED: permanents that watch others being sacrificed.
+  const SACKED = {};
+  function sacrifice(G, c) { log(G, `${G.names[c.ctrl]} sacrifices ${ref(c)}.`, c.ctrl); if (G.v >= 7) for (const o of G.bf) if (o !== c && !o.faceDown && SACKED[o.name] && !humble(G, o)) SACKED[o.name](G, o, c); toGrave(G, c); }
   // by: the player whose spell or ability does it (Karmic Justice cares); hard: it can't be regenerated.
   function destroy(G, c, by, hard, watch) {
     if (!c || c.zone !== 'bf') return;
@@ -284,7 +294,7 @@
     const p = c.ctrl; log(G, `${cap(ref(c))} is destroyed.`, p); toGrave(G, c);
     for (const o of kj) trigger(G, p, o, 'You may destroy a permanent they control', { target: 'theirs', *resolve(G, it) { if (yield { kind: 'yesno', p, src: 'Karmic Justice', prompt: `Destroy ${nameOf(G, it.target)}?`, about: it.target }) destroy(G, find(G, it.target), p); } });
   }
-  function destroyAll(G, list, by) { const w = onBf(G, 'Karmic Justice'); w.owner = new Map(w.map(o => [o, o.ctrl])); for (const c of list.slice()) destroy(G, c, by, false, w); }
+  function destroyAll(G, list, by) { const w = onBf(G, 'Karmic Justice'); w.owner = new Map(w.map(o => [o, o.ctrl])); list = G.v >= 7 ? [...list.filter(c => c.name !== 'Pattern of Rebirth'), ...list.filter(c => c.name === 'Pattern of Rebirth')] : list.slice(); for (const c of list) destroy(G, c, by, false, w); }
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const DRAWS = {};
   // Dredge: mill that many cards and take the card back instead of drawing.
@@ -513,7 +523,7 @@
   // BLANK: creatures protected from some spells.
   const BLANK = {};
   const legal = (G, spec, p, src) => TARGETS[spec](G, p).filter(t => {
-    if (t === 'p0' || t === 'p1') return !confined(G, +t[1]) && !(G.cl && +t[1] !== p && onBf(G, 'Leyline of Sanctity').some(c => c.ctrl === +t[1])) && !onBf(G, 'True Believer').some(c => c.ctrl === +t[1]); if (typeof t !== 'number' || inGy(spec)) return true;
+    if (t === 'p0' || t === 'p1') return !confined(G, +t[1]) && !(G.cl && +t[1] !== p && onBf(G, 'Leyline of Sanctity').some(c => c.ctrl === +t[1])) && !onBf(G, 'True Believer').some(c => c.ctrl === +t[1]) && !onBf(G, 'Ivory Mask').some(c => c.ctrl === +t[1]); if (typeof t !== 'number' || inGy(spec)) return true;
     const c = find(G, t), k = kwOf(G, c); return !k.includes('shroud') && !(c.ctrl !== p && k.includes('hexproof')) && !(c.safe && c.safe !== p + 1) && !(src && CARDS[src] && (protects(G, c, tintsOf(src)) || BLANK[c.name] && !humble(G, c) && BLANK[c.name](CARDS[src])));
   });
   const card = (G, oid) => { for (const P of G.p) for (const z of ['hand', 'gy', 'exile', 'lib', 'side']) { const c = P[z].find(x => x.oid === oid); if (c) return c; } return find(G, oid) || (G.stack.find(s => s.card && s.card.oid === oid) || {}).card; };
@@ -671,11 +681,11 @@
     'Seal of Fire': [{ label: 'Sacrifice: 2 damage', ...sac, ...burn(2) }],
     'Mogg Fanatic': [{ label: 'Sacrifice: 1 damage', ...sac, ...burn(1) }],
     Wasteland: [{ label: 'Sacrifice: destroy a nonbasic land', ...tapSac, ...wreck('nonbasic') }],
-    'Barbarian Ring': [{ label: 'Sacrifice: 2 damage', mana: 'R', skipSelf: true, ok: (G, p, c) => !c.tapped && G.p[p].gy.length >= 7, *pay(G, p, c) { c.tapped = true; sacrifice(G, c); }, ...burn(2) }],
+    'Barbarian Ring': [{ label: 'Sacrifice: 2 damage', mana: 'R', skipSelf: true, ok: (G, p, c) => able(G, c) && G.p[p].gy.length >= 7, *pay(G, p, c) { c.tapped = true; sacrifice(G, c); }, ...burn(2) }],
     'Grim Lavamancer': [{ label: 'Exile two cards from graveyard: 2 damage', mana: 'R', ok: (G, p, c) => ready(G, c) && G.p[p].gy.length >= 2,
       *pre(G, p, c, it) { const g = G.p[p].gy; it.exile = g.length === 2 ? g.map(x => x.oid) : yield { kind: 'choose', p, from: g.map(x => x.oid), min: 2, max: 2, prompt: 'Exile two cards from your graveyard', src: c.name, why: 'lavamancer', cancel: true }; return !!it.exile; },
       *pay(G, p, c, it) { c.tapped = true; for (const o of it.exile) move(G, G.p[p].gy.find(x => x.oid === o), 'exile'); }, ...burn(2) }],
-    'Cursed Scroll': [{ label: 'Name a card: maybe 2 damage', mana: '3', target: 'any', ok: (G, p, c) => !c.tapped, *pay(G, p, c) { c.tapped = true; }, *resolve(G, it) {
+    'Cursed Scroll': [{ label: 'Name a card: maybe 2 damage', mana: '3', target: 'any', ok: (G, p, c) => able(G, c), *pay(G, p, c) { c.tapped = true; }, *resolve(G, it) {
       const p = it.ctrl, H = G.p[p].hand, named = yield { kind: 'name', p, src: 'Cursed Scroll', prompt: 'Cursed Scroll: choose a card name' };
       if (!H.length) return log(G, `${G.names[p]} names ${named} but has no cards to reveal.`, p);
       const c = H[Math.floor(G.rand() * H.length)]; log(G, `${G.names[p]} names ${named} and reveals ${c.name}.`, p); c.known = true;
@@ -684,7 +694,7 @@
   };
   for (const n of Object.keys(CARDS).filter(n => CARDS[n].fetch)) {
     const want = CARDS[n].fetch;
-    ABIL[n] = [{ label: `Pay 1 life: find ${want[0] === 'Island' ? 'an' : 'a'} ${want.join(' or ')}`, ok: (G, p, c) => !c.tapped && G.p[p].life >= 1, *pay(G, p, c) { c.tapped = true; lose(G, p, 1); sacrifice(G, c); }, *resolve(G, it) {
+    ABIL[n] = [{ label: `Pay 1 life: find ${want[0] === 'Island' ? 'an' : 'a'} ${want.join(' or ')}`, ok: (G, p, c) => able(G, c) && G.p[p].life >= 1, *pay(G, p, c) { c.tapped = true; lose(G, p, 1); sacrifice(G, c); }, *resolve(G, it) {
       const L = G.p[it.ctrl].lib, opts = reachLib(G, it.ctrl).filter(c => CARDS[c.name].subs.some(s => want.includes(s)));
       const [o] = opts.length ? yield { kind: 'choose', p: it.ctrl, from: opts.map(c => c.oid), min: 0, max: 1, prompt: `Find a ${want.join(' or ')}`, src: n, why: 'fetch', sorted: true } : [];
       const c = opts.find(x => x.oid === o); if (c) { log(G, `${G.names[it.ctrl]} finds ${c.name}.`, it.ctrl); yield* enter(G, c, it.ctrl); } else log(G, `${G.names[it.ctrl]} finds nothing.`, it.ctrl);
@@ -720,7 +730,7 @@
   function steer(G) {
     for (const o of G.bf) if (o.hold && !o.tapped) o.hold = 0;
     for (const c of G.bf) {
-      let want = c.got ?? c.owner, at = c.gotAt || 0; for (const o of G.bf) { if ((o.name === 'Control Magic' || o.name === 'Threads of Disloyalty') && o.on === c.oid && o.oid > at) { want = o.ctrl; at = o.oid; } if (o.grip === c.oid && o.gripAt > at) { want = o.gripBy; at = o.gripAt; } if (o.grips) for (const g of o.grips) if (g.oid === c.oid && g.at > at) { want = o.ctrl; at = g.at; } if (o.hold === c.oid && o.holdAt > at) { want = o.ctrl; at = o.holdAt; } }
+      let want = c.got ?? c.owner, at = c.gotAt || 0; for (const o of G.bf) { if ((o.name === 'Control Magic' || o.name === 'Threads of Disloyalty' || o.name === 'Confiscate') && o.on === c.oid && o.oid > at) { want = o.ctrl; at = o.oid; } if (o.grip === c.oid && o.gripAt > at) { want = o.gripBy; at = o.gripAt; } if (o.grips) for (const g of o.grips) if (g.oid === c.oid && g.at > at) { want = o.ctrl; at = g.at; } if (o.hold === c.oid && o.holdAt > at) { want = o.ctrl; at = o.holdAt; } }
       if (c.borrow) want = c.borrow - 1;
       if (want !== c.ctrl) { c.ctrl = want; c.sick = true; if (G.combat) quit(G, c); log(G, `${G.names[want]} controls ${ref(c)} now.`, want); }
     }
@@ -731,7 +741,7 @@
       while (G.back) { const l = G.back; G.back = null; for (const [c, o, z] of l) if (c.zone === 'exile' && c.oid === o) { if (z === 'hand') { move(G, c, 'hand'); log(G, `${c.name} returns to ${G.names[c.owner]}'s hand.`, c.owner); } else { log(G, `${c.name} returns to the battlefield.`, c.owner); yield* enter(G, c, c.owner); } } }
       while (G.owed) { const l = G.owed; G.owed = null; for (const [p, n] of l) yield* draw(G, p, n); }
       if (onBf(G, "Zur's Weirding").length) for (const P of G.p) for (const c of P.hand) c.known = true;
-      if (G.old) steer(G);
+      if (G.old || G.v >= 7) steer(G);
       const dead = [0, 1].filter(p => G.p[p].life <= 0 && !lich(G, p) || G.p[p].poison >= 10 || G.p[p].drewEmpty || G.p[p].out);
       if (dead.length) { G.over = true; G.winner = dead.length === 2 ? -1 : other(dead[0]); G.why = dead.length === 2 ? 'Both players lost at the same time.' : G.p[dead[0]].out || (G.p[dead[0]].life <= 0 && !lich(G, dead[0])) ? G.p[dead[0]].out || `${G.names[dead[0]]} ended on ${G.p[dead[0]].life} life.` : G.p[dead[0]].poison >= 10 ? `${G.names[dead[0]]} has ten poison counters.` : `${G.names[dead[0]]} drew from an empty library.`; log(G, G.why); return; }
       const die = creatures(G).filter(c => { const t = pt(G, c)[1]; return t <= 0 || (c.damage >= t || c.doom) && !steel(G, c); });
@@ -882,7 +892,7 @@
       offer(h, c, 'flash', /^sac/.test(c.flash) ? `Flashback: sacrifice ${fodder(c) > 1 ? 'three creatures' : 'a creature'}` : 'Flashback ' + braces(c.flash));
     }
     for (const b of G.bf) if (b.ctrl === p) {
-      if (b.faceDown) { if (can(cost(CARDS[b.name].morph))) out.push({ k: 'unmorph', c: b.oid, label: 'Turn face up' }); continue; }
+      if (b.faceDown) { if (!(G.v >= 7 && humble(G, b)) && can(cost(CARDS[b.name].morph))) out.push({ k: 'unmorph', c: b.oid, label: 'Turn face up' }); continue; }
       if (!muted(G, b)) uses(b, 'bf');
       makes(G, b).forEach((m, i) => { if (!m || m.crew && !creatures(G, p).some(c => !c.tapped)) return;
         const lab = 'Tap for ' + m.add.split('').map(s => `{${s === 'A' ? 'C' : s <= '9' ? COLORS[s % 5] : s.toUpperCase()}}`).join('') + (m.add.includes('A') ? ' (artifact spells only)' : m.add[0] <= '9' ? ` (${b.named} spells only)` : m.add[0] >= 'a' ? ' (creature spells only)' : '') + (m.crew ? ' with a creature' : '');
@@ -906,7 +916,7 @@
   const CYCLE = {
     'Gempalm Incinerator': (G, p, c) => trigger(G, p, c, 'You may deal damage equal to the number of Goblins', { target: 'creature', *resolve(G, it) { const n = G.bf.filter(x => isGoblin(G, x)).length; if (yield { kind: 'yesno', p, src: c.name, prompt: `Deal ${n} damage to ${nameOf(G, it.target)}?`, about: it.target }) damage(G, { name: c.name, ctrl: p }, it.target, n); } }),
     'Decree of Silence': (G, p, c) => trigger(G, p, c, 'You may counter target spell', { target: 'spell', *resolve(G, it) { if (yield { kind: 'yesno', p, src: c.name, prompt: `Counter ${nameOf(G, it.target)}?`, about: it.target }) counter(G, it.target); } }),
-  }, FACEUP = {};
+  }, CYCLED = {}, FACEUP = {};
   // The largest X that can be paid for.
   function* chooseX(G, p, src, k, cap = 99, min = 0, help) { let max = min - 1; const most = () => { const st = reach(G, p); while (max < cap && plan(G, p, k(max + 1), 0, st)) max++; }; help ? conv(G, p, most) : most(); return yield { kind: 'number', p, min, max: Math.max(min, max), prompt: `${src}: choose X`, src, cancel: true }; }
   // Mana sources already promised as a sacrifice can't also be used up for mana.
@@ -924,7 +934,7 @@
     if (a.k === 'cycle') {
       const c = P.hand.find(x => x.oid === a.c); pay(G, p, cost(CARDS[c.name].cycle)); log(G, `${G.names[p]} cycles ${c.name}.`, p); toss(G, p, c);
       G.stack.push({ sid: 's' + G.sid++, ctrl: p, name: c.name, text: 'Draw a card', *resolve() { yield* draw(G, p, 1); } });
-      if (CYCLE[c.name]) CYCLE[c.name](G, p, c); return true;
+      if (CYCLE[c.name]) CYCLE[c.name](G, p, c); for (const o of G.bf) if (!o.faceDown && CYCLED[o.name] && !humble(G, o)) CYCLED[o.name](G, o, p, c); return true;
     }
     if (a.k === 'cast') {
       const c = ([P.hand, P.gy, P.exile, P.lib].flat().find(x => x.oid === a.c) || a.v === 'gift' && card(G, a.c)), half = a.v !== 'both' && CARDS[c.name].halves && CARDS[c.name].halves[a.v === 'right' ? 1 : 0], d = half ? CARDS[half] : faced(G, c), S = a.v === 'morph' ? {} : SPELL[half || c.name] || {}, A = a.v === 'free' && ALT[c.name], v = a.v, pl = a.pl || 0;
@@ -1023,13 +1033,13 @@
   }
 
   // ---------- turn ----------
-  const grass = (G, p) => [...onBf(G, 'Elephant Grass'), ...onBf(G, 'Propaganda')].filter(c => c.ctrl === p).length;
+  const grass = (G, p) => [...onBf(G, 'Elephant Grass'), ...onBf(G, 'Propaganda'), ...onBf(G, 'Windborn Muse')].filter(c => c.ctrl === p).length;
   // Permanents that stop some creatures from attacking or blocking.
   const HALT = { 'Elephant Grass': (G, o, c) => o.ctrl !== c.ctrl && colorsOf(G, c).includes('B') }, STAY = {}, DODGE = {}, MUST = {};
   const canAttack = (G, p) => { if (G.noAttack) return []; const h = G.bf.filter(o => !o.faceDown && HALT[o.name] && !humble(G, o));
     return creatures(G, p).filter(c => ready(G, c) && !kwOf(G, c).includes('defender') && !c.pinned && !h.some(o => HALT[o.name](G, o, c))); };
   const walk = { mountainwalk: 'Mountain', islandwalk: 'Island', swampwalk: 'Swamp', forestwalk: 'Forest', plainswalk: 'Plains' };
-  const canBlock = (G, b, a) => { const k = kwOf(G, a), m = kwOf(G, b); return !b.tapped && !b.pinned && (!k.includes('flying') || m.includes('flying') || m.includes('reach')) && k.includes('shadow') === m.includes('shadow') && !(k.includes('fear') && !is(b, 'Artifact') && !colorsOf(G, b).includes('B')) && !k.includes('unblockable') && !Object.keys(walk).some(w => k.includes(w) && controls(G, b.ctrl, walk[w])) && !protects(G, a, tints(G, b)) && !(STAY[b.name] && !b.faceDown && !humble(G, b) && STAY[b.name](G, b, a)) && !(DODGE[a.name] && !a.faceDown && !humble(G, a) && DODGE[a.name](G, a, b)); };
+  const canBlock = (G, b, a) => { const k = kwOf(G, a), m = kwOf(G, b); return !b.tapped && !b.pinned && !(colorsOf(G, b).includes('B') && onBf(G, 'Light of Day').length) && (!k.includes('flying') || m.includes('flying') || m.includes('reach')) && k.includes('shadow') === m.includes('shadow') && !(k.includes('fear') && !is(b, 'Artifact') && !colorsOf(G, b).includes('B')) && !k.includes('unblockable') && !Object.keys(walk).some(w => k.includes(w) && controls(G, b.ctrl, walk[w])) && !protects(G, a, tints(G, b)) && !(STAY[b.name] && !b.faceDown && !humble(G, b) && STAY[b.name](G, b, a)) && !(DODGE[a.name] && !a.faceDown && !humble(G, a) && DODGE[a.name](G, a, b)); };
   // Cards in the active player's graveyard that do something as combat begins.
   const FRAY = {};
   // Permanents that watch attacks being declared.
@@ -1038,7 +1048,7 @@
   // When a creature attacks.
   const ATTACKS = {
     'Goblin Piledriver'(G, p, c) { const o = c.oid; trigger(G, p, c, '+2/+0 for each other attacking Goblin', { *resolve() { const x = find(G, o); if (x && G.combat) x.boost = (x.boost || 0) + 2 * G.combat.att.filter(y => y.a !== o && alive(G, y.a) && isGoblin(G, find(G, y.a))).length; } }); },
-    'Xantid Swarm'(G, p, c) { trigger(G, p, c, `${G.names[other(p)]} can't cast spells this turn`, { target: 'opponent', *resolve(G, it) { G.p[+it.target[1]].chant = true; log(G, `${G.names[+it.target[1]]} can't cast spells this turn.`, p); } }); },
+    'Xantid Swarm'(G, p, c) { trigger(G, p, c, `${G.names[other(p)]} can't cast spells this turn`, { target: G.v >= 7 ? undefined : 'opponent', *resolve(G) { G.p[other(p)].chant = true; log(G, `${G.names[other(p)]} can't cast spells this turn.`, p); } }); },
   };
   // When a creature blocks or becomes blocked, and when it attacks and isn't blocked.
   const BLOCKS = {}, FREE = {};
@@ -1301,14 +1311,14 @@
     if (setup.sides) G.p.forEach((P, p) => { P.side = cards(setup.sides[p], p, 'side'); });
     const M = { G, req: null, answers: [] }; let gen;
     if (prep) { prep(G); gen = (function* () { yield* play(G, prep.run || turn); })(); } else gen = game(G);
-    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
+    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
     M.req = gen.next().value || null;
     return M;
   }
   function replay(setup, answers) { const M = start(setup); for (const a of answers) M.answer(a); return M; }
 
   // Everything the card rules in rules.js build on.
-  const RULES = { SPELL, ETB, ABIL, ALT, LORD, SIZE, BONUS, WEAR, LEAVE, DIES, MOURN, GONE, ENTERS, AURA, SEES, START, DRAWS, HITS, HURT, PER, MAKES, TARGETS, STATE, CASTS, TAX, CYCLE, FACEUP, HALT, STAY, DODGE, MUST, TOSSED, DUSK, ATTACKS, MARCH, BLOCKS, FREE, GAINS, WEARS, UPKEEP, EACH, GRAVE, MAIN, ENDS, STUCK, DAWN, DRAWN, WARD, GUARD, MILLED, WAKES, JOINS, CARRIES, BANS, LENDS, SECOND, DORMANT, BURIED, HAUNTED, SHELL, BLANK, SELF, GRANTS, SWELLS, EMBLEM, FRAY, grow, walks, symbols, shrink, poison, clone, seen, sheltered, steel, tints, quash, mark, reachLib, restart, rodded, stripped, drain, slot, delayed,
+  const RULES = { SPELL, ETB, ABIL, ALT, LORD, SIZE, BONUS, WEAR, LEAVE, DIES, MOURN, GONE, ENTERS, AURA, SEES, START, DRAWS, HITS, HURT, PER, MAKES, TARGETS, STATE, CASTS, TAX, CYCLE, CYCLED, FACEUP, HALT, STAY, DODGE, MUST, SACKED, able, TOSSED, DUSK, ATTACKS, MARCH, BLOCKS, FREE, GAINS, WEARS, UPKEEP, EACH, GRAVE, MAIN, ENDS, STUCK, DAWN, DRAWN, WARD, GUARD, MILLED, WAKES, JOINS, CARRIES, BANS, LENDS, SECOND, DORMANT, BURIED, HAUNTED, SHELL, BLANK, SELF, GRANTS, SWELLS, EMBLEM, FRAY, grow, walks, symbols, shrink, poison, clone, seen, sheltered, steel, tints, quash, mark, reachLib, restart, rodded, stripped, drain, slot, delayed,
     is, log, ref, cap, move, enter, trigger, token, sacrifice, destroy, destroyAll, draw, mill, lose, gain, damage, discard, toss, shuffle, search, toHand, toTop, showHand, pickCreature, counter, counterTax, copySpell, later, rise, chooseX, tapIt, addCost, pay, payOrSac, discardOrSac, backOnTop, landSubs, controls, colored, abilities, wreck, wipe, burn, sac, tap, tapSac, braces, alive, humble, protects, sorcerySpeed, quit, mimic, isSpell, colorBf, colorSp, total, inPlay, isPerm, PM_TYPES, reach, outside, wished };
   Object.assign(root.PM, { RULES, arabian: n => !!ARABIAN[n], barred, sorcerySpeed, subsOf, isGoblin, colorsOf, kwOf, threshold, ready, muted, confined, makes, spellCost, landDrops, grass, card, types: PM_TYPES, token, setUp, CLEAN, start, replay, find, base, pt, isCreature, isLand, isBasic, creatures, actions, legal, nameOf, reach, plan, cost, canBlock, canAttack, onBf, mountains, spells, SPELL, ABIL, abilsOf, other, COLORS, trial, divide, fair, _t: { priority, turn, enter, move, settle, perform } });
 })(typeof window !== 'undefined' ? window : globalThis);

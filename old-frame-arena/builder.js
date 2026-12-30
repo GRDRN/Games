@@ -13,13 +13,22 @@ PM.builder = ui => {
     const near = n => w.length ? (low(n).startsWith(w.join(' ')) ? 0 : w.every(x => low(n).includes(x)) ? 1 : 2) : 0; return l.sort((a, b) => near(a) - near(b) || order(a, b));
   }
 
+  // A real card that the search can't show: not in the game yet, or not allowed in this format. Only when no card on show has that name.
+  const plainly = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '');
+  function absent(l) {
+    const q = plainly(find.q).trim().replace(/ +/g, ' '); if (q.length < 3) return ''; const w = q.split(' '), fits = n => { const t = plainly(n); return t.startsWith(q) || (' ' + t).includes(' ' + w[0]) && w.every(x => t.includes(x)); }, exact = n => plainly(n) === q; if (l.some(exact)) return '';
+    const near = (a, b) => exact(b) - exact(a) || plainly(b).startsWith(q) - plainly(a).startsWith(q) || a.localeCompare(b), f = D().fmt, title = ui.forms()[f].title, out = (PM.ABSENT || []).filter(n => fits(n)), here = Object.keys(CARDS).filter(n => !CARDS[n].token && !CARDS[n].half && fits(n) && !my.limit(f, n));
+    const no = n => f === 'premodern' && n[0] === '*', name = n => n.replace(/^\*/, ''); let gone = out.filter(n => !no(n)).map(name).sort(near), bad = [...out.filter(no).map(name), ...here].sort(near); if (l.some(fits) || l.length && q.length < 6) { gone = gone.filter(exact); bad = bad.filter(exact); }
+    const say = (l, one, many) => l.length ? `<p><b>${l.slice(0, 5).map(esc).join('</b>, <b>')}</b>${l.length > 5 ? ` and ${l.length - 5} more` : ''} ${l.length > 1 ? many : one}</p>` : ''; return say(gone, "isn't in the game yet.", "aren't in the game yet.") + say(bad, `isn't allowed in ${esc(title)}.`, `aren't allowed in ${esc(title)}.`);
+  }
+
   // ---------- the page ----------
   const steps = (n, where, l) => `<button data-a="b-less:${where}:${esc(n)}" aria-label="One ${esc(n)} less" ${l ? '' : 'disabled'}>−</button><b>${l}</b><button data-a="b-more:${where}:${esc(n)}" aria-label="One more ${esc(n)}" ${have(n) < my.limit(D().fmt, n) ? '' : 'disabled'}>+</button>`;
   const inTo = n => { const x = D()[to].find(y => y[0] === n); return x ? x[1] : 0; };
   const cell = n => `<div class="bc${have(n) ? ' in' : ''}" data-n="${esc(n)}">${tileHTML(n, { act: 'peek:' + n, cost: true, flag: my.limit(D().fmt, n) === 1 ? 'Only one allowed' : '' })}<div class="bs">${steps(n, to, inTo(n))}</div></div>`;
   function grid(more) {
     const l = found(), g = $('#b-grid'); shown = Math.min(l.length, (more ? shown : 0) + STEP); if (more) g.insertAdjacentHTML('beforeend', l.slice(g.children.length, shown).map(cell).join('')); else g.innerHTML = l.slice(0, shown).map(cell).join('');
-    $('#b-more').innerHTML = !l.length ? '<p>No card fits. Try fewer filters.</p>' : shown < l.length ? B('b-show', `Show more (${l.length - shown} left)`) : ''; $('#b-found').textContent = `${l.length} card${l.length === 1 ? '' : 's'}`;
+    const not = absent(l); $('#b-not').innerHTML = not; $('#b-more').innerHTML = !l.length ? not ? '' : '<p>No card fits. Try fewer filters.</p>' : shown < l.length ? B('b-show', `Show more (${l.length - shown} left)`) : ''; $('#b-found').textContent = `${l.length} card${l.length === 1 ? '' : 's'}`;
   }
   function list() {
     const d = D(), curve = Array(8).fill(0); for (const [n, q] of d.main) if (kind(n) < 3) curve[Math.min(7, CARDS[n].mv)] += q; const top = Math.max(1, ...curve), spells = curve.reduce((a, b) => a + b, 0), avg = spells ? d.main.reduce((s, [n, q]) => s + (kind(n) < 3 ? CARDS[n].mv * q : 0), 0) / spells : 0;
@@ -48,7 +57,7 @@ PM.builder = ui => {
       <nav>${[['cards', 'Cards'], ['deck', 'Deck']].map(([t, w]) => `<button data-a="b-tab:${t}" aria-pressed="${tab === t}">${w}${t === 'deck' ? ` <span class="b-size">${size()}</span>` : ''}</button>`).join('')}</nav>
       <div class="halves"><section class="pool" aria-label="Cards"><div class="filt"><input id="b-q" type="search" placeholder="Name, type or rules text" value="${esc(find.q)}" aria-label="Search cards" autocomplete="off" spellcheck="false"><div class="inks" role="group" aria-label="Colors">${[...'WUBRGC'].map(c => `<button data-a="b-ink:${c}" aria-pressed="${find.ink.has(c)}" aria-label="${{ W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green', C: 'Colorless' }[c]}">${sym(c)}</button>`).join('')}</div>
         <select id="b-type" aria-label="Type">${opt([['', 'Any type'], ...TYPES.filter(t => t !== 'Planeswalker' || d.fmt === 'classic').map(t => [t, t])], find.type)}</select><select id="b-mv" aria-label="Cost">${opt([['', 'Any cost'], ...[0, 1, 2, 3, 4, 5].map(n => [n, `Cost ${n}`]), ['6', 'Cost 6+']], find.mv)}</select>
-        <div class="into" role="group" aria-label="Add to">${[['main', 'Main deck'], ['side', 'Sideboard']].map(([t, w]) => `<button data-a="b-to:${t}" aria-pressed="${to === t}">${w}</button>`).join('')}</div><span id="b-found" class="soft" aria-live="polite"></span></div><div id="b-grid"></div><div id="b-more"></div></section>
+        <div class="into" role="group" aria-label="Add to">${[['main', 'Main deck'], ['side', 'Sideboard']].map(([t, w]) => `<button data-a="b-to:${t}" aria-pressed="${to === t}">${w}</button>`).join('')}</div><span id="b-found" class="soft" aria-live="polite"></span></div><div id="b-not" aria-live="polite"></div><div id="b-grid"></div><div id="b-more"></div></section>
         <section class="list" id="b-list" aria-label="Your deck"></section></div></div>`;
     grid(); fresh([]); ui.draw();
   }
