@@ -282,10 +282,11 @@
     }
     return low(() => 0, q.min);
   }
+  let planned = null; // the play the current hint belongs to
   function quick(G, p, q) {
     switch (q.kind) {
       case 'mulligan': { if (q.count >= 2) return true; const H = G.p[p].hand, cheap = H.filter(c => (def(c).mv <= 3 || c.name === 'Iron Congregation') && !(c.name === 'Disinter')).length; return cheap >= 2; }
-      case 'priority': return prio(G, p, q.actions);
+      case 'priority': return planned = prio(G, p, q.actions);
       case 'target': { const h = hint; hint = null; return h && q.options.includes(h) ? h : pickTarget(G, p, q.src, q.options); }
       case 'choose': return choose(G, p, q);
       case 'damageorder': return q.items.slice().sort((a, b) => left(G, find(G, a)) - left(G, find(G, b)));
@@ -301,11 +302,17 @@
     E.shuffle(H, H.p[p].lib);
   }
   function outlook(G, p, first, seed) {
-    const M = E.branch(G, seed, H => hide(H, p)), H = M.G, stop = G.turn + 2; let n = 0; hint = null;
-    first(M); while (M.req && n++ < 400 && !(H.turn >= stop && H.step === 'main1')) M.answer(quick(H, M.req.p, M.req)); return score(H, p);
+    const M = E.branch(G, seed, H => hide(H, p)), H = M.G, stop = G.turn + 2; let n = 0; const keep = [hint, planned]; hint = null;
+    first(M); while (M.req && n++ < 400 && !(H.turn >= stop && H.step === 'main1')) M.answer(quick(H, M.req.p, M.req)); [hint, planned] = keep; return score(H, p);
   }
-  function think(G, p, q, o = {}) {
-    const samples = o.samples ?? 4; hint = null;
+  // The target a play was chosen for has to survive until the game asks for it, one question later.
+  let aim = null;
+  function think(G, p, q, o) {
+    const kept = aim; aim = null; const a = ponder(G, p, q, o, q.kind === 'target' && kept && kept.p === p && kept.turn === G.turn ? kept.oid : null);
+    if (q.kind === 'priority' && a === planned && a.k === 'cast' && hint) aim = { p, turn: G.turn, oid: hint }; hint = null; return a;
+  }
+  function ponder(G, p, q, o = {}, target = null) {
+    const samples = o.samples ?? 4; hint = target;
     const quiet = !G.stack.length && !G.trig.length && G.active === p && !G.p[p].pool.some(x => x);
     if (spree && spree.turn !== G.turn) spree = null;
     if (quiet && !spree && q.kind === 'priority' && (G.step === 'main1' || G.step === 'main2') && G.p[p].hand.some(c => c.name === 'Thousand Candles')) { const land = quick(G, p, q); if (land.k === 'bury') return land; if (trySpree(G, p, 10)) spree = { p, turn: G.turn }; }

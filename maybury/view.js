@@ -11,7 +11,7 @@
     C: '<path d="M8 22 6.500 9 10 2.500l5 1 2.500 7L16.500 22z"/>',
   };
   const WORD = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colorless' };
-  const sym = s => s === 'T' ? '<span class="m T" aria-label="tap"><svg viewBox="0 0 24 24"><path d="M4 21C4 11 8 7 14 7V2l8 8-8 8v-5c-5 0-8 2-10 8z"/></svg></span>' : `<span class="m ${s}" aria-label="${WORD[s] || s}">${GLYPH[s] ? `<svg viewBox="0 0 24 24">${GLYPH[s]}</svg>` : s}</span>`;
+  const sym = s => s === 'T' ? '<span class="m T" aria-label="tap"><svg viewBox="0 0 24 24"><path d="M4 21C4 11 8 7 14 7V2l8 8-8 8v-5c-5 0-8 2-10 8z"/></svg></span>' : `<span class="m ${/\d/.test(s) ? 'n' : s}" aria-label="${WORD[s] || s + ' of any color'}">${GLYPH[s] ? `<svg viewBox="0 0 24 24">${GLYPH[s]}</svg>` : s}</span>`;
   const syms = t => t.replace(/\{(\w+)\}/g, (_, s) => sym(s));
   const pips = str => E.parseCost(str).map(sym).join('');
   const frame = c => c.colors.length > 1 ? 'fM' : 'f' + (c.colors || 'C');
@@ -28,7 +28,7 @@
   function tile(c, o = {}) {
     const d = CARDS[c.name], name = o.name ?? c.name;
     if (c.buried) { const L = E.landColors(c); return `<button class="tile bur ${o.cls || ''}" data-a="${o.act || ''}"${o.k ? ` data-k="${o.k}"` : ''} aria-label="${esc(E.landName(c) + (name ? ', ' + name : '') + (c.tapped ? ', tapped' : ''))}"><span class="pic"${pic('land-' + L[0])}></span>${L[1] ? `<span class="pic half2"${pic('land-' + L[1])}></span>` : ''}<span class="gl">${[...L].map(sym).join('')}</span>${name ? `<span class="nm${d.rise ? ' rises' : ''}">${esc(name)}</span>` : ''}${o.flag ? `<span class="fl">${esc(o.flag)}</span>` : ''}</button>`; }
-    return `<button class="tile ${frame(d)} ${o.cls || ''}" data-a="${o.act || ''}"${o.k ? ` data-k="${o.k}"` : ''}><span class="pic"${artOf(c.name)}></span><span class="nm${c.name.length > 14 ? ' long' : ''}">${esc(c.name)}</span>${o.cost && d.cost ? `<span class="cs">${pips(d.cost)}</span>` : ''}${o.flag ? `<span class="fl">${esc(o.flag)}</span>` : ''}${o.pt ? `<span class="bp${o.ptc || ''}">${o.pt}</span>` : ''}${o.count ? `<span class="ct">${o.count}</span>` : ''}</button>`;
+    return `<button class="tile ${frame(d)} ${o.cls || ''}" data-a="${o.act || ''}"${o.k ? ` data-k="${o.k}"` : ''}><span class="pic"${artOf(c.name)}></span><span class="nm${c.name.length > 14 ? ' long' : ''}">${esc(c.name)}</span>${o.cost && d.cost ? `<span class="cs">${pips(d.cost)}</span>` : ''}${o.flag ? `<span class="fl">${esc(o.flag)}</span>` : ''}${o.mod ? `<span class="md${o.mod.includes('−') ? ' down' : ''}">${o.mod}</span>` : ''}${o.pt ? `<span class="bp${o.ptc || ''}">${o.pt}</span>` : ''}${o.count ? `<span class="ct">${o.count}</span>` : ''}</button>`;
   }
   const hand = (n, o) => `<button class="hc ${o.cls || ''}" data-a="${o.act}" data-k="${o.k}">${card(n)}</button>`;
   Object.assign(E, { esc, sym, syms, pips, cardHTML: card, tileHTML: tile, handHTML: hand, artOf, strip });
