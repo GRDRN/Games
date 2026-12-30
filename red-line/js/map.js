@@ -18,7 +18,7 @@ export const STOPS=[
  {id:'tunnel',n:'Let Her Sleep',open:1,s:'Somebody is trying to sleep.',d:[-12,46]},
  {id:'knox',open:1,n:'Nobody Looks Up',s:'It was a hospital first.',d:[-30,-14],al:'right'},
  {id:'wampus',open:1,n:'Six Legs',s:'It cries outside the camp like somebody hurt.',d:[-24,52],al:'right'},
- {id:'ryman',n:'Last row, stage left',s:'The show was over an hour ago.',d:[-22,50],al:'right'},
+ {id:'ryman',open:1,n:'The Last Three Minutes',s:'The show was over an hour ago.',d:[-22,50],al:'right'},
  {id:'bell',n:'The Witch',s:'She knows every name in the house.',d:[-28,-14],al:'right'},
  {id:'hollow',n:'?',s:'',d:[34,40],end:1}];
 export const M={on:false,cx:IW*.5,cy:IH*.5,z:.4,to:null,done:{},run:null,free:false,sel:null,t:0,dim:0,dimTo:0,ready:false,dirty:1};
