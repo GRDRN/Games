@@ -1,6 +1,8 @@
 // Every chase day: how the storm moves, what it drops and what the light is like. All balance numbers live in TUNE.
 export const TUNE={
+ core:38,                    // wind in the core (m/s) that picks up a truck with no spikes down
  roll:62,slide:36,           // wind (m/s) that lifts a stock truck / starts pushing it sideways
+ shell:[0,82,114,170],       // wind an anchored storm shell shrugs off, by level
  spikes:26,armorRoll:7,      // extra wind the anchor spikes and each armor level can take
  film:6.5,                     // dollars a second for a perfect shot before bonuses
  probe:900,report:250,       // dollars for a clean probe hit, and for the first report of a touchdown
@@ -47,9 +49,9 @@ export const DAYS=[
  {id:'d7',name:'High Risk',place:'Dunmore County, Oklahoma',risk:'High risk',riskN:5,light:'gold',seed:83,storm:{x:-5600,z:1300,dir:68,v:14.5},start:{x:-2400,z:1600,yaw:180},len:330,
   brief:'The one every chaser talks about. Half a mile wide. Do not get north of it.',
   tor:[{t0:30,dur:270,w:290,v:96,bend:0,cond:1,dust:1,off:[0,430],grow:45}],rain:1,hail:1,bolts:2,
-  goals:[['film',70,'Film the wedge for 70 seconds'],['probe',1,'Land a probe in the core'],['inside',1,'Ride it out inside, on spikes']]},
+  goals:[['film',70,'Film the wedge for 70 seconds'],['probe',1,'Land a probe in the core'],['inside',1,'Ride it out inside, anchored down']]},
  {id:'d8',name:'F5',f5:1,place:'Cutter Ridge, Oklahoma',risk:'High risk',riskN:6,light:'slate',seed:97,storm:{x:-6000,z:1600,dir:76,v:14},start:{x:-2400,z:2400,yaw:180},len:345,
-  brief:'As strong as they come. Two thirds of a mile wide, winds near 300 mph. No truck survives inside it, spikes or not. Get the probe down early, then run south.',
+  brief:'As strong as they come. Two thirds of a mile wide, winds near 300 mph. Only an F5 rated shell survives inside it. Get the probe down early, then run south.',
   tor:[{t0:26,dur:290,w:520,v:134,bend:0,cond:1,dust:.42,off:[0,430],grow:55,fall:2.8,f5:1},{t0:165,dur:75,w:20,v:58,bend:.7,cond:1,dust:.6,off:[0,0],grow:10,sat:{r:430,a:2.6,w:.021}}],rain:1.05,hail:.9,bolts:2.4,
   goals:[['film',75,'Film the F5 for 75 seconds'],['probe',1,'Land a probe in the core'],['live',1,'Bring the truck home']]},
 ];
@@ -69,5 +71,6 @@ export const SHOP=[
  {k:'lens',n:'Camera',d:['Handheld','Stabilized','Long lens','Broadcast'],c:[450,1200,2800],e:'More zoom and better pay'},
  {k:'radar',n:'Radar',d:['Phone app','Laptop','Mobile dish','Doppler truck feed'],c:[300,900,2200],e:'Faster sweeps and a longer forecast track'},
  {k:'probes',n:'Probes',d:['1 on board','2 on board','3 on board','5 on board'],c:[500,1000,1900],e:'More chances at the core'},
- {k:'spikes',n:'Anchor spikes',d:['None','Fitted'],c:[4500],e:'Drop them to stay down inside the tornado'},
+ {k:'shell',n:'Storm shell',d:['None','F3 rated','F4 rated','F5 rated'],c:[2200,6000,13000],e:'Stop, tap Anchor, and sit inside a tornado unhurt'},
+ {k:'spikes',n:'Anchor spikes',d:['None','Fitted'],c:[1200],e:'Hold on in strong wind. The truck still takes damage'},
 ];

@@ -38,5 +38,11 @@ export const LINES={
  up:'It is up. Tornado has lifted. Nice work today.',
  roll:'Chaser? Chaser, talk to me!',
  home:'Good chase. Come on home, supper is on me.',
+ thrown:'It has got you! Hold on, hold on!',
+ cow:'Was that a cow?',
+ caught:'It has got somebody! They are up in the air!',
+ okay:'They are getting up. They are walking it off. Unbelievable.',
+ shell:'Shell is holding. You are parked inside a tornado, and nothing is getting in.',
+ landed:'You just got thrown by a tornado, and you are still driving. I am never letting you forget this.',
  dmg:'Truck is about done. Think about going home.',
 };

@@ -1,6 +1,6 @@
 // The close-up farm: houses and barns with trim, porches, windows and worn paint. Drawn only near the camera; kit.js holds the far versions.
 // Surface kinds added here: 9 painted barn boards (upright), 10 standing-seam or corrugated roof with rust, 11 painted trim, 12 stone or block base, 13 deck boards, 14 leaves
-import{Kit}from'./kit.js?v=3';
+import{Kit}from'./kit.js?v=5';
 const TR=[.66,.65,.61],GL=[.030,.040,.050],ST=[.50,.52,.53],DK=[.035,.033,.03];
 // a face with its own shade at each corner
 const qs=(k,a,b,c,d,col,kind,s)=>{const P=[a,b,c,d],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);for(const i of[0,1,2,0,2,3])k._v(...P[i],...n,col.map(q=>q*s[i]),kind)};

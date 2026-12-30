@@ -91,8 +91,8 @@ void main(){vec4 a=uInvVP*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam)
   this.pm=new THREE.PMREMGenerator(R);
   this.mE=mat(COMMON+VOL+`in vec2 vUv;out vec4 o;void main(){float a=(vUv.x-.5)*6.2831853,e=(vUv.y-.5)*3.14159265;vec3 d=vec3(cos(e)*cos(a),sin(e),cos(e)*sin(a));float z;vec3 s=sky(normalize(vec3(d.x,max(d.y,0.),d.z)));vec4 c=march(uCam,normalize(vec3(d.x,max(d.y,.004),d.z)),.5,z);s=s*(1.-c.a)+c.rgb;s=mix(s,uGnd*(uAmb*.6+uSunC*.12),smoothstep(.0,-.05,d.y));o=vec4(min(s,vec3(12.)),1.);}`,this.u);
   this.rE=new THREE.WebGLRenderTarget(160,80,{type:THREE.HalfFloatType,depthBuffer:false});this.rE.texture.mapping=THREE.EquirectangularReflectionMapping;
-  const w={value:null};this.pu={...this.u,uS:w,uZ:{value:null},uV0:{value:null},uV1:{value:null},uB2:{value:null},uNF:{value:new THREE.Vector2(.1,3e4)},uExp:{value:1},uDrops:{value:0},uCamMode:{value:0},uAsp:{value:1},uHurt:{value:0},uRain:{value:0},uVP:{value:new THREE.Matrix4()},uFx:{value:1},uAO:{value:null},uAx:{value:new THREE.Vector3()},uWt:{value:0},uScope:{value:0}};
-  this.mP=mat(COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D uS,uZ,uV0,uV1,uB2;uniform mat4 uInvVP;uniform vec2 uNF,uPx;uniform sampler2D uAO;uniform mat4 uVP;uniform float uWt;uniform vec3 uAx;uniform float uExp,uDrops,uCamMode,uAsp,uHurt,uRain,uFx,uFr;
+  const w={value:null};this.pu={...this.u,uS:w,uZ:{value:null},uV0:{value:null},uV1:{value:null},uB2:{value:null},uNF:{value:new THREE.Vector2(.1,3e4)},uExp:{value:1},uDrops:{value:0},uCamMode:{value:0},uAsp:{value:1},uHurt:{value:0},uRain:{value:0},uVP:{value:new THREE.Matrix4()},uFx:{value:1},uAO:{value:null},uAx:{value:new THREE.Vector3()},uWt:{value:0},uScope:{value:0},uClr:{value:0}};
+  this.mP=mat(COMMON+`in vec2 vUv;out vec4 o;uniform sampler2D uS,uZ,uV0,uV1,uB2;uniform mat4 uInvVP;uniform vec2 uNF,uPx;uniform sampler2D uAO;uniform mat4 uVP;uniform float uWt;uniform vec3 uAx;uniform float uClr,uExp,uDrops,uCamMode,uAsp,uHurt,uRain,uFx,uFr;
 float hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 x){x*=.62;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 uv=vUv;
@@ -108,7 +108,7 @@ void main(){vec2 uv=vUv;
  float od=rainOD(uCam,d,zs);vec3 rc=mix(uHaze*vec3(.62,.72,.80),hz,.35)*(uNight>.5?1.:.62);
  // streaks hanging in distant rain
  float ang=atan(d.z,d.x);float sn=texture(uN,vec3(ang*3.,d.y*.55+uTime*.006,.2)).r*.6+texture(uN,vec3(ang*11.,d.y*.9+uTime*.02,.6)).r*.4;od*=.55+.9*sn;
- float vis=isSky?1.:smoothstep(-.06,.02,(dist-vz)/max(vz,1.));
+ float vis=isSky?1.:smoothstep(-.06,.02,(dist-vz)/max(vz,1.));if(!isSky)vis*=mix(1.,.22+.78*smoothstep(16.,110.,dist),uClr);
  if(v0.a>.002&&vis>0.){float odc=rainOD(uCam,d,min(vz,zs))*(.55+.9*sn);vec3 cc=v0.rgb/max(v0.a,.002);cc=mix(hz,cc,exp(-vz*k*.55));
   c=mix(rc,c,exp(-od*1.25));float ca=v0.a*vis;c=mix(c,mix(rc,cc,exp(-odc*1.25)),ca);}
  else c=mix(rc,c,exp(-od*1.25));
