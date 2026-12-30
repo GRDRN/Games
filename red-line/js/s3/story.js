@@ -23,6 +23,12 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got)return '';if(S.hd)return S
  case'relight':return S.wait?'':'Light the lantern again';
  case'hang':return f.hung?'':'Hang the lantern on the hook, out on the trestle';
  case'leave':return f.three?'Walk back to the truck':f.gone?'Read the note under the hook':'';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f;switch(S.step){case'note':return hAt(1);case'shed':return isIn(P.x,P.z)?hAt(3):hAt(W.door.to<.5?2:3);case'key':return f.key?hAt(5):hAt(4);case'lantern':return f.open?hAt(7):hAt(6);
+ case'post1':case'post2':case'post3':if(S.sig||S.gap||S.hd)return null;if(S.turn)return[H.p[0],H.p[1],H.p[2]];return hAt(8+ +S.step[4]);case'train':return S.tc>1?onl(P.z,3.2,.6):null;case'hang':return f.hung?null:hAt(13);case'leave':return f.three?[4,1,6]:f.gone?hAt(14):null;}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='gurdon'?s:null;};const save=()=>store.set('save',{at:'gurdon',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;S.cn=0;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

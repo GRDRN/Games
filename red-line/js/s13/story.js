@@ -25,6 +25,13 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got||S.sq)return '';
  case'den':return S.cr?'Put it down where the leaves are pressed flat':'';
  case'turn':return S.tn?'':'Face her';
  case'truck':return 'Go back to the truck';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f;if(S.dn&&S.step!=='den'&&S.step!=='turn')return S.nod>0?null:[S.dn.x,S.dn.y+.35,S.dn.z];if(S.cr&&(S.men>.25||S.noise>.62))return null;const cat=()=>PUMA.on?[PUMA.x,PUMA.y+.7,PUMA.z]:null;
+ switch(S.step){case'fire':return[FIRE[0],hgt(...FIRE)+.4,FIRE[1]];case'cry':return f.cx?null:[CRY[0],hgt(...CRY)+.5,CRY[1]];case'back':return cat();case'note':return hAt(0);case'lodge':return hAt(2);case'tent':return S.cr?hAt(6):null;case'river':return S.str?null:hAt(8);case'bluff':{const k=led(),L=CL[k];return k<5&&!S.cl?[L.x,(k?TOPS[k]:hgt(L.x,L.z0))+1.2,L.z0]:null;}
+ case'den':return S.cr?[NEST[0],T5+.4,NEST[1]]:null;case'turn':return S.tn?null:cat();case'truck':return hAt(16);}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='wampus'?s:null;};const save=()=>store.set('save',{at:'wampus',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

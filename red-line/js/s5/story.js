@@ -22,6 +22,13 @@ function goal(){const f=S.f,z=S.z;if(S.mode!=='play'||S.got)return '';const war=
  case'up':return S.bed?'':f.own?'Take the elevator down':'Read the chart at your own bed';
  case'stairs':return war?'Take the elevator down':'';
  case'truck':return z==='fac'?'Go back to the truck':'Go outside';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f,z=S.z,war=z&&!['fac','lob','bas','pan'].includes(z);if(S.ride)return null;switch(S.step){case'note':return hAt(0);case'lobby':return z==='fac'?hAt(1):hAt(2);case'down':return hAt(3);case'pantry':return z==='pan'?hAt(7):z==='bas'?hAt(W.doors.dpan.to<.5?6:7):hAt(3);
+ case'match':if(!war)return z==='lob'?hAt(3):hAt(4);if(S.R&&S.R.ph!=='nurse'&&S.R.ph!=='wait')return S.bed?null:nrOf(['A','B','C'].filter(named).map(k=>hAt(14+'ABC'.indexOf(k))));if(S.R)return null;return nrOf(['A','B','C'].filter(k=>!named(k)).map(k=>hAt(9+'ABC'.indexOf(k))));
+ case'sixteen':return S.bed?null:hAt(18);case'up':return S.bed?null:f.own?hAt(5):hAt(13);case'stairs':return war?hAt(5):null;case'truck':return z==='fac'?hAt(19):hAt(1);}return null;}
+export const under=(x,z)=>P.y||0;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='eureka'?s:null;};const save=()=>store.set('save',{at:'eureka',step:S.step,f:{...S.f,n:[...(S.f.n||[])]},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

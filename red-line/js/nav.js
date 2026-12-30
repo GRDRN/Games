@@ -19,3 +19,5 @@ export function ground(x,z){if(!H)return -.42;let i=clamp((x-H.x)/H.c,0,H.w-1.00
 // floor under a foot: boards, porch, stone steps, smokehouse, snow
 export function hgt(x,z){if(x>-.2&&x<5.6&&z>-.2&&z<4.6)return 0;if(x>-.25&&x<5.65&&z>=4.6&&z<6.31)return -.03;if(x>2.85&&x<4.1&&z>=6.31&&z<6.72)return -.07;if(x>2.8&&x<4.2&&z>=6.72&&z<7.12)return -.24;if(x>9.2&&x<11.8&&z>2.6&&z<5.1)return ground(10.5,3.8)+.04;return ground(x,z);}
 export const surf=(x,z)=>x>-.25&&x<5.65&&z>-.2&&z<6.31?'wood':x>2.8&&x<4.2&&z>=6.3&&z<7.12?'stone':x>9.2&&x<11.8&&z>2.6&&z<5.1?'dirt':'snow';
+// the way to a place for the pointer: through shut doors too, if there is no other
+export function way(ax,az,bx,bz){let L=path(ax,az,bx,bz,.2);if(L.length)return L;const k0=D;const s=[];for(const k in gates){s.push([k,gates[k][4]]);gates[k][4]=0;}field();L=path(ax,az,bx,bz,.2);for(const[k,v]of s)gates[k][4]=v;D=k0;return L;}
