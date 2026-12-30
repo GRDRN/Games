@@ -1,4 +1,5 @@
 // Follow the Red Line, stop five: the picture (made from js/s2/gfx.js by b5/mk5.py). Adds a lamp somebody else carries, and a sheet over your face.
+import {src} from '../pack.js';
 import * as THREE from 'three';
 import {$,clamp,lerp,PHONE,opt,store} from '../util.js';
 export {THREE};
@@ -128,7 +129,7 @@ void main(){vec3 ng=normalize(vN);vec3 v=normalize(cameraPosition-vP);if(!gl_Fro
  if(heldF.w>0.){float q=heldF.w*exp(-dot(vP-heldF.xyz,vP-heldF.xyz)*45.);float g=max(dot(n,normalize(v+vec3(0.,.55,0.))),0.);df+=q*vec3(1.,.90,.76)*(.10+.62*g);sp+=q*f0*pow(g,24.)*2.2;}
  o=vec4(air(da*df+sp+refl(vP,n,v,r,f0,.8)+alb*emitC,vP),1.);}`;
 // ---- loading
-const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>new Promise((ok,no)=>TL.load((f.includes('/')?'':'a/')+f,t=>{t.flipY=flip;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PHONE?4:8;t.colorSpace=THREE.NoColorSpace;ok(t);},undefined,()=>no(new Error('missing '+f))));
+const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>src(f).then(z=>new Promise((ok,no)=>TL.load((/[/:]/.test(z)?'':'a/')+z,t=>{t.flipY=flip;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PHONE?4:8;t.colorSpace=THREE.NoColorSpace;ok(t);},undefined,()=>no(new Error('missing '+f)))));
 export const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a.buffer;};
 export const TX={};const NAMES=['s5/lime','s5/crug','s5/hex','s5/flake','s5/wbrk','s5/linen','s5/deck','s5/ash','s2/brick','s2/asph','s2/stuc','s2/velvet','s2/tile','a/veneer','a/plank','a/woven','a/bark'];
 export const ENV={in:null,out:null};export const ROOMS={hall:[[-1.2,0,-60],[1.2,2.75,-42],[0,1.5,-49]],A:[[-5.5,0,-47.8],[-1.35,2.75,-43.8],[-3,1.4,-45.6]],B:[[-5.5,0,-52.4],[-1.35,2.75,-48.4],[-3,1.4,-50.2]],C:[[-5.5,0,-57],[-1.35,2.75,-53],[-3,1.4,-54.8]],D:[[1.35,0,-54.4],[5.5,2.75,-50.4],[3,1.4,-52.2]],end:[[-2.3,0,-65.2],[2.3,2.75,-60.15],[0,1.5,-61.6]],lob:[[-6,0,-9],[6,3.7,0],[0,1.6,-4.6]],bas:[[-5,0,-30],[5,2.55,-20],[.4,1.4,-25]],pan:[[-4.2,0,-33.4],[-.7,2.35,-30.18],[-2.3,1.4,-31.4]],fac:[[-40,-.7,.3],[40,30,60],[0,1.5,7.5]]};const BOX={in:ROOMS.hall,out:ROOMS.fac};
