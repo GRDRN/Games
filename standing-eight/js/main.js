@@ -187,7 +187,7 @@ const FightS={fight:1,enter(){const m=M;for(const n of[0,1])pic(m.foe.hall+n);th
   if(V.S.capT>0&&V.S.cap){const l=wrap(V.S.cap.toUpperCase(),Math.min(48,(G.W-(document.body.dataset.kind==='touch'&&G.W>400?190:16))/8|0)),h=l.length*10+4,y=(F.phase==='down'&&F.stage==='count'?60:200)-h;const w=Math.max(...l.map(t=>t.length))*8+10;g.fillStyle='rgba(8,6,20,.78)';g.fillRect(c-w/2|0,y,w,h);l.forEach((t,i)=>text(t,c,y+3+i*10,V.S.capC,{a:'c'}))}
   if(this.lesson)this.lesson.draw()},
  top(){const c=cx(),g=G.g,[a,b]=F.f,floor=F.phase==='down'&&F.stage==='count'||F.phase==='over';
-  const plate=(x,n,col,al)=>{panel(x,6,124,14,{c:col[0],hi:col[1],lo:col[2]});text(n.slice(0,15),al?x+119:x+5,10,'#fff',{a:al?'r':0})};plate(c-156,a.name,['#1c50a0','#70a8ff','#0c2050'],0);plate(c+32,b.name,['#a02828','#ff8878','#500c10'],1);
+  const plate=(x,n,col,al)=>{panel(x,6,124,14,{c:col[0],hi:col[1],lo:col[2]});text(n.slice(0,15),al?x+(n.length>14?122:119):x+5,10,'#fff',{a:al?'r':0})};plate(c-156,a.name,['#1c50a0','#70a8ff','#0c2050'],0);plate(c+32,b.name,['#a02828','#ff8878','#500c10'],1);
   panel(c-28,4,56,50,{c:'#4858b8',hi:'#a0b0ff',lo:'#1c2460'});R(c-24,8,48,42,'#6878d8');g.fillStyle='#8898f0';g.fillRect(c-22,10,44,38);for(const f of F.f){const x=c+f.p[0]/3*22,y=29-f.p[1]/3*19;R(x-3,y-3,7,7,'#101028');R(x-2,y-2,5,5,f.i?'#ff4838':'#40a0ff');R(x-1,y-2,2,2,'#fff')}
   const s=Math.max(0,TUNE.clock-F.time/TUNE.roundSecs*TUNE.clock)|0;g.fillStyle='rgba(8,6,20,.72)';g.fillRect(c-88,20,60,24);g.fillRect(c+28,20,60,24);text('TIME',c-60,24,RED,{a:'c'});text(F.noTime?'--':`${s/60|0}:${String(s%60).padStart(2,'0')}`,c-60,34,WH,{a:'c'});text('ROUND',c+60,24,RED,{a:'c'});text(`${F.round}/${F.rounds}`,c+60,34,WH,{a:'c'});
   if(floor)return;
