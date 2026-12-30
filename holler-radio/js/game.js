@@ -2,7 +2,7 @@
 import {$,opt,store,clamp,lerp,damp,ss,rnd,hyp,PHONE} from './util.js';
 import {THREE,scene,cam,U,EM,FX,LOOSE,torch,torchPose,captureEnv,draw,setRoom,W as VW,H as VH} from './gfx.js';
 import {W,EMI,ARM,F,CT,pin,mapAt,moveThings,dress,poseFerry,lanternAt} from './world.js';import {O,way,GU,beacons} from './outside.js';
-import {G,P,IN,K,axes,hooks,grab,release} from './ctl.js';import {push,path,free,roomOf,sees,dist} from './nav.js';import {snd} from './sound.js';
+import {G,P,IN,K,axes,hooks,grab,release} from './ctl.js';import {nextHint} from './nexthint.js';import {push,path,free,roomOf,sees,dist} from './nav.js';import {snd} from './sound.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI;
 export const TUNE={walk:1.75,run:2.7,eye:1.56,grace:4.5,walkT:[38,34,34,32,30,28],doorT:15,inT:8,back:16,thump:13,reach:1.75};
 export let VO={},PINS={};export const on={end(){},fail(){}};
@@ -179,9 +179,12 @@ const MK=[0,1,2,3].map(()=>{const e=document.createElement('i');e.className='mk'
 const EG=document.createElement('button');EG.id='edge';EG.setAttribute('aria-label','Turn toward it');EG.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>';$('hud').append(EG);let egA=null;
 EG.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(egA)P.face=[...egA,P.turn];});
 function edge(dt){let b=null,seen=false;if(S.mode==='play'&&!S.paper&&!(S.card>0)&&!P.lock&&!P.go)for(const id of S.hot||[]){if(!TH[id]?.when())continue;const p=markAt(id);if(!p)continue;const q=proj(p);if(q&&q[0]>14&&q[0]<innerWidth-14&&q[1]>0&&q[1]<innerHeight){seen=true;break;}const dx=p.x-P.x,dz=p.z-P.z,a=(Math.atan2(-dx,-dz)-P.yaw+PI*5)%(PI*2)-PI;if(!b||Math.abs(a)<Math.abs(b[0]))b=[a,Math.atan2(p.y-TUNE.eye,Math.hypot(dx,dz))];}
- egA=seen||!b?null:[P.yaw+b[0],clamp(b[1],-.6,.3)];EG.classList.toggle('on',!!egA);if(egA)EG.classList.toggle('l',b[0]>0);
+ egA=seen||!b||hint.shown?null:[P.yaw+b[0],clamp(b[1],-.6,.3)];EG.classList.toggle('on',!!egA);if(egA)EG.classList.toggle('l',b[0]>0);
  if(P.face){const[y,t,o]=P.face,q=y-P.yaw;if(P.lock||P.turn-o>.06||S.mode!=='play')P.face=null;else{const k=1-Math.exp(-6*dt);P.yaw+=q*k;P.pitch+=(t-P.pitch)*k;if(Math.abs(q)<.02)P.face=null;}}}
-let hot=null;function hud(dt){edge(dt);const x=innerWidth/2,y=innerHeight/2;hot=P.lock||S.paper||S.mode!=='play'?null:pickAt(x,y,34);const e=$('dot');e.classList.toggle('on',!!hot);$('prompt').classList.toggle('on',!!hot);const l=hot?hot.l():'';if($('prompt').textContent!==l)$('prompt').textContent=l;$('useT').textContent=l;$('bUse').classList.toggle('on',!!hot);$('bLight').classList.toggle('lit',torch.on);
+// ten seconds on the same job: point at the thing itself, or the door toward it
+const hint=nextHint({root:$('hud'),z:0});
+const nextAt=()=>{let b=null,m=1e9;for(const id of S.hot||[]){if(!TH[id]?.when())continue;const p=markAt(id);if(!p)continue;const d=hyp(p.x-P.x,p.z-P.z);if(d<m){m=d;b=p;}}return b&&[b.x,b.y,b.z];};
+let hot=null;function hud(dt){edge(dt);hint.see(dt,cam,{key:S.job,target:nextAt,pause:S.mode!=='play'||S.paper||S.card>0||P.lock||S.failT});const x=innerWidth/2,y=innerHeight/2;hot=P.lock||S.paper||S.mode!=='play'?null:pickAt(x,y,34);const e=$('dot');e.classList.toggle('on',!!hot);$('prompt').classList.toggle('on',!!hot);const l=hot?hot.l():'';if($('prompt').textContent!==l)$('prompt').textContent=l;$('useT').textContent=l;$('bUse').classList.toggle('on',!!hot);$('bLight').classList.toggle('lit',torch.on);
  let n=0;for(const id of S.hot||[]){const t=TH[id];const p=S.mode==='play'&&!S.paper&&!(S.card>0)&&(t?.when()?markAt(id):null);const q=p&&proj(p);const m=MK[n++];if(!m)break;const d=p?cam.position.distanceTo(p):9;m.style.opacity=q&&hot!==t?(.35+.35*Math.sin(S.t*3.4+n)):0;if(q)m.style.transform=`translate(${q[0]}px,${q[1]}px) scale(${clamp(1.6/d,.55,1.2)})`;}for(;n<MK.length;n++)MK[n].style.opacity=0;
  const j=$('job');const jt=S.tipT>0&&S.tip&&!S.job?S.tip:S.job||'';if(j.textContent!==jt)j.textContent=jt;const tip=$('tip'),tt=S.tipT>0&&S.job&&S.tip?S.tip:'';if(tip.textContent!==tt)tip.textContent=tt;S.tipT-=dt;
  const a=$('air');let s,c='';const m=music(),T=m>=0?W.tt[m]:null,o=onAir();if(S.mode!=='play'||S.card||S.fin||S.grace>1e8)s='';else if(!S.f.power){s='OFF THE AIR';c='dead';}else if(T&&T.ply&&!A.v){const q=Math.max(0,T.left|0);s=`${REC[T.rec].t}  ${q/60|0}:${String(q%60).padStart(2,'0')}`;c=q<TUNE.thump?'warn':'';}else if(o)s='ON THE AIR';else if(S.quiet>.8||S.grace<=0){s=S.ins>0?'DEAD AIR. He is inside.':S.door>0?'DEAD AIR. He is at the door.':S.near>.55?'DEAD AIR. He is in the lot.':S.quiet>TUNE.grace?'DEAD AIR. He is walking.':'DEAD AIR';c='dead';}else s='';if(a.textContent!==s)a.textContent=s;a.className=c;}

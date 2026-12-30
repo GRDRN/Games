@@ -1,5 +1,5 @@
 // the ride itself: two times round, what goes wrong, the dark, and the ways home
-import * as GX from './gfx.js';import {Doll,all,buildHeads,headSets,headU,heads$,KINDS,NAMES} from './beast.js';import * as PR from './props.js';import {snd,song,BEATS} from './sound.js';import {IN,E,G,clear,keysLook} from './ctl.js';
+import * as GX from './gfx.js';import {Doll,all,buildHeads,headSets,headU,heads$,KINDS,NAMES} from './beast.js';import * as PR from './props.js';import {snd,song,BEATS} from './sound.js';import {IN,E,G,clear,keysLook} from './ctl.js';import {nextHint} from './nexthint.js';
 import {$,path,off,LEN,clamp,lerp,damp,ss,rnd,hyp,wrap,opt,store,PHONE} from './util.js';
 const {THREE,Z,ZN,V3,cam,boat,FX,scene}=GX;
 export const TUNE={speed:.66,find:.75,aim:.21,wind:[27,32,37],creep:[.026,.034,.044],windMul:[1.6,1.9,2.2],grace:[1.7,1.2,.85],push:[.75,1,1.2],n:[3,4,5],KA:1.7,KB:1.35,KC:2.6,gain:{st:1.5,town:1,sea:2,tea:1.2,night:1,dark:2.6}};
@@ -71,6 +71,10 @@ function grab(w){S.st='grab';S.t=0;S.g=w.d;S.warn=0;E.lock=1;song.stop();snd.sto
 function powerOn(){S.phase=3;S.t=0;$('bWind').hidden=true;song.stop();snd.play('thunk',{v:1,r:1.3});snd.play('sting',{v:.7});S.shake=.6;setL('night',2.1,1.6,.3,30);FX.expo=1;for(const w of S.w)w.d.on=false;
  // the lamps come up for a moment on everyone who came to look
  let i=0;const N=['n1','n2','n3','n4','n5','n6','n7','n8','n9','n10','t8','s7','g5'],P=[[1.5,1.25],[2.2,1.6],[.7,1.32],[-.2,1.3],[-1.1,1.34],[1.1,-1.3],[2.0,-1.4],[-1.7,-1.45],[2.9,1.25],[-2.0,1.4],[1.9,.35],[2.7,-.45],[3.3,.4]];for(const k of N){const d=D[k],p=P[i++];const water=Math.abs(p[1])<1.1;d.p.set(...off(GX.RIDE.stop+p[0],p[1],water?-.36:.34));Object.assign(d,{on:true,mode:'stare',face:1,headK:1,jaw:1,glow:0,probe:null,z:'night',sAt:GX.RIDE.stop+p[0],hy:0,al:[0,0,0],ar:[0,0,0],lean:0,tilt:rnd(-.3,.3)});d.u.wetY.value=water?.1:-9;d.snap=1;}}
+// ---- ten seconds with nothing done: the one who isn't singing, or the crank
+const hint=nextHint({root:$('hud'),z:0});
+function hintTick(dt){let key=null,t=null;if(S.st==='ride'&&S.s<LEN){const i=QN.findIndex(k=>!D[k].got&&Math.abs(D[k].s0-S.s)<4.5);if(i>=0){const d=D[QN[i]];key='q'+i;d.headPos(hp);t=[hp.x,hp.y,hp.z];}}
+ else if(S.st==='black'&&S.phase===2){key='w'+Math.floor(S.prog*12);t=$('bWind');}hint.see(dt,cam,{key,target:t,pause:S.warn});}
 // ---- one step of everything
 const rk=[0,0];
 export function tick(dt){const t=S.time+=dt;S.t+=dt;keysLook(dt);if(sayT>0&&(sayT-=dt)<=0)$('say').classList.remove('on');
@@ -82,7 +86,7 @@ export function tick(dt){const t=S.time+=dt;S.t+=dt;keysLook(dt);if(sayT>0&&(say
  if(S.st==='black'||S.st==='home')FX.fade=Math.max(0,FX.fade-dt*.7);if(S.st==='black')dark(dt,t);
  if(S.st==='grab')grabbed(dt,t);if(S.st==='show')showView(dt,t);if(S.st==='home')home(dt,t);if(S.st==='fin')fin(dt,t);
  {const c=snd.get('chain');if(c)c.vol(clamp(S.v/.6)*.42);}
- lights(dt,t);if(song.on)song.step(dt);PR.moveProps(t,D.swing.mode==='still'?0:1);place(dt,t);dolls(dt,t);}
+ lights(dt,t);if(song.on)song.step(dt);PR.moveProps(t,D.swing.mode==='still'?0:1);place(dt,t);dolls(dt,t);hintTick(dt);}
 function place(dt,t){const[x,zz,h]=path(S.s);const br=.9+S.v;boat.position.set(x,Math.sin(t*1.1)*.010*br,zz);boat.rotation.set(Math.sin(t*.83+1)*.016*br+(S.lean||0),h+Math.sin(t*.6)*.012,Math.sin(t*1.27)*.010*br,'YXZ');boat.visible=!S.noBoat;boat.updateMatrixWorld(true);GX.wake.value.set(x,zz,h,clamp(S.v*1.4,.12,1)*(S.noBoat?0:1));
  S.shake=Math.max(0,S.shake-dt*1.6);const k=S.shake*S.shake*.05;if(S.cam){cam.position.set(...S.cam.p);cam.rotation.set(S.cam.pitch+E.pitch*.5,S.cam.yaw+clamp(E.yaw,-.5,.5),0,'YXZ');}
  else{const ln=S.windK||0;const e=toW(-.2-.10*ln,1.15-.06*ln,-.16*ln);cam.position.set(e[0]+rnd(-k,k),e[1]+rnd(-k,k),e[2]+rnd(-k,k));cam.rotation.set(E.pitch+rnd(-k,k),h-Math.PI/2+E.yaw+rnd(-k,k),Math.sin(t*.83+1)*.008,'YXZ');}cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();

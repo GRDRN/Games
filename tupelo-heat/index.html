@@ -124,7 +124,7 @@ addEventListener('error', e => { if (e.message && /^Script error/.test(e.message
     else { const n = b.length, o = new Uint8Array(b[n - 4] | b[n - 3] << 8 | b[n - 2] << 16 | b[n - 1] << 24); inflateRaw(b.subarray(10, n - 8), o); J.buf = o.buffer; }
     const z = small ? 's' : '', [tc, tn, tc2, tn2, amb, sun, pano] = await Promise.all(['tc' + z, 'tn' + z, 'tc2' + z, 'tn2' + z, 'amb' + z, 'sun', 'pano' + z].map(pic)); J.im = { amb, sun, pano }; window.SHEETS = { tc, tn, tc2, tn2 }; [window.HAND, window.BODY] = await Promise.all(['hands', 'people'].map(async f => (await fetch('b/' + f + '.json')).json())); { const [c, n, gn, gm] = await Promise.all(['hand_c', 'hand_n', 'guns_n', 'guns_m'].map(k => pic(k + z))); window.HAND.im = { c, n }; window.GUNS = { n: gn, m: gm }; } window.BLOCK = J;
   } catch (e) { return say('The city did not load. Please reload the page. (' + e.message + ')'); }
-  for (const f of ['world', 'look', 'sky', 'weather', 'film', 'surf', 'veg', 'detail', 'city', 'fronts', 'homes', 'downtown', 'carve', 'court', 'rooms', 'mall', 'low', 'actors', 'fp', 'garage', 'air', 'wild', 'mid', 'block', 'play', 'travel']) { const s = document.createElement('script'); s.src = f + '.js?v=15'; s.async = false; document.body.append(s); }
+  for (const f of ['world', 'look', 'sky', 'weather', 'film', 'surf', 'veg', 'detail', 'city', 'fronts', 'homes', 'downtown', 'carve', 'court', 'rooms', 'mall', 'low', 'actors', 'fp', 'garage', 'air', 'wild', 'mid', 'block', 'play', 'travel']) { const s = document.createElement('script'); s.src = f + '.js?v=16'; s.async = false; document.body.append(s); }
 })();
 </script>
 <script src="fullscreen.js" data-show="#title,#pause"></script>

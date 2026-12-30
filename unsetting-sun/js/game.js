@@ -6,6 +6,7 @@ import {M} from './moves.js';
 import {Land,height,edge,CX,KING,inField} from './land.js';
 import {Actor,Foe,Boss,Player,TUNE,wrap} from './actors.js';
 import {Fx} from './fx.js';
+import {nextHint,closer,hintButton} from './nexthint.js';
 import {Sound} from './sound.js';
 import {Input} from './input.js';
 import {clamp,lerp,ss} from './util.js';
@@ -112,7 +113,12 @@ export class Game{
  pause(v){this.paused=v;$('#menu').hidden=!v;if(v){document.exitPointerLock?.();this.fillMenu()}else this.lastT=performance.now()}
  fillMenu(){const s=this.s;$('#bag').innerHTML=['t1','t2','t3','t4',...new Set(s.items)].map(t=>`<li><b>${NAMES[t]}</b><span>${this.T[t]}</span>${GIFT[t]?`<small>${GIFT[t]}</small>`:''}</li>`).join('')}
  // ---- one step of the world
- tick(dt){this.time+=dt;const P=this.P,I=this.input,s=this.s;if(this.next&&(this.next[0]-=dt)<=0){const f=this.next[1];this.next=null;f()}
+ // ten seconds without getting nearer: your dropped Hours, the next bell up the hill, then the gate
+ nextAt(){const s=this.s,P=this.P;if(this.fight||s.night)return null;if(s.dead){const b=this.boss.bp;return[b.x,(b.y||height(b.x,b.z))+1.6,b.z]}
+  if(s.drop){const d=s.drop;return[d.x,height(d.x,d.z)+.8,d.z]}const b=this.land.bells.find(b=>!s.bells.includes(b.id));if(b)return[b.x,b.y+1.6,b.z];return[CX,height(CX,-284)+2,-287]}
+ point(dt){const h=this.nh||(this.nh=nextHint({root:$('#hud'),z:0,near:4})),q=this.mode==='play'&&!this.resting&&!this.locked&&this.P.alive&&this.nextAt();this.nearer||(this.nearer=closer(9));
+  h.see(dt,this.S.cam,{key:q&&this.nearer(this.s.bells.length+'|'+(this.s.drop?1:0)+(this.s.dead?1:0),Math.hypot(q[0]-this.P.x,q[2]-this.P.z)),target:q,pause:!q||this.lock||this.foes.some(f=>f.alive&&f.st==='fight')})}
+ tick(dt){this.point(dt);this.time+=dt;const P=this.P,I=this.input,s=this.s;if(this.next&&(this.next[0]-=dt)<=0){const f=this.next[1];this.next=null;f()}
   if(this.subT>0&&(this.subT-=dt)<=0)$('#sub').className='';if(this.hintT>0&&(this.hintT-=dt)<=0)$('#hint').className='';if(this.itemT>0&&(this.itemT-=dt)<=0)$('#item').hidden=true;
   if(this.mode==='play'&&!this.resting){I.step(this.yaw)}else{I.mag=0;I.block=I.heavy=false}
   let td=dt;if(this.slow>0){this.slow-=dt;td=dt*.28}if(this.frz>0){this.frz-=dt;td=dt*.04}
@@ -160,6 +166,7 @@ export class Game{
   // if this device is struggling, draw fewer dots
   if(this.mode==='play'){this.ft=lerp(this.ft||dt,dt,.03);this.fn=(this.fn||0)+1;if(this.fn>150&&this.ft>.030&&(this.dq||1)>.56){this.dq=(this.dq||1)*.85;this.fn=0;this.size()}}}
  ui(){const G=this;const on=(q,f)=>{const e=$(q);if(e)e.addEventListener('click',ev=>{ev.stopPropagation();f(ev)})};on('#go',()=>G.begin());on('#new',()=>{if($('#new').dataset.s){G.begin(1)}else{$('#new').dataset.s=1;$('#new').textContent='Forget the old day? Tap again'}});on('#stand',()=>G.leaveRest());on('#resume',()=>G.pause(false));on('#pz',()=>G.press('menu'));on('#reload',()=>location.reload());on('#back',()=>{if(G.fight&&0)return;G.pause(false);G.blink(()=>G.wakeAt(G.s.bell))});on('#item',()=>{G.itemT=0;$('#item').hidden=true});on('#again',()=>{G.pause(false);G.blink(()=>{G.night=false;location.hash='';const s=G.s;const k=fresh();k.L=s.L;k.great=s.great;k.w=s.w;k.items=s.items.filter(t=>!['t9','t10'].includes(t));k.got=s.got;k.day=(s.day||1)+.45;k.seen=Object.fromEntries(Object.entries(s.seen).filter(([a])=>a.startsWith('h_')));G.s=k;G.store();location.reload()})});$('#story').parentElement.addEventListener('pointerdown',e=>{if(G.mode==='open')G.skipOpen()});addEventListener('pointerdown',()=>{G.snds.c&&G.snds.wake();if(G.mode==='open')G.skipOpen()});
+  {const l=document.createElement('label');l.textContent='Point the way';l.append(hintButton());$('#oeasy').closest('label').before(l)}
   for(const[q,k]of[['#osfx','sfx'],['#omus','music'],['#olook','look']]){const e=$(q);e.value=this.o[k];e.addEventListener('input',()=>{this.o[k]=+e.value;this.snds.vol();this.storeO()})}for(const[q,k]of[['#oeasy','easy'],['#oeasy2','easy'],['#ofx','fx'],['#oinv','inv']]){const e=$(q);e.checked=!!this.o[k];e.addEventListener('change',()=>{this.o[k]=e.checked;for(const z of['#oeasy','#oeasy2'])if(k==='easy')$(z).checked=e.checked;this.storeO()})}const qs=$('#oq');qs.value=this.o.q??(this.phone?1:2);qs.addEventListener('change',()=>{this.o.q=+qs.value;this.storeO();this.q.dpr=Math.min((this.phone?[.85,1.15,1.5]:[.75,1,1.5])[+qs.value],devicePixelRatio||1);this.dq=1;this.size()});if(this.input.touch)document.body.classList.add('touch')}
  get easy(){return this.o.easy}get hard(){return this.o.easy?.6:1}
 }

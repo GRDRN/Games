@@ -1,6 +1,6 @@
 // Runs the whole thing: the bedroom, the forum, the stories, death and the two endings.
 import * as THREE from 'three';import{$,clamp,lerp,damp,rnd,hyp,store,opt,saveOpt,R,cam,FX,draw,pace,snd,IN,G,P,onPause,grab,release,buttons,rig,fear,move,eyes,say,goal,count,use,words,ticks,torch,near,hand,dust,WET}from'./core.js';
-import{house}from'./house.js';import{creature,tex}from'./creature.js';import{lunge,stand,puppet,sway,crawl,listenOver}from'./moves.js';
+import{house,BRK}from'./house.js';import{nextHint,hintSeg,near as nearOf}from'./nexthint.js';import{creature,tex}from'./creature.js';import{lunge,stand,puppet,sway,crawl,listenOver}from'./moves.js';
 const LV=['woods','house','acres','fair','drain','finale'];
 export const POSTS=[
  {u:'lostdogs_84',t:'there’s one tree too many',d:'Oct 3, 2007, 2:14 AM',v:'v_p1',r:41,p:['I walk my dog in the same woods every night. Eleven years. I know those trees. Last Tuesday, there was one more.','I looked right at it, and it was just a tree. I looked away, and it was closer. When I kept looking, my ears rang, and my phone went to snow.','I tied red ribbons to mark the way back to the truck. Get the ribbons. Don’t stare at him. And don’t lose him, either.']},
@@ -60,8 +60,17 @@ const fwd=new THREE.Vector3(),hp=new THREE.Vector3();
 function dead(dt){if(!kill){FX.fade=damp(FX.fade,.8,2,dt);return;}const k=kill;if(!k.t)cam.userData.f=cam.fov;k.t+=dt;const q=k.q,t=k.t,big=opt.scare;const s=Math.sin(P.yaw),c=Math.cos(P.yaw),d=lerp(1.55,{listen:.44,tree:.8,buttons:1.5}[k.face]||.62,clamp(t*5));P.pitch=damp(P.pitch,0,14,dt);P.vx=P.vz=0;P.sp=0;
   q.root.position.set(k.x-s*d,0,k.z-c*d);q.root.rotation.set(0,P.yaw,0);if(q.B)lunge(q,t);else q.pose(t,8,1);q.root.updateMatrixWorld(true);(q.headMesh||q.head).getWorldPosition(hp);q.root.position.x+=k.x-s*d-hp.x;q.root.position.z+=k.z-c*d-hp.z;q.root.position.y+=P.y+P.eye-hp.y-({tree:.27,buttons:.38,listen:.13}[k.face]??.03);k.l.position.set(k.x-s*.1+c*.25,P.y+P.eye+.28,k.z-c*.1-s*.25);k.l.intensity=lv.pix?0:t<1.4?.55+(Math.random()<.2?-.4:0):0;torch.intensity*=.12;near.intensity=0;hand.visible=dust.visible=false;const fv=lerp(cam.userData.f||68,innerWidth>innerHeight?40:52,clamp(t*6));if(Math.abs(cam.fov-fv)>.2){cam.fov=fv;cam.updateProjectionMatrix();}FX.shake=big&&t<1?.7:.1;
   if(t>.62&&FX.faceTex&&!lv.pix)FX.face=t<.78||t>.95&&t<1.05?1:0;FX.stat=t<1.15?(t<.1?.5:.12):damp(FX.stat,1,7,dt);if(t>1.5){FX.face=0;FX.stat=damp(FX.stat,.28,4,dt);FX.fade=damp(FX.fade,.72,3,dt);q.root.visible=false;}}
+// ten seconds without getting anywhere: point at the next thing in this story
+const hint=nextHint({root:$('hud'),z:0,wait:10}),live=l=>l.filter(o=>o.on),at=(o,y)=>o&&[o.x,y,o.z];
+const AIM={
+ woods:l=>l.got<5?(r=>r&&[r.x,r.g.position.y,r.z])(live(l.rib)[0]):[1,1.4,-49],
+ house:l=>l.bed||l.tl>0?null:l.got<4?nearOf(l.h.locks.filter(o=>!o.off).map(o=>at(o,o.y)),P.x,P.z):[3.35,.6,2],
+ acres:l=>l.got<l.n?nearOf(live(l.ac).map(o=>at(o,1)),P.x,P.z):[l.s0[0],1,l.s0[1]],
+ fair:l=>l.got<5?nearOf(live(l.tk).map(o=>at(o,1.3)),P.x,P.z):[0,1.5,30],
+ drain:l=>l.tl>0?null:l.got<3?nearOf(l.v.filter(o=>!o.off).map(o=>at(o,o.y??1.15)),P.x,P.z):[l.ex[0]-1,1.3,l.ex[1]],
+ finale:l=>l.end||l.tl>0?null:[P.z<4.4?[3.45,1.3,4.8]:null,[11.2,.8,1.05],[9.9,1.3,6.6],[BRK[0],1.45,BRK[1]],[BRK[0],1.45,BRK[1]]][l.stage]};
 export function step(dt){G.t+=dt;for(const f of[...ticks])f(dt);if(!scene)return;if(room&&scene===room.s){roomUpdate(dt);return;}
- if(mode==='play'){const shut=lv.eyes&&IN.eyes;FX.lid=damp(FX.lid,shut?1:0,shut?17:9,dt);if(FX.lid<.003)FX.lid=0;const st=P.still;if(FX.lid>.45)P.still=1;move(dt,lv.solid);P.still=st;eyes(dt);lv.update(dt,api);FX.flash=damp(FX.flash,0,12,dt);IN.use=IN.throw=0;words(dt);}
+ if(mode==='play'){const shut=lv.eyes&&IN.eyes;FX.lid=damp(FX.lid,shut?1:0,shut?17:9,dt);if(FX.lid<.003)FX.lid=0;const st=P.still;if(FX.lid>.45)P.still=1;move(dt,lv.solid);P.still=st;eyes(dt);lv.update(dt,api);if(lv)hint.see(dt,cam,{key:cur+'|'+(lv.stage??'')+'|'+lv.got+'|'+(lv.sw||0)+$('goal').textContent,target:()=>AIM[LV[cur]]?.(lv),pause:mode!=='play'||FX.lid>.3||!$('goal').textContent});FX.flash=damp(FX.flash,0,12,dt);IN.use=IN.throw=0;words(dt);}
  else if(mode==='dead'&&lv){eyes(dt);dead(dt);}else if(lv){eyes(dt);words(dt);}}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000||.016),raw=(now-last)/1000;last=now;if(window.__manual||G.paused||document.hidden)return;step(dt);if(scene&&(mode!=='load')&&!(mode==='forum'&&$('post').hidden&&!$('forum').hidden&&(loop.n=(loop.n||0)+1)%6))draw(scene,G.t);if(mode==='play'&&raw<.2)pace(raw);}
 
@@ -70,7 +79,7 @@ let from='';function pause(){if(G.paused||mode!=='play')return;G.paused=true;IN.
 function settings(){$('pQuit').hidden=from!=='play';$('pGo').textContent=from==='play'?'Resume':'Done';$('pause').querySelector('h2').textContent=from==='play'?'Paused':'Settings';for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.classList.toggle('on',String(opt[s.dataset.o])===b.dataset.v);$('oB').value=opt.bright;$('oV').value=opt.vol;$('keys').textContent=G.touch?'Left thumb walks: a light push creeps, a push past the ring runs. Right thumb looks around from anywhere, even when it lands on a button.':'WASD to walk, Shift to run, C to creep, E or click to use, Space to close your eyes, Q to throw, Esc to pause.';$('pause').hidden=false;}
 function resume(){$('pause').hidden=true;if(from==='play'){G.paused=false;snd.mute(false);grab();last=performance.now();}from='';}
 onPause(pause);$('bPause').onclick=pause;$('pGo').onclick=resume;$('tSet').onclick=()=>{from='title';settings();};
-for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.onclick=()=>{opt[s.dataset.o]=JSON.parse(b.dataset.v);saveOpt();settings();};$('oB').oninput=e=>{opt.bright=+e.target.value;saveOpt();};$('oV').oninput=e=>{opt.vol=+e.target.value;saveOpt();snd.vol();};
+for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.onclick=()=>{opt[s.dataset.o]=JSON.parse(b.dataset.v);saveOpt();settings();};hintSeg(opt);$('oB').oninput=e=>{opt.bright=+e.target.value;saveOpt();};$('oV').oninput=e=>{opt.vol=+e.target.value;saveOpt();snd.vol();};
 async function back(){hud(false);snd.stopAll(.3);close();enterRoom();FX.fade=1;fade(0,.7);show();forum();}
 $('pQuit').onclick=()=>{$('pause').hidden=true;G.paused=false;snd.mute(false);from='';mode='leave';back();};$('dQuit').onclick=()=>{mode='leave';back();};
 $('dRetry').onclick=()=>{if(kill){scene.remove(kill.l);kill.q.root.position.set(0,0,0);kill=null;}FX.face=0;if(!G.touch)grab();begin(true);};

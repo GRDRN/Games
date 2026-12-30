@@ -4,7 +4,8 @@ import { G, Fighter, foesOf, hitAt, stepShots, shoot, boomAt, TOP, BOT } from '.
 import { Foe, Dragon, companion } from './foes.js?v=2';
 import { sfx, music } from './sound.js?v=2';
 import * as fx from './fx.js?v=2';
-import * as ui from './ui.js?v=2';
+import { nextHint, closer } from './nexthint.js';
+import * as ui from './ui.js?v=3';
 const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v; const cv = document.getElementById('c'), g = cv.getContext('2d', { alpha: false }); let timers = [], amb = [];
 G.later = (t, fn) => timers.push({ t, fn }); let oid = 1;
 // ---------- loading
@@ -45,7 +46,13 @@ function flow(dt) { const S = G.stage, P = G.party.filter(p => !p.dead), lead = 
     if (S.vault && G.wave >= S.waves.length && lead.x > S.w - 70) leaveVault(); }
   if (!fight) for (const b of G.objs) if (b.k === 'door' && Math.abs(lead.x - b.x) < 56 && lead.y < 560) toVault(b);
   if (S.secret && !G.tip && Math.abs(lead.x - S.secret.x) < 150 && !fight && !(G.found || {})[G.sid]) { G.tip = 1; ui.note(S.secret.tip); } }
-export function step(dt) { if (G.moving) return; G.t += dt; G.time += dt; if (G.freeze > 0) { G.freeze -= dt; return; } if (G.slowT > 0) { G.slowT -= dt; dt *= .35; } for (let i = 0; i < timers.length; i++) { timers[i].t -= dt; } const due = timers.filter(t => t.t <= 0); if (due.length) { timers = timers.filter(t => t.t > 0); due.forEach(t => t.fn()); }
+// ten seconds without landing a blow or getting on: ring the nearest foe, or point along the road
+const nh = nextHint({ z: 2 }), nhc = closer(120);
+function nextUp(dt) { const S = G.stage, lead = G.party.find(p => !p.ai) || G.party[0], f = G.ents.filter(e => e.foe && !e.part && !e.dead && e.st !== 'gone'), D = G.dragon; if (!lead) return;
+  let hp = D ? D.hp || 0 : 0, b = null, bd = 1e9; for (const e of f) { hp += e.hp; const d = Math.hypot(e.x - lead.x, (e.y - lead.y) * 1.6); if (d < bd) { bd = d; b = e; } }
+  const go = !G.locked && !f.length && !D, key = go ? nhc('go' + G.sid + G.wave, 1e5 - lead.x) : G.sid + G.wave + '|' + G.group + '|' + f.length + '|' + Math.round(hp);
+  nh.tick(dt, { key, pause: G.done || G.over || lead.dead || !go && !b && !D, target: () => { const r = cv.getBoundingClientRect(), at = (x, y) => ({ x: r.left + (x - G.cam) / G.W * r.width, y: r.top + y / 720 * r.height }); return go ? { x: innerWidth + 200, y: r.top + r.height * .45 } : b ? at(b.x, b.y - b.h - b.tall * .5) : at(D.hx, D.hy); } }); }
+export function step(dt) { if (G.moving) return; nextUp(dt); G.t += dt; G.time += dt; if (G.freeze > 0) { G.freeze -= dt; return; } if (G.slowT > 0) { G.slowT -= dt; dt *= .35; } for (let i = 0; i < timers.length; i++) { timers[i].t -= dt; } const due = timers.filter(t => t.t <= 0); if (due.length) { timers = timers.filter(t => t.t > 0); due.forEach(t => t.fn()); }
   for (const e of G.ents) e.update(dt); if (G.dragon) for (const p of G.party) p.x = Math.min(p.x, G.dragon.bx - 325); G.ents = G.ents.filter(e => e.st !== 'gone'); for (const p of G.party) if (p.dead && p.st === 'dead' && p.raise > 0 && !G.over) { p.raise -= dt; if (p.raise <= 0) { p.dead = false; p.hp = p.max * .35; p.st = 'idle'; p.set('idle'); p.inv = 2; fx.pillar(p.x, p.y, '#a8ffb0', 60); sfx('heal'); G.hud(); } } for (const p of G.party) if (p.regenT > 0) { p.regenT -= dt; p.hp = Math.min(p.max, p.hp + p.max * .02 * dt); }
   stepShots(dt); for (const z of G.zones) { z.t -= dt; if (z.k === 'fire') { z.n -= dt; if (z.n <= 0) { z.n = .4; for (const e of foesOf(z.own)) if (Math.hypot(e.x - z.x, (e.y - z.y) * 1.9) < z.r + e.w && e.h < 30) e.burn('fire', 2, z.own); } if (R() < dt * 30) fx.flameAt(z.x + (R() - .5) * z.r * 1.7, z.y + (R() - .5) * z.r * .6, 14 + R() * 16, z.y + 10); }
     if (z.k === 'wave') { z.x += z.vx * dt; if (R() < .7) { fx.chips(z.x, z.y, ['#7a6a60', '#ff9a4a'], 1, z.y, 6); fx.dust(z.x, z.y, 1); } for (const e of foesOf(z.own)) if (!z.hit.has(e.id) && Math.abs(e.x - z.x) < z.r && Math.abs(e.y - z.y) < 32 && e.h < 34) { z.hit.add(e.id); e.take(z.dmg, { x: z.x - z.vx, face: Math.sign(z.vx) }, { shot: 1, down: 1, kx: 200, ky: 330 }); } if (z.x < G.lockL - 40 || z.x > G.lockR + 40) z.t = 0; }

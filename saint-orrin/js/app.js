@@ -195,6 +195,8 @@
     words: t => { $('words').value = t; grow(); $('words').scrollTop = 1e5; },
     listening: (s, why) => { const on = s === 'listening' || s === 'starting'; $('mic').classList.toggle('hot', on); $('mic').ariaLabel = on ? 'Finish and send' : 'Speak'; Air.duck(on); $('words').placeholder = s === 'listening' ? 'Listening. Tap the microphone again to send.' : 'Say or do anything'; if (why === 'viewer_stopped' && !micSend && $('words').value) note('Send it when you are ready.'); },
   }, $('slot'));
+  // ten seconds without a tap: ring the seat at the table, the dice, or after a longer read the line you answer on
+  import('./nexthint.js').then(m => { const f = m.firstOf, h = m.idleHint(() => $('sheet').open ? null : cls.contains('door') ? f('#shelf button', '#sit') : cls.contains('busy') || rolling ? null : !$('dice').hidden ? f('#throw', '#spend') : h.t > 25 && !$('words').value ? $('say') : null); $('point').checked = h.on; $('point').onchange = () => { h.on = $('point').checked; }; }).catch(() => {});
   Store.start(note, () => { if (cls.contains('door')) shelf(); });
   const boot = async d => { await Store.ready; if (d && d.id && !C && Store.list.some(s => s.id === d.id)) Store.open(d.id).then(c => { if (c) { sitDown(c); $('words').value = d.draft || ''; grow(); } }).catch(() => {}); };
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : 0;

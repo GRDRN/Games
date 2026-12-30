@@ -1,4 +1,4 @@
-import { Sim, TUNE } from './sim.js';
+import { Sim, TUNE, SPOTS } from './sim.js'; import { nextHint, hintButton } from './nexthint.js';
 import { Film } from './gl.js?v=2';
 import { Sound } from './sound.js';
 const $ = i => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window && navigator.maxTouchPoints > 0, FPS = 12;
@@ -75,8 +75,16 @@ function frame(dt, t) {
 
 // ---------- running ----------
 let last = 0, now = 0, heartT = 0, glideT = 0;
+// ten seconds on the same job: point at the place in the attic it needs (the wardrobe at once, she gives no ten seconds)
+const nh = nextHint({ root: $('hud'), z: 0 }), HIGH = { shelf: 1.75, jar: 1.1, fire: 1.05, kiln: .95, ward: 1.3 };
+$('easy').closest('label').after(Object.assign(document.createElement('label'), { textContent: 'Point the way ' })); $('easy').closest('label').nextElementSibling.append(hintButton());
+function nextAt() {
+  if (sim.over || sim.lock > 0 || sim.dig > 0 || sim.nib.hidden || sim.nib.act === 'reach') return null;
+  const id = sim.danger() ? 'ward' : !sim.nib.lit ? 'fire' : { shelf: 'shelf', key: 'jar', kiln: 'kiln' }[sim.beat]; if (!id) return null;
+  const s = SPOTS.find(s => s.id === id), r = $('stage').getBoundingClientRect(), hh = cam.h / 2, hw = hh * r.width / r.height, cz = cl(cam.z, hh - .49, 3.29 - hh), x = r.left + ((s.x - cam.x) / hw + 1) / 2 * r.width; return { x, y: r.top + (1 - (HIGH[id] - cz) / hh) / 2 * r.height };
+}
 function tick(dt) {
-  if (mode !== 'play') return; sim.tick(dt, inp); if (capQ > 0 && (capQ -= dt) <= 0) $('cap').classList.remove('on');
+  if (mode !== 'play') return; if (sim.danger() && nh.key === sim.beat && nh.t > 2) nh.now(); nh.tick(dt, { key: sim.beat, target: nextAt }); sim.tick(dt, inp); if (capQ > 0 && (capQ -= dt) <= 0) $('cap').classList.remove('on');
   if ((poseT += dt) >= 1 / FPS) { poseT %= 1 / FPS; pose(); } const m = sim.miss;
   if (m && (heartT -= dt) <= 0) { heartT = m.gaze || m.mode === 'hunt' ? .55 : m.act === 'lean' ? .75 : 1.15; snd.heart(); } if (m && m.act === 'glide' && (glideT -= dt) <= 0) { glideT = .55; snd.glide(); }
   snd.music(!!m || sim.warn > 0);
