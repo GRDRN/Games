@@ -8,7 +8,7 @@ export const STOPS=[
  {id:'tailypo',n:'Tailypo',s:'A cabin past the end of the road.',d:[30,40],open:1},
  {id:'lyric',n:'The Picture Show',s:'Back the way you came. A theatre downtown, and one at the mall.',d:[-20,62],al:'right',open:1},
  {id:'gurdon',n:'The light on the tracks',s:'Somebody is still walking the line.',d:[30,20],open:1},
- {id:'fouke',n:'The creek monster',s:'Three toes. Taller than the door.',d:[-20,60],al:'right'},
+ {id:'fouke',n:'Right of Way',s:'Three toes. Taller than the door.',d:[-20,60],al:'right',open:1},
  {id:'eureka',n:'The hotel on the hill',s:'He was not a doctor.',d:[30,10]},
  {id:'orpheum',n:'The girl in the balcony',s:'She always takes the same seat.',d:[-26,-30],al:'right'},
  {id:'cross',n:'The Crossroads',s:'Go at midnight. Bring something to trade.',d:[-24,-30],al:'right'},
