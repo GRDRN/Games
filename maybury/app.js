@@ -124,7 +124,8 @@
     if (g.combat) { const x = g.combat.att.find(y => y.a === c.oid), y = g.combat.att.find(z => z.by.includes(c.oid)); if (x) { cls += ' red'; flag = x.blocked ? 'Blocked' : 'Attacking'; } if (y) flag = 'Blocking'; }
     if (!flag && body && c.frozen) flag = 'Frozen'; if (!flag && body && c.sick && c.ctrl === g.active && !E.has(g, c, 'haste')) flag = 'New';
     const b = body && def(c).pt, ptc = body && (c.damage ? ' hurt' : p[0] > b[0] || p[1] > b[1] ? ' big' : '');
-    return tileHTML(c, { cls, name: c.buried && c.ctrl !== ME && !c.open ? '' : c.name, pt: p && `${p[0]}/${p[1] - c.damage}`, ptc, count: c.counters, flag, act: 'perm:' + c.oid, k: stage.key(c) });
+    const up = body ? E.changes(g, c).filter(x => x.temp).reduce((s, x) => [s[0] + x.a, s[1] + x.b], [0, 0]) : [0, 0];
+    return tileHTML(c, { mod: up[0] || up[1] ? `${sign(up[0])}/${sign(up[1])}` : '', cls, name: c.buried && c.ctrl !== ME && !c.open ? '' : c.name, pt: p && `${p[0]}/${p[1] - c.damage}`, ptc, count: c.counters, flag, act: 'perm:' + c.oid, k: stage.key(c) });
   }
   function half(p) {
     const all = G().bf.filter(c => c.ctrl === p), stacks = new Map();
@@ -190,7 +191,7 @@
 
   // ---------- sheets ----------
   const panel = (title, body, foot) => { sheet.hidden = false; sheet.innerHTML = `<div class="panel" role="dialog" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2></header><div class="body">${body}</div><footer>${foot}</footer></div>`; };
-  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. An artifact makes a Waste, which gives colorless mana.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li><b>Drift:</b> pay a small cost and discard the card from your hand to draw another.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked. If several creatures block one attacker, its player splits the damage among them freely.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
+  const RULES = `<ul class="rules"><li><b>There are no land cards.</b> Once each turn, play any card from your hand face down as a land. It becomes a land of its color: red makes a Mountain, blue a Shore, black a Mire, green a Grove, white a Field.</li><li>A two-color card makes a land that taps for either color, but it comes in tapped. </li><li><b>Paying:</b> a number in a cost, such as ${sym('2')}, can be paid with mana of any color. An artifact has only a number, so any lands can cast it. Played face down, an artifact makes a Waste. A Waste gives colorless mana ${sym('C')}, which pays for numbers but not for colored symbols.</li><li>Only you know what your face-down cards are. If a land is destroyed, that card goes to the graveyard for all to see.</li><li><b>Rise:</b> some creatures can be turned face up again from the ground, at any time, for their rise cost. That uses up the land.</li><li><b>Refrain:</b> some spells can be cast once more from your graveyard.</li><li><b>Drift:</b> pay a small cost and discard the card from your hand to draw another.</li><li>The rest plays the way 1990s card duels did: 20 life, seven cards, a stack you can respond on, creatures that attack players and may be blocked. If several creatures block one attacker, its player splits the damage among them freely.</li><li><b>Best of three:</b> the first to win two games wins the match. Whoever loses a game chooses who plays first in the next one.</li></ul>`;
   function drawSheet() {
     sheet.className = ''; if (!view) { sheet.hidden = true; sheet.innerHTML = ''; if (held) { const f = held; held = null; clearTimeout(timer); timer = setTimeout(f, 250); } return; } if (view === 'end') return ending(); if (view === 'q') return question();
     const [k, a, b] = view.split(':'); if (k === 'card') return zoom(a, +b);
@@ -218,10 +219,26 @@
     sheet.hidden = false; sheet.className = `end ${done ? 'match' : ''} ${won ? 'won' : draw ? '' : 'lost'}`;
     sheet.innerHTML = `<div class="rays"></div>${done ? `<div class="motes">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37 + 9) % 100}%;animation-delay:${-(i * 0.73 % 5)}s;animation-duration:${3.6 + i % 5 * .7}s"></i>`).join('')}</div>` : ''}<div class="endbox" role="dialog" aria-label="${head}"><h1>${head}</h1><div class="duo">${face(ME)}<em>${done ? 'Match' : 'Game ' + S.game}</em>${face(AI)}</div><p class="big">${esc(line)}</p><p>${how ? esc(how) + ' ' : ''}${esc(how ? '' : why)}${turns ? ` The game took ${turns} turns.` : ''}</p>${mine ? `<p class="soft">${esc(mine.name)} against ${esc(foe().name)}</p>` : ''}<div class="btns">${go}</div><div class="btns">${B('close', 'See the table', 'quiet')}${B('log', 'What happened', 'quiet')}</div></div>`;
   }
+  // Why a creature's numbers differ from the ones printed on its card
+  const sign = x => (x < 0 ? '−' : '+') + Math.abs(x);
+  function sizeOf(c) {
+    const g = G(), b = def(c).pt, p = pt(g, c), l = E.changes(g, c); if (!l.length && !c.damage) return '';
+    const own = l.map(x => `<li><b>${sign(x.a)}/${sign(x.b)}</b> ${x.n > 1 ? 'in all ' : ''}from ${esc(x.name)}${x.n > 1 && x.temp ? ` (${x.n === 2 ? 'twice' : x.n + ' times'})` : x.n > 1 ? ` (${x.n} of them)` : ''}${x.temp ? ', until end of turn' : ''}</li>`).join('');
+    return `<div class="size"><b>${p[0]}/${p[1] - c.damage} right now.</b> The card says ${b[0]}/${b[1]}.<ul>${own}${c.damage ? `<li><b>${c.damage} damage</b> this turn${c.hurt ? ` from ${esc(c.hurt)}` : ''}</li>` : ''}</ul></div>`;
+  }
+  // Why a card in your hand can't be cast right now, in one line.
+  function whyNot(c) {
+    const g = G(), d = def(c), k = E.price(g, ME, c), n = k.generic + k.need.reduce((a, b) => a + b, 0), have = g.p[ME].pool.reduce((a, b) => a + b, 0) + g.bf.filter(x => x.ctrl === ME && !x.tapped && E.makes(x)).length;
+    const any = d.colors ? '' : ' Mana of any color pays for it.';
+    if (d.type !== 'Instant' && g.active !== ME) return `You can cast this on your own turn.${any}`;
+    if (have < n) return `It costs ${E.pips(E.priceText(k))} and you have ${have || 'no'} mana to spend.${any}`;
+    if (!E.plan(g, ME, k)) return 'You have enough lands, but not in the right colors.';
+    return '';
+  }
   function zoom(name, oid) {
     const q = M && page === 'match' && M.req, c = oid && M && cardBy(oid), acts = c && asked('priority') ? q.actions.map((a, i) => ({ a, i })).filter(x => x.a.c === oid) : [];
     const lab = a => a.k === 'cast' ? `${a.refrain ? 'Refrain' : 'Cast'} ${E.pips(costNow(c, a.refrain ? CARDS[name].refrain : CARDS[name].cost))}` : a.k === 'drift' ? `Drift ${E.pips(CARDS[name].drift)}` : a.k === 'rise' ? `Rise ${E.pips(CARDS[name].rise)}` : a.k === 'bury' ? `Play as ${E.strip(CARDS[name])}` : syms(esc(a.label));
-    sheet.hidden = false; sheet.innerHTML = `<div class="zoom">${cardHTML(name)}</div>${c && c.fate && (c.zone === 'gy' || c.zone === 'exile') ? `<p class="fate">${esc(c.fate)}</p>` : ''}${c && c.buried ? `<p>Face down as a ${E.landName(c)}${c.ctrl === ME && !c.open ? '. Only you can see what it is.' : '.'}</p>` : ''}<div class="acts">${acts.map(({ a, i }) => B('do:' + i, lab(a), a.k === 'mana' ? '' : a.k === 'bury' || a.k === 'drift' ? 'earth' : 'main')).join('')}${B('close', 'Close')}</div>`;
+    sheet.hidden = false; sheet.innerHTML = `<div class="zoom">${cardHTML(name)}</div><div class="tell">${c && c.fate && (c.zone === 'gy' || c.zone === 'exile') ? `<p class="fate">${esc(c.fate)}</p>` : ''}${c && c.buried ? `<p>Face down as a ${E.landName(c)}${c.ctrl === ME && !c.open ? '. Only you can see what it is.' : '.'}</p>` : ''}${c && c.zone === 'hand' && c.owner === ME && !acts.some(x => x.a.k === 'cast') && whyNot(c) ? `<p class="why">${whyNot(c)}</p>` : ''}${c && c.zone === 'bf' && isCreature(c) ? sizeOf(c) : ''}<div class="acts">${acts.map(({ a, i }) => B('do:' + i, lab(a), a.k === 'mana' ? '' : a.k === 'bury' || a.k === 'drift' ? 'earth' : 'main')).join('')}${B('close', 'Close')}</div></div>`;
   }
   function question() {
     const q = M.req, hide = B('close', 'See the table');

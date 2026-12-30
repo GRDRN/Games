@@ -23,6 +23,11 @@
   const attacking = (G, c) => !!G.combat && G.combat.att.some(x => x.a === c.oid);
   const alive = (G, it) => it.src && it.src.zone === 'bf' && !it.src.buried && it.src.oid === it.oid;
   const buffs = (G, c) => { const l = c.mods.slice(); for (const s of G.bf) if (!s.buried && def(s).buff) { const b = def(s).buff(G, s, c); if (b) l.push(b); } return l; };
+  // Every change to a creature's printed size, with the card behind it: { name, a, b, k, n (times), temp (until end of turn) }
+  const changes = (G, c) => {
+    const l = [], add = (name, m, temp) => { if (!m[0] && !m[1]) return; const x = l.find(y => y.name === name && y.temp === temp && y.k === (m[2] || '')); if (x) { x.a += m[0]; x.b += m[1]; x.n++; } else l.push({ name, a: m[0], b: m[1], k: m[2] || '', n: 1, temp }); };
+    for (const m of c.mods) add(m[3] || 'A spell', m, true); for (const s of G.bf) if (!s.buried && def(s).buff) { const b = def(s).buff(G, s, c); if (b) add(s === c ? 'its own rule' : s.name, b, false); } return l;
+  };
   const pt = (G, c) => { const d = def(c).pt.slice(); for (const m of buffs(G, c)) { d[0] += m[0]; d[1] += m[1]; } return d; };
   const has = (G, c, k) => def(c).kw.includes(k) || buffs(G, c).some(m => m[2] === k);
   const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -78,7 +83,7 @@
   function destroy(G, c, why) { const by = G.by && G.by.name; log(G, `${c.buried ? `${c.name}, face down as a ${landName(c)},` : c.name} ${why ? `dies: ${why}` : `is destroyed${by ? ` by ${by}` : ''}`}.`, c.ctrl, 'gone', c.name); G.fx.push({ t: 'gone', oid: c.oid, how: why ? 'Dies' : 'Destroyed' }); fate(G, c, why ? `Died (${why})` : `Destroyed${by ? ` by ${by}` : ''}`); move(G, c, 'gy'); }
   const deathOf = (G, c) => pt(G, c)[1] <= 0 ? `toughness ${pt(G, c)[1]}${c.shrunk ? ` after ${c.shrunk}` : ''}` : `${c.damage} damage from ${c.hurt || 'earlier'}, toughness ${pt(G, c)[1]}`;
   // Changes that last until end of turn, and counters
-  function pump(G, c, a, b, k) { if (a < 0 || b < 0) c.shrunk = G.by ? G.by.name : ''; c.mods.push(k ? [a, b, k] : [a, b]); const n = x => (x < 0 ? '−' : '+') + Math.abs(x); G.fx.push({ t: 'pump', oid: c.oid, text: `${n(a)}/${n(b)}`, good: b >= 0 }); log(G, `${c.name} gets ${n(a)}/${n(b)}${k ? ' and ' + k : ''} until end of turn.`, c.ctrl, 'pump', c.name); }
+  function pump(G, c, a, b, k) { if (a < 0 || b < 0) c.shrunk = G.by ? G.by.name : ''; c.mods.push([a, b, k || '', G.by ? G.by.name : '']); const n = x => (x < 0 ? '−' : '+') + Math.abs(x); G.fx.push({ t: 'pump', oid: c.oid, text: `${n(a)}/${n(b)}`, good: b >= 0 }); log(G, `${c.name} gets ${n(a)}/${n(b)}${k ? ' and ' + k : ''} until end of turn.`, c.ctrl, 'pump', c.name); }
   function count(G, c, what) { c.counters++; log(G, `${c.name} now has ${c.counters} ${what}${c.counters > 1 ? 's' : ''}.`, c.ctrl, 'pump', c.name); }
   function exile(G, c) { log(G, `${c.name} is exiled${G.by ? ` by ${G.by.name}` : ''}.`, c.ctrl, 'gone', c.name); G.fx.push({ t: 'gone', oid: c.oid, how: 'Exiled' }); fate(G, c, `Exiled${G.by ? ` by ${G.by.name}` : ''}`); move(G, c, 'exile'); }
   function moreLand(G, p, n = 1) { G.p[p].extra += n; log(G, `${they(G, p, 'may')} play ${n === 1 ? 'one more land' : n + ' more lands'} this turn.`.replace(' mays ', ' may '), p, 'land+'); }
@@ -348,5 +353,5 @@
     if (deal) deal(H); return machine(H, (function* () { yield* turn(H, H.step); while (!H.over) yield* turn(H); })());
   }
 
-  Object.assign(E, { start, replay, branch, COLORS, LAND, other, def, landColors, landName, isLand, isCreature, find, card, spell, up, creatures, lands, attacking, alive, pt, has, log, they, poss, whom, shuffle, move, enter, bury, rise, sacrifice, destroy, destroyAll, pump, count, back, exile, moreLand, draw, lose, gain, damage, discard, sacrificeOne, digUp, mayBury, look, counter, cost, plan, makes, legal, nameOf, actions, buriesLeft, kinds, artifacts, isArtifact, price, priceText, addMana, canAttack, canBlock });
+  Object.assign(E, { start, replay, branch, COLORS, LAND, other, def, landColors, landName, isLand, isCreature, find, card, spell, up, creatures, lands, attacking, alive, pt, changes, has, log, they, poss, whom, shuffle, move, enter, bury, rise, sacrifice, destroy, destroyAll, pump, count, back, exile, moreLand, draw, lose, gain, damage, discard, sacrificeOne, digUp, mayBury, look, counter, cost, plan, makes, legal, nameOf, actions, buriesLeft, kinds, artifacts, isArtifact, price, priceText, addMana, canAttack, canBlock });
 })(typeof window !== 'undefined' ? window : globalThis);
