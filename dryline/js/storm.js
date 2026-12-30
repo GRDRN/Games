@@ -1,5 +1,5 @@
 // The storm as numbers only: no drawing here, so bots can chase it in Node.
-import {TUNE} from './days.js?v=3';
+import {TUNE} from './days.js?v=5';
 export const YD=1.0936;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},hyp=Math.hypot;
 export {clamp,ss};
@@ -35,13 +35,16 @@ export class Storm{
 // ---- one chase: money, footage, probes and damage
 export class Chase{
  constructor(day,gear){this.day=day;this.g=gear;this.s=new Storm(day);this.film=0;this.filmPay=0;this.dataPay=0;this.repPay=0;this.bonus=[];this.dmg=0;this.probes=[];this.left=[1,2,3,5][gear.probes||0];this.close=1e9;this.reported=null;this.view=120;this.peakV=120;this.q=0;this.both=0;this.inside=0;this.shot={};this.wreck=false;this.top=0;this.rate=0;this.ev=()=>{};this.s.ev=(k,T)=>{if(k==='down'){T.down=this.s.t}this.ev(k,T)};this.W={}}
- resist(sp){return TUNE.roll+TUNE.armorRoll*(this.g.armor||0)+(sp?TUNE.spikes:0)}
+ resist(sp){const q=this.g.shell||0;return Math.max(sp?TUNE.shell[q]:0,8*q+TUNE.roll+TUNE.armorRoll*(this.g.armor||0)+(sp?TUNE.spikes:0))}
+ // anchored in a shell that is rated for this wind: nothing gets through
+ sealed(tr,w){const q=this.g.shell||0;return!!q&&tr.spikes&&!tr.fly&&w.v<=TUNE.shell[q]}
  // cam: {on,x,z,ax,ay (aim error in half screens),size (share of picture height),steady 0..1}
  step(dt,tr,cam){const s=this.s;s.step(dt);const w=s.wind(tr.x,tr.z,this.W);this.top=Math.max(this.top,w.v);
   // damage
-  const arm=[1,.62,.42,.28][this.g.armor||0],h=s.hail(tr.x,tr.z);if(h>.12)this.hurt(TUNE.hail*h*dt*arm*2);if(w.v>50)this.hurt((w.v-50)*.10*dt*arm*(tr.spikes?.35:1));
-  if(w.near&&w.dist<w.near.r&&w.near.k>.6){this.inside+=dt;if(this.inside>4&&!this.shot.in){this.shot.in=1;this.add('Inside the tornado',2500)}}
-  if(w.v>this.resist(tr.spikes)){this.lift=(this.lift||0)+dt;if(this.lift>.45)this.end('rolled')}else this.lift=Math.max(0,(this.lift||0)-dt*2);
+  const arm=this.arm=[1,.62,.42,.28][this.g.armor||0]*[1,.6,.4,.25][this.g.shell||0]*(this.sealed(tr,w)?0:1),h=s.hail(tr.x,tr.z);if(h>.12){this.hurt(TUNE.hail*h*dt*arm*2);this.hailed=(this.hailed||0)+TUNE.hail*h*dt*2}if(w.v>50&&!tr.fly)this.hurt((w.v-50)*.10*dt*arm*(tr.spikes?.35:1));
+  if(!tr.fly&&w.near&&w.dist<w.near.r&&w.near.k>.6){this.inside+=dt;if(this.inside>4&&!this.shot.in){this.shot.in=1;this.add('Inside the tornado',2500)}if(this.sealed(tr,w)){this.dataPay+=dt*w.near.v*.5;this.view+=dt*(this.view*.010+60)}}
+  // any tornado picks up a truck that is caught in its core and not anchored; a strong one reaches further out
+  const T=w.near,core=T&&T.k>.5&&w.dist<T.r*1.1+5&&!tr.spikes&&T.v>TUNE.core+5*(this.g.armor||0)+6*(this.g.shell||0);if(tr.fly||s.t<(this.safe||0)||this.done)this.lift=0;else if(w.v>this.resist(tr.spikes)||core){this.lift=(this.lift||0)+dt;if(this.lift>.45){this.lift=0;this.thrown=(this.thrown||0)+1;this.ev('toss',T)}}else this.lift=Math.max(0,(this.lift||0)-dt*2);
   // footage
   this.q=0;let seen=0;if(cam?.on)for(const T of s.tors){if(T.k<.15)continue;const a=cam.see(T);if(!a)continue;const d=hyp(T.x-tr.x,T.z-tr.z),clear=Math.exp(-s.veil(tr.x,tr.z,T.x,T.z)*1.15)*(this.day.light==='night'?.55+.45*(cam.flash||0):1),aim=clamp(1.35-hyp(a.x*.9,a.y*.8),0,1),size=ss(.10,.42,a.size)*(1-.5*ss(1.6,3,a.size)),q=clear*aim*size*(cam.steady??1);if(q>.12)seen++;if(q>this.q){this.q=q;this.qd=d;this.qT=T;this.clear=clear;this.aim=aim;this.size=size}}
   if(this.q>.12){this.film+=dt;const qe=this.qT.q.f5?Math.max(0,this.qd-this.qT.r):this.qd;this.close=Math.min(this.close,qe*YD);this.rate=Math.max(this.rate,this.qT.v);const near=1+2.6*ss(1100,120,this.qd-this.qT.r),pay=TUNE.film*this.q*near*(1+.3*(this.g.lens||0))*(1+this.qT.v/160);this.filmPay+=pay*dt;this.view+=dt*(this.view*.012+30)*this.q*near;
@@ -52,7 +55,9 @@ export class Chase{
   for(const p of this.probes){if(p.done)continue;const o=s.wind(p.x,p.z,{});p.peak=Math.max(p.peak||0,o.v);if(o.near&&o.dist<o.near.r*1.1+10&&o.near.k>.5){p.done=true;const pay=Math.round(TUNE.probe*(.7+o.near.v/90)*(1+.15*(this.g.lens||0)));this.dataPay+=pay;this.hit=(this.hit||0)+1;this.add('Probe in the core',0,pay);this.ev('probe',p)}else if(o.near&&o.near.k<.1&&p.peak>40){p.done=true;const pay=Math.round(p.peak*2.5);this.dataPay+=pay;this.add('Probe near miss',0,pay)}}
   if(s.over()&&!this.done)this.end('over')}
  add(n,p,show){if(p)this.filmPay+=p;this.bonus.push([n,p||show]);this.ev('bonus',[n,p||show])}
- hurt(x){if(this.done)return;this.dmg=Math.min(100,this.dmg+x);if(this.dmg>=100)this.end('dead')}
+ hurt(x,how='dead'){if(this.done)return;this.dmg=Math.min(100,this.dmg+x);if(this.dmg>=100)this.end(how)}
+ // back on the ground after a throw: how hard it came down decides what is left
+ land(vn,vh,T,first){const a=this.g.armor||0;if(T?.q.f5){this.hurt(100,'rolled');return}this.hurt((vn*1.6+Math.max(0,vh-8)*1.05)*(first?1:.35)*[1,.82,.66,.5][a]*[1,.8,.62,.45][this.g.shell||0],'rolled')}
  report(){const T=this.s.tors.find(T=>T.on&&!T.rep);if(!T)return'none';T.rep=true;const late=this.s.t-T.down,p=Math.round(TUNE.report*(1-.7*ss(4,60,late)));this.repPay+=p;if(this.reported===null||late<this.reported)this.reported=late;this.add(late<15?'Early warning':'Warning called in',0,p);return'ok'}
  drop(x,z){if(this.left<1)return false;this.left--;const p={x,z,t:this.s.t};this.probes.push(p);return p}
  end(how){if(this.done)return;this.done=how;this.wreck=how!=='over'&&how!=='home';this.ev('end',how)}
