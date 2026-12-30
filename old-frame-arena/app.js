@@ -65,12 +65,12 @@
   // In the log a friend goes by their name.
   const callThem = n => { NAMES[AI] = n || 'Opponent'; if (M) { M.G.names = NAMES; S.setup.names = NAMES; } };
   function startGame() {
-    S.lists.forEach(l => [...l.main, ...l.side].forEach(x => PM.artOf(x[0]))); S.phase = 'game'; S.setup = { v: 10, ...PM.mine.rules(Object.keys(FORMATS).find(f => FORMATS[f].has(S.decks[ME])), S.lists), seed: S.friend ? S.friend.seed : Math.floor(Math.random() * 2 ** 31), names: NAMES, decks: S.decks, lists: S.lists.map(l => copy(l.main)), sides: S.lists.map(l => copy(l.side)), first: S.first };
+    S.lists.forEach(l => [...l.main, ...l.side].forEach(x => PM.artOf(x[0]))); S.phase = 'game'; S.hold = null; S.setup = { v: 10, ...PM.mine.rules(Object.keys(FORMATS).find(f => FORMATS[f].has(S.decks[ME])), S.lists), seed: S.friend ? S.friend.seed : Math.floor(Math.random() * 2 ** 31), names: NAMES, decks: S.decks, lists: S.lists.map(l => copy(l.main)), sides: S.lists.map(l => copy(l.side)), first: S.first };
     M = PM.start(S.setup); reset(); toldAt = 0; PM.sound.play('shuffle', .1); next();
   }
   function reset() { paying = wide = false; mind = {}; sel = []; pairs = []; picked = null; view = null; endTurn = -1; shown = -1; seen = told = null; telling = musing = false; mused = thought = skip = -1; again = ''; calling = null; hush(); seenAt = toldAt = calledAt = M ? G().fx.length : 0; if (M) lastLife = G().p.map(P => P.life); }
   function gameOver() {
-    const w = G().winner; if (S.phase !== 'game') return;
+    const w = G().winner; if (S.phase !== 'game') return; S.hold = null; holding = false;
     if (w >= 0) { S.score[w]++; S.first = 1 - w; }
     if (S.friend) S.friend.old = { g: S.friend.g, l: M.answers.slice() }; S.last = { w, why: G().why }; S.phase = 'over'; save(); tellPal(); if (w >= 0) PM.sound.play(w === ME ? 'win' : 'lose', .5);
   }
@@ -137,7 +137,28 @@
   }
   // What the attacking player reads once blocks are in.
   const blocked = g => { const n = g.combat ? g.combat.att.length : 0, k = g.combat ? g.combat.att.filter(x => x.blocked).length : 0; return `${!k ? 'No blocks.' : n === 1 ? 'Your attacker is blocked.' : k === n ? 'All your attackers are blocked.' : `${k} of ${n} attackers blocked.`} Act before damage?`; };
-  function answer(a) { waitFor = paying = wide = false; sel = []; pairs = []; picked = null; view = null; M.answer(a); next(); }
+  function answer(a) { $('#note').hidden = true; const q = M.req, i = M.answers.length, h = q.kind === 'priority' && a.k !== 'pass' && a.k !== 'channel' ? checkOn(a, i) : null; if (q.kind === 'priority') agree(); waitFor = paying = wide = false; sel = []; pairs = []; picked = null; view = null; M.answer(a); if (h) S.hold = h; next(); }
+  // ---------- "Did you mean that?" ----------
+  // A spell or ability of yours waits for a yes before anyone can answer it. S.hold: the place of that action in the answers, and what the table looked like before.
+  // A friend is told nothing from that place on until the yes, so taking it back never undoes something they saw.
+  const ASK = 'premodern-duel-ask'; let askFirst = true, holding = false, heldAt = 0, agreed = ''; try { askFirst = localStorage.getItem(ASK) !== 'off'; } catch { }
+  const picture = g => JSON.stringify([g.stack.map(x => x.sid), g.p.map(P => [P.life, P.landPlayed, P.pool, P.hand.map(c => c.oid), P.gy.map(c => c.oid)]), g.bf.map(c => [c.oid, c.tapped, c.faceDown])]), libs = g => g.p.map(P => P.lib.map(c => c.oid).join()).join('|');
+  function checkOn(a, i) {
+    // Lands can be taken back with Undo, except against a friend.
+    if (!askFirst || a.k === 'land' && !S.friend) return null; const g = G(), c = cardBy(a.c); return { i, k: a.k, v: a.v, c: a.c, n: c.name, down: a.v === 'morph', sids: g.stack.map(x => x.sid), was: picture(g), libs: libs(g), key: a.k === 'abil' ? [g.turn, g.step, a.c, a.i, a.v].join() : '' };
+  }
+  const agree = () => { if (S.hold) agreed = S.hold.key; S.hold = null; holding = false; }, placed = () => G().stack.find(s => s.ctrl === ME && !S.hold.sids.includes(s.sid) && !s.trig) || G().stack.find(s => s.ctrl === ME && !S.hold.sids.includes(s.sid));
+  // Whether the game stops here for that yes. Not after a cancel, not again for the same untargeted ability in one step, and not once a friend's game has shown you new cards.
+  function mustAsk() {
+    const h = S.hold, g = G(); if (!askFirst || g.over || picture(g) === h.was || S.friend && libs(g) !== h.libs) return false; if (h.k === 'mana') return !g.bf.some(c => c.oid === h.c);
+    const s = placed(); return !(h.key && h.key === agreed && !(s && s.target));
+  }
+  function askText() {
+    const h = S.hold, s = placed(), n = `<b>${esc(h.n)}</b>`, t = s && s.target; return `${h.k === 'cast' ? `Cast ${n}${h.down ? ' face down' : ''}` : h.k === 'cycle' ? `Cycle ${n}` : h.k === 'land' ? `Play ${n}` : h.k === 'unmorph' ? `Turn ${n} face up` : h.k === 'mana' ? `Use ${n} for mana` : `Use ${n}`}${s && s.x ? ` with X as ${s.x}` : ''}${t ? ` on ${t === 'p' + ME ? 'yourself' : t === 'p' + AI ? foeIn() : esc(PM.nameOf(G(), t))}` : ''}?`;
+  }
+  const said = () => S.hold ? S.hold.i : M.answers.length;
+  function takeBack() { const h = S.hold; if (!h) return; clearTimeout(timer); M = PM.replay(S.setup, M.answers.slice(0, h.i)); S.hold = null; holding = false; auto = waitFor = false; reset(); note(`${h.n} taken back.`); save(); render(); }
+  let noteT = 0; function note(t) { const e = $('#note'); e.textContent = t; e.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => { e.hidden = true; }, 2200); }
   // How long each step stays on show when nobody stops there.
   const SHOW = { untap: 300, upkeep: 380, draw: 460, main1: 420, begincombat: 380, attack: 380, block: 380, damage: 460, endcombat: 260, main2: 380, end: 380 };
   // Announce the next step that hasn't been shown. True: wait for it before going on.
@@ -169,9 +190,10 @@
     timer = setTimeout(next, (c.kind === 'name' ? 3400 : 2000) * (opts.fast ? .5 : 1)); save(); render(); return true;
   }
   function next() {
-    clearTimeout(timer); auto = telling = musing = stuck = false;
+    clearTimeout(timer); auto = telling = musing = stuck = holding = false;
     for (let n = 0; n < 500; n++) {
-      const q = M.req; if (called()) return; if (saw(q)) break; if (!q || G().over) { gameOver(); break; } if (S.friend && q.p === ME && answered()) { const a = hear(q); if (a === LOST) break; M.answer(a); continue; } if (tell(q)) return;
+      const q = M.req; if (S.hold && !(q && q.p === ME && q.kind !== 'priority')) { if (mustAsk()) { holding = true; heldAt = performance.now(); break; } if (!S.hold.key || S.hold.key !== agreed) agreed = ''; S.hold = null; }
+      if (called()) return; if (saw(q)) break; if (!q || G().over) { gameOver(); break; } if (S.friend && q.p === ME && answered()) { const a = hear(q); if (a === LOST) break; M.answer(a); continue; } if (tell(q)) return;
       if (q.p === ME) {
         if (q.kind === 'priority' && !stops(q)) { const top = G().stack[G().stack.length - 1]; if (top && top.ctrl === AI && (top.card || q.actions.some(a => a.k !== 'mana'))) { auto = true; pause(() => M.answer({ k: 'pass' }), top.card ? 1100 : 800); break; } M.answer({ k: 'pass' }); continue; }
         if (q.kind === 'attack' && endTurn === G().turn) { M.answer([]); continue; }
@@ -201,19 +223,23 @@
   }
   // Back to the player's previous decision
   function undo() {
-    if (S.friend) return;
+    if (S.phase === 'game' && S.hold) return takeBack(); if (S.friend) return;
     const old = M.answers.slice(); if (!old.length) return; clearTimeout(timer); auto = waitFor = false;
     if (S.phase === 'over') { if (S.last.w >= 0) S.score[S.last.w]--; S.phase = 'game'; }
-    const R = PM.start(S.setup), stopsAt = []; const keep = M;
-    for (let i = 0; i < old.length; i++) { M = R; const q = R.req; if (q.p === ME && (q.kind !== 'priority' ? !(q.kind === 'attack' && !old[i].length) : old[i] && old[i].k !== 'pass' || (stops(q) && G().stack.length === 0))) stopsAt.push(i); R.answer(old[i]); }
+    const R = PM.start(S.setup), stopsAt = [], did = {}; let root = -1; const keep = M;
+    for (let i = 0; i < old.length; i++) {
+      // Targets and other choices made while casting go back together with the spell itself.
+      M = R; const q = R.req; if (q.kind === 'priority') { root = q.p === ME && old[i] && old[i].k !== 'pass' ? i : -1; if (root === i && old[i].c) did[i] = (cardBy(old[i].c) || {}).name; }
+      if (q.p === ME && (q.kind !== 'priority' ? !(q.kind === 'attack' && !old[i].length) : old[i] && old[i].k !== 'pass' || (stops(q) && G().stack.length === 0))) stopsAt.push(root >= 0 ? root : i); R.answer(old[i]);
+    }
     if (!stopsAt.length) { M = keep; return; }
-    M = PM.replay(S.setup, old.slice(0, stopsAt[stopsAt.length - 1])); reset(); save(); render();
+    const to = stopsAt[stopsAt.length - 1]; M = PM.replay(S.setup, old.slice(0, to)); reset(); note(did[to] ? `Back to before ${did[to]}.` : 'Back one decision.'); save(); render();
   }
 
   // ---------- playing a friend ----------
   // Both devices play the whole match from the same shuffle and tell each other only the answers they give. Each page keeps the other hand face down.
   // pal: the live connection. heard: the friend's answers by their place in the game. S.friend: what a match needs to find its way back.
-  let pal = null, stuck = false; const LOST = {}, VER = '1.46', HOME = document.documentElement.dataset.home || '', ANSWERS = 3000;
+  let pal = null, stuck = false; const LOST = {}, VER = '1.49', HOME = document.documentElement.dataset.home || '', ANSWERS = 3000;
   let chat = null; const chatBtn = cls => PM.talk.on() ? `<button class="sayb ${cls}" data-a="chat" aria-label="Chat${PM.talk.unread() ? `, ${PM.talk.unread()} new` : ''}">${PM.talk.ICON}${cls ? 'Chat' : ''}<em${PM.talk.unread() ? '' : ' hidden'}>${PM.talk.unread()}</em></button>` : '', chatBtns = () => { for (const b of document.querySelectorAll('.sayb')) { const e = b.querySelector('em'), n = PM.talk.unread(); e.textContent = n; e.hidden = !n; b.setAttribute('aria-label', n ? `Chat, ${n} new` : 'Chat'); } };
   const say = m => { if (pal && pal.link) pal.link.send(m); }, answered = () => pal && !pal.broken && pal.heard.has(M.answers.length);
   // Far behind the friend, as after a reload: go through what happened without the pauses.
@@ -233,13 +259,13 @@
     });
   }
   const drawFriend = () => { if (S) render(); else if (view === 'friend') drawSheet(); };
-  const hello = () => { const f = S && S.friend; say({ k: 'hello', v: VER, fmt: format, mid: f ? f.mid : '', g: f ? f.g : 0, phase: f ? S.phase : '', n: f && M ? M.answers.length : 0, c: PM.talk.got(), nm: myName() }); if (pal.ready) sayReady(); }, sayReady = () => say({ k: 'ready', deck: pal.ready, ...(pal.own ? { own: pal.own } : {}) });
+  const hello = () => { const f = S && S.friend; say({ k: 'hello', v: VER, fmt: format, mid: f ? f.mid : '', g: f ? f.g : 0, phase: f ? S.phase : '', n: f && M ? said() : 0, c: PM.talk.got(), nm: myName() }); if (pal.ready) sayReady(); }, sayReady = () => say({ k: 'ready', deck: pal.ready, ...(pal.own ? { own: pal.own } : {}) });
   // A deck of the friend's own comes along as its list, and has to be a legal one.
   const theirDeck = m => { if (m.own) { const d = PM.mine.clean(m.own); return d && /^my-[a-z0-9]{1,16}$/.test(m.deck) && !PM.mine.problems(d).length ? { deck: m.deck, own: d } : null; } return Object.hasOwn(DECKS, m.deck) && names.includes(m.deck) ? { deck: m.deck, own: null } : null; };
   // Send answers of game g from place i on, in pieces small enough for any connection.
   function tellFrom(g, l, i) { while (i < l.length) { const part = []; let size = 0; const from = i; while (i < l.length && (size += JSON.stringify(l[i] ?? null).length + 1) < ANSWERS || !part.length) part.push(l[i++] ?? null); say({ k: 'a', g, i: from, l: part }); } }
   function tellPal() {
-    if (!S || !S.friend || !pal || !M || !pal.up) return; const l = M.answers; while (pal.sent < l.length && pal.heard.has(pal.sent)) pal.sent++;
+    if (!S || !S.friend || !pal || !M || !pal.up) return; const l = M.answers.slice(0, said()); while (pal.sent < l.length && pal.heard.has(pal.sent)) pal.sent++;
     if (pal.sent < l.length) { tellFrom(S.friend.g, l, pal.sent); pal.sent = l.length; }
   }
   // Only answers the rules allow at this moment get in.
@@ -274,9 +300,9 @@
   }
   // After a break, tell the friend whatever they missed.
   function catchUp(m) {
-    const f = S.friend; pal.sent = M ? M.answers.length : 0;
-    if (m.g === f.g) { if (m.phase === 'game') { if (f.gave === f.g) say({ k: 'con', g: f.g }); else if (M && S.phase === 'game') tellFrom(f.g, M.answers, m.n); else if (f.old && f.old.g === f.g) tellFrom(f.g, f.old.l, m.n); } if (f.sides && f.sides[ME]) say({ k: 'side', g: f.g, list: f.sides[ME] }); }
-    else if (m.g === f.g - 1 && f.was) { if (m.phase === 'game' && f.old) { if (f.gave === m.g) say({ k: 'con', g: m.g }); else tellFrom(m.g, f.old.l, m.n); } say({ k: 'side', g: m.g, list: f.was[ME] }); if (ME === 0) { say({ k: 'deal', g: f.g, seed: f.seed, first: S.first, list: f.was[ME] }); if (M) tellFrom(f.g, M.answers, 0); } }
+    const f = S.friend; pal.sent = M ? said() : 0;
+    if (m.g === f.g) { if (m.phase === 'game') { if (f.gave === f.g) say({ k: 'con', g: f.g }); else if (M && S.phase === 'game') tellFrom(f.g, M.answers.slice(0, said()), m.n); else if (f.old && f.old.g === f.g) tellFrom(f.g, f.old.l, m.n); } if (f.sides && f.sides[ME]) say({ k: 'side', g: f.g, list: f.sides[ME] }); }
+    else if (m.g === f.g - 1 && f.was) { if (m.phase === 'game' && f.old) { if (f.gave === m.g) say({ k: 'con', g: m.g }); else tellFrom(m.g, f.old.l, m.n); } say({ k: 'side', g: m.g, list: f.was[ME] }); if (ME === 0) { say({ k: 'deal', g: f.g, seed: f.seed, first: S.first, list: f.was[ME] }); if (M) tellFrom(f.g, M.answers.slice(0, said()), 0); } }
     if (S.phase === 'game' && stuck) next(); else render();
   }
   // Both are ready: the one who made the game shuffles for both.
@@ -415,18 +441,20 @@
     }
     return `${track}<div class="stk">${g.stack.slice().reverse().map(s => `<button class="${s.ctrl === AI ? 'opp' : ''}${targetable(s.sid) ? ' tgt' : ''}" data-a="stack:${s.sid}"${CARDS[s.name] && !s.faceDown ? ` data-card="${esc(s.name)}"` : ''} data-k="${stage.key(s)}"><span class="pic"${CARDS[s.name] ? PM.artOf(s.name) : ''}></span><span><b>${esc(s.name)}</b>${about(s)}</span></button>`).join('')}</div>`;
   }
-  // Decisions against a friend are final.
+  // Decisions against a friend are final once they have been told.
   const U = (...x) => S.friend ? '' : B(...x);
   const B = (a, t, cls = '') => `<button data-a="${a}" class="${cls}">${t}</button>`;
+  const back = () => M.answers.length ? U('undo', 'Undo', 'quiet') : '';
   function askHTML() {
     const q = M.req, g = G();
     if (S.phase === 'over') return `<p><b>${S.last.w === ME ? 'You win this game.' : S.last.w === AI ? `${foe()} wins this game.` : 'This game is a draw.'}</b> ${esc(S.last.why)}</p><div class="btns">${U('undo', 'Undo')}${B('result', matchDone() ? 'Match result' : 'Next game', 'main')}</div>`;
+    if (holding && S.hold) return `<p class="sure">${askText()}</p><div class="btns">${B('back1', 'Take it back')}${B('yes1', 'Yes', 'main')}</div>`;
     if (calling) return `<p>${foe()} ${calling.kind === 'name' ? 'names' : 'chooses'} <b>${syms(esc(calling.what))}</b>.</p><div class="btns">${B('heard', 'Continue', 'main')}</div>`;
     if (seen) return `<p>${esc(seen.src)} shows you their hand.</p><div class="btns">${B('seen', 'Look')}${B('unseen', 'Continue', 'main')}</div>`;
-    if (telling) return `<p><b>${told.p === ME ? 'Your' : 'Their'} ${STEP[told.step].toLowerCase()}</b></p><div class="btns">${waitFor ? '' : B('wait', 'Let me respond')}</div>`;
-    if (!q || q.p !== ME) return `<p class="soft">${pal && pal.broken ? esc(pal.broken) : S.friend && (!pal || !pal.up) ? esc(pal && pal.fail || 'Not connected to your friend. The match waits here and goes on by itself when you are both back.') : waitFor ? 'You are next.' : stuck ? 'Waiting for ' + bud() + '<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : musing ? 'Opponent is thinking<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : g.active === AI ? 'Opponent is playing.' : 'One moment.'}</p>${S.friend && (!pal || !pal.link) ? `<div class="btns">${B('redial', 'Connect again', 'main')}</div>` : S.phase === 'game' && q && !waitFor && !(pal && (pal.broken || !pal.up)) ? `<div class="btns">${B('wait', 'Let me respond')}</div>` : ''}`;
+    if (telling) return `<p><b>${told.p === ME ? 'Your' : 'Their'} ${STEP[told.step].toLowerCase()}</b></p><div class="btns">${back()}${waitFor ? '' : B('wait', 'Let me respond')}</div>`;
+    if (!q || q.p !== ME) return `<p class="soft">${pal && pal.broken ? esc(pal.broken) : S.friend && (!pal || !pal.up) ? esc(pal && pal.fail || 'Not connected to your friend. The match waits here and goes on by itself when you are both back.') : waitFor ? 'You are next.' : stuck ? 'Waiting for ' + bud() + '<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : musing ? 'Opponent is thinking<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : g.active === AI ? 'Opponent is playing.' : 'One moment.'}</p>${S.friend && (!pal || !pal.link) ? `<div class="btns">${B('redial', 'Connect again', 'main')}</div>` : S.phase === 'game' && q && !waitFor && !(pal && (pal.broken || !pal.up)) ? `<div class="btns">${back()}${B('wait', 'Let me respond')}</div>` : ''}`;
     const n = sel.length;
-    if (auto) { const s = G().stack[G().stack.length - 1]; return `<p>${s.card ? `${foe()} casts ${esc(s.name)}.` : `${esc(s.name)}: ${syms(esc(s.text || ''))}`}</p><div class="btns">${B('wait', 'Let me respond')}</div>`; }
+    if (auto) { const s = G().stack[G().stack.length - 1]; return `<p>${s.card ? `${foe()} casts ${esc(s.name)}.` : `${esc(s.name)}: ${syms(esc(s.text || ''))}`}</p><div class="btns">${back()}${B('wait', 'Let me respond')}</div>`; }
     if (paying) return `<p>${paying.n === 1 ? 'Opposition: tap one of your creatures. Next you pick what it taps.' : `Tradewind Rider: tap ${paying.got.length ? 'one more' : 'two'} of your other creatures. Next you pick what it returns.`}</p><div class="btns">${B('unpay', 'Cancel')}</div>`;
     if (q.kind === 'priority') {
       const top = g.stack[g.stack.length - 1], mine = g.active === ME; let t, b;
@@ -434,21 +462,21 @@
       else if (mine) { const atk = g.step === 'main1' && PM.canAttack(g, ME).length; t = g.step === 'main1' ? 'Your main phase.' : g.step === 'block' ? blocked(g) : g.step === 'main2' ? `${STEP[g.step]}.` : `${STEP[g.step]}. Use something, or continue.`; b = g.step === 'main1' ? (atk ? B('endturn', 'End turn') + B('pass', 'To combat', 'main') : B('endturn', 'End turn', 'main')) : B('pass', g.step === 'main2' ? 'End turn' : g.step === 'block' ? 'To damage' : 'Continue', 'main'); }
       else { t = `Their ${STEP[g.step].toLowerCase()} is about to end. Do anything?`; b = (skip === g.turn ? '' : B('skip', 'Pass turn')) + B('pass', 'Continue', 'main'); }
       const burn = S.setup.old && (!S.setup.cl || S.setup.burn) && !top ? g.p[ME].pool.reduce((x, y) => x + y, 0) : 0, chan = q.actions.some(a => a.k === 'channel') ? B('channel', 'Pay life for mana') : '';
-      return `<p>${t}${burn ? ` <b>Unspent mana burns you for ${burn}.</b>` : ''}</p><div class="btns">${M.answers.length ? U('undo', 'Undo', 'quiet') : ''}${chan}${b}</div>`;
+      return `<p>${t}${burn ? ` <b>Unspent mana burns you for ${burn}.</b>` : ''}</p><div class="btns">${back()}${chan}${b}</div>`;
     }
     if (q.src === 'Tradewind Rider' && q.kind === 'target' && narrowed()) return `<p>Tradewind Rider: tap one of their cards to return it to hand.</p><div class="btns">${B('wide', 'Any card', 'quiet')}${B('cancel', 'Cancel')}</div>`;
     if (q.kind === 'target' && narrowed()) return `<p>${esc(q.src)}: now tap one of their glowing ${q.src === 'Rishadan Port' ? 'lands' : 'creatures, lands or artifacts'}.</p><div class="btns">${B('wide', 'Any card', 'quiet')}${q.cancel ? B('cancel', 'Cancel') : ''}</div>`;
-    if (q.kind === 'target') return `<p>${esc(q.prompt)}. Tap it on the table${q.options.some(o => String(o)[0] === 'p') ? ', or tap a player' : ''}.</p><div class="btns">${q.cancel ? B('cancel', q.cancel === true ? 'Cancel' : q.cancel, q.cancel === true ? '' : 'main') : ''}</div>`;
-    if (q.kind === 'attack') { const k = new Set([...sel, ...(q.must || [])]).size; return `<p>${q.tax ? `${G().bf.some(c => c.name === 'Propaganda' && c.ctrl === AI) ? 'Propaganda' : 'Elephant Grass'}: each attacker costs ${syms(`{${q.tax}}`)}, so at most ${q.max} can attack.` : 'Tap the creatures that attack.'}</p><div class="btns">${B('all', 'All')}${B('attack', k ? `Attack with ${k}` : 'No attack', 'main')}</div>`; }
-    if (q.kind === 'block') return `<p>${picked ? 'Now tap the attacker it blocks.' : 'Tap one of your creatures, then the attacker it blocks.'}</p><div class="btns">${B('block', pairs.length ? `Block with ${pairs.length}` : 'No blocks', 'main')}</div>`;
+    if (q.kind === 'target') return `<p>${esc(q.prompt)}. Tap it on the table${q.options.some(o => String(o)[0] === 'p') ? ', or tap a player' : ''}.</p><div class="btns">${q.cancel ? '' : back()}${q.cancel ? B('cancel', q.cancel === true ? 'Cancel' : q.cancel, q.cancel === true ? '' : 'main') : ''}</div>`;
+    if (q.kind === 'attack') { const k = new Set([...sel, ...(q.must || [])]).size; return `<p>${q.tax ? `${G().bf.some(c => c.name === 'Propaganda' && c.ctrl === AI) ? 'Propaganda' : 'Elephant Grass'}: each attacker costs ${syms(`{${q.tax}}`)}, so at most ${q.max} can attack.` : 'Tap the creatures that attack.'}</p><div class="btns">${back()}${B('all', 'All')}${B('attack', k ? `Attack with ${k}` : 'No attack', 'main')}</div>`; }
+    if (q.kind === 'block') return `<p>${picked ? 'Now tap the attacker it blocks.' : 'Tap one of your creatures, then the attacker it blocks.'}</p><div class="btns">${back()}${B('block', pairs.length ? `Block with ${pairs.length}` : 'No blocks', 'main')}</div>`;
     if (q.kind === 'mulligan') return `<p>${g.active === ME ? 'You play first.' : 'You draw first.'} ${q.count ? `If you keep, ${q.count} go${q.count > 1 ? '' : 'es'} to the bottom.` : 'Keep this hand?'}</p><div class="btns">${B('mull', 'Mulligan')}${B('keep', 'Keep', 'main')}</div>`;
-    return `<p>${syms(esc(q.prompt))}</p><div class="btns">${B('open', 'Choose', 'main')}</div>`;
+    return `<p>${syms(esc(q.prompt))}</p><div class="btns">${back()}${B('open', 'Choose', 'main')}</div>`;
   }
   let wasFlat = false;
   function render() {
     turnNote();
     if (!S || S.phase === 'front') return front(); if (S.phase === 'side') return siding(); if (S.phase === 'done') return result();
-    const g = G(), q = M.req, mineQ = q && q.p === ME && !telling && !calling, keepScroll = $('.field') && $('.field').scrollTop;
+    const g = G(), q = M.req, mineQ = q && q.p === ME && !telling && !calling && !holding, keepScroll = $('.field') && $('.field').scrollTop;
     const old = stage.before();
     wasFlat = flat(); app.innerHTML = `<div class="table${g.stack.length ? ' busy' : ''}${wasFlat ? ' flat' : ''}${wasFlat && mineQ && q.kind === 'mulligan' ? ' mull' : ''}"><svg id="lines" aria-hidden="true"></svg><p class="fmt${S.friend && S.friend.name ? ' vs' : ''}">${S.friend && S.friend.name ? `<b>${S.friend.name}</b>` : ''}${Object.values(FORMATS).find(F => F.has(S.decks[ME])).title}</p>${wasFlat ? badge(AI) + badge(ME) : ''}${bar(AI)}${theirs()}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: mineQ && q.kind === 'priority' && q.actions.some(a => a.c === c.oid) ? 'can' : '' })).join('')}</div></div>`;
     layout(); if (keepScroll) $('.field').scrollTop = keepScroll;
@@ -486,7 +514,7 @@
     if (k === 'friend') return lobby();
     if (k === 'log') return panel('Game log', `<div class="log">${G().log.map(l => l.head ? `<b>${esc(l.text)}</b>` : `<span>${esc(l.text)}</span>`).join('')}</div>`, B('close', 'Close', 'main')), $('.panel .body').scrollTo(0, 1e6);
     if (k === 'halts') return panel('Where the game stops', `<p class="soft">Every step is announced. Before it ends, the game stops here if you have something you could use. It always stops for the other side's spells and in your own main phases.</p><table class="halts"><tr><th></th><th>Your turn</th><th>Their turn</th></tr>${STEPS.map(([s, t]) => `<tr><td>${t}</td>${['me', 'foe'].map(w => `<td><label><input type="checkbox" data-halt="${w}:${s}" aria-label="${t}, ${w === 'me' ? 'your turn' : 'their turn'}" ${halts[w][s] ? 'checked' : ''} ${w === 'me' && s.startsWith('main') ? 'disabled' : ''}></label></td>`).join('')}</tr>`).join('')}</table>`, B('menu', 'Menu') + B('close', 'Back to the table', 'main'));
-    if (k === 'menu') return panel('Menu', `<p>Match score: you ${S.score[ME]}, ${foeIn()} ${S.score[AI]}.</p>${soundRows()}${lookRow()}<label class="sw"><input type="checkbox" id="o-full" ${opts.full ? 'checked' : ''}>Stop at every step of every turn</label><label class="sw"><input type="checkbox" id="o-hold" ${opts.hold ? 'checked' : ''}>Keep priority after each of my spells</label><label class="sw"><input type="checkbox" id="o-fast" ${opts.fast ? 'checked' : ''}>Faster opponent</label><label class="sw"><input type="checkbox" id="g-point" ${window.__hint && window.__hint.on ? 'checked' : ''}>Point the way after 10 seconds</label><p class="soft">Parallax Wave always lets you keep priority, so you can stack its exiles. Tap one of your lands to add mana by hand; otherwise lands are tapped for you, avoiding damage where possible.</p><div class="go" style="margin-top:12px">${B('log', 'Game log')}${B('halts', 'Where the game stops')}${canFull ? B('full', isFull() ? 'Leave full screen' : 'Full screen') : ''}${U('undo', 'Undo last decision')}${S.phase === 'game' ? B('concede', 'Concede this game') : ''}${B('quit', 'Leave match')}</div>`, B('close', 'Back to the table', 'main'));
+    if (k === 'menu') return panel('Menu', `<p>Match score: you ${S.score[ME]}, ${foeIn()} ${S.score[AI]}.</p>${soundRows()}${lookRow()}<label class="sw"><input type="checkbox" id="o-full" ${opts.full ? 'checked' : ''}>Stop at every step of every turn</label><label class="sw"><input type="checkbox" id="o-hold" ${opts.hold ? 'checked' : ''}>Keep priority after each of my spells</label><label class="sw"><input type="checkbox" id="o-ask" ${askFirst ? 'checked' : ''}>Ask before my spells and abilities go off</label><label class="sw"><input type="checkbox" id="o-fast" ${opts.fast ? 'checked' : ''}>Faster opponent</label><label class="sw"><input type="checkbox" id="g-point" ${window.__hint && window.__hint.on ? 'checked' : ''}>Point the way after 10 seconds</label><p class="soft">Parallax Wave always lets you keep priority, so you can stack its exiles. Tap one of your lands to add mana by hand; otherwise lands are tapped for you, avoiding damage where possible.</p><div class="go" style="margin-top:12px">${B('log', 'Game log')}${B('halts', 'Where the game stops')}${canFull ? B('full', isFull() ? 'Leave full screen' : 'Full screen') : ''}${U('undo', 'Undo last decision')}${S.phase === 'game' ? B('concede', 'Concede this game') : ''}${B('quit', 'Leave match')}</div>`, B('close', 'Back to the table', 'main'));
   }
   // A card with morph always shows both ways to play it, side by side, also when only one can be paid for now.
   const priced = k => `${k.generic || !k.need.some(Boolean) ? `{${k.generic}}` : ''}${k.need.map((n, i) => `{${'WUBRGC'[i]}}`.repeat(n)).join('')}`;
@@ -595,11 +623,11 @@
     const f = load(PALS), pals = f && f.friend && !pal, s = load(), live = s && s.phase && s.phase !== 'front';
     const row = p => `<div class="seat"><button class="slot" data-a="decks:${p}" style="background-image:linear-gradient(#0000 35%,#0c0911ee),${PM.url(`art/${PM.faceArt(pick[p])}.webp`)}"><span class="soft">${p ? 'Computer plays' : 'You play'}</span><b>${esc(DECKS[pick[p]].name)}</b><span class="chg">Change deck</span></button>${B('page:' + pick[p], DECKS[pick[p]].own ? 'Edit deck' : 'Deck guide', 'cov')}</div>`;
     app.innerHTML = `<div class="front home"><div class="pic">${HOME ? `<a class="hub" href="${esc(HOME)}">‹ All games</a>` : ''}<h1>Old Frame Arena</h1></div><section>${HOME ? `<p class="fan"><a href="${esc(HOME)}">‹ All games</a><b>An unofficial, free fan game.</b> Not made, endorsed or sponsored by Wizards of the Coast.</p>` : ''}<div class="formats" role="group" aria-label="Format">${Object.entries(FORMATS).map(([f, d]) => `<button data-a="format:${f}" aria-pressed="${f === format}">${d.title}</button>`).join('')}</div><div class="slots">${row(ME)}${row(AI)}</div><div class="go start">${live ? B('resume', `Resume match (${s.score.join('–')})`, 'main') : ''}${B('new', live ? 'New match' : 'Start match', live ? '' : 'main')}${pals ? B('rejoin', `Resume with ${f.friend.name || 'your friend'} (${f.score[f.friend.seat]}–${f.score[1 - f.friend.seat]})`, live ? '' : 'main') : ''}${B('friend', 'Play a friend')}${fullBtn('wide')}</div><p class="about"><b>${kin().length} decks.</b> ${FORMATS[format].text}</p>${soundRows()}${lookRow()}
-    <p>Best of three with sideboarding. The game enforces the rules, and against the computer you can undo any decision.</p>
+    <p>Best of three with sideboarding. The game enforces the rules, and it checks with you before a spell or ability goes off, and against the computer you can undo any decision.</p>
     <h2>Your ${FORMATS[format].title} decks</h2>${build.shelf(format)}
     <h2>${FORMATS[format].title} deck guides</h2><p>Every deck has its own page with how it plays, its list, good and bad matchups, sideboard plans and its cover picture.</p>
     <div class="decks guides">${kin().map(k => pageTile(k, `<span class="soft">${standing(k)}</span>`)).join('')}</div>
-    <p class="soft">Version 1.46. ${HOME ? 'A fan-made practice tool, free, with no ads. The paintings and frames were made for it, and no official card pictures or logos are used.' : 'A private practice tool with its own card paintings and frame.'} Deck pictures are read on your device by Tesseract (Apache License 2.0). Card names and rules text belong to Wizards of the Coast, which has nothing to do with this game.</p></section></div>`;
+    <p class="soft">Version 1.49. ${HOME ? 'A fan-made practice tool, free, with no ads. The paintings and frames were made for it, and no official card pictures or logos are used.' : 'A private practice tool with its own card paintings and frame.'} Deck pictures are read on your device by Tesseract (Apache License 2.0). Card names and rules text belong to Wizards of the Coast, which has nothing to do with this game.</p></section></div>`;
     drawSheet();
   }
   function siding() { leaveTable();
@@ -634,8 +662,8 @@
     use(v) { const [p, k] = v.split(':'), n = trail.length; choose(+p, k); trail = []; view = null; try { if (history.state && history.state.guide === n) history.go(-n); } catch { } front(); scrollTo(0, 0); },
     setcover(v) { const [k, ...r] = v.split(':'), n = r.join(':'), y = scrollY; if (n) PM.covers[k] = n; else delete PM.covers[k]; try { localStorage.setItem('premodern-duel-covers', JSON.stringify(PM.covers)); } catch { } view = null; front(); scrollTo(0, y); },
     home() { const f = S && S.friend; S = null; M = null; if (f) { forget(); hangUp(); } else save(); render(); }, quit() { clearTimeout(timer); save(); if (S && S.friend) hangUp(); S = null; M = null; view = null; render(); }, game() { S.friend ? sided() : startGame(); },
-    resume() { sideways(); seat(0); const s = load(); unpack(s); Object.assign(opts, s.opts); S = s; if (!s.decks) { s.decks = ['replenish', 'sligh']; if (s.phase === 'game') return startGame(); if (s.phase === 'over') { if (!matchDone()) return toSide(); s.phase = 'done'; } } if (s.phase === 'game' || s.phase === 'over') { s.setup.names = NAMES; if ((s.setup.v || 1) < 3 && s.setup.up === undefined) s.setup.up = s.answers.length; if ((s.setup.v || 1) < 4 && s.setup.up4 === undefined) s.setup.up4 = s.answers.length; if ((s.setup.v || 1) < 5 && s.setup.up5 === undefined) s.setup.up5 = s.answers.length; if ((s.setup.v || 1) < 6 && s.setup.up6 === undefined) s.setup.up6 = s.answers.length;if ((s.setup.v || 1) < 7 && s.setup.up7 === undefined) s.setup.up7 = s.answers.length; if ((s.setup.v || 1) < 8 && s.setup.up8 === undefined) s.setup.up8 = s.answers.length; if ((s.setup.v || 1) < 9 && s.setup.up9 === undefined) s.setup.up9 = s.answers.length; if ((s.setup.v || 1) < 10 && s.setup.up10 === undefined) s.setup.up10 = s.answers.length; try { M = PM.replay(s.setup, s.answers); } catch { M = PM.start(s.setup); S.phase = 'game'; } reset(); if (S.phase === 'over') return render(); next(); } else render(); },
-    undo() { view = null; undo(); }, menu() { view = 'menu'; drawSheet(); }, log() { view = 'log'; drawSheet(); }, close() { if (view === 'seen') return DO.unseen(); if (seen && view && view.startsWith('card')) { view = 'seen'; return drawSheet(); } if (view && view.startsWith('decks') && pal && !S) { view = 'friend'; return drawSheet(); } if (view === 'friend') return DO.unfriend(); view = view && view.startsWith('card') && M && M.req && M.req.p === ME && ['choose', 'mode', 'name'].includes(M.req.kind) ? 'q' : null; drawSheet(); },
+    resume() { sideways(); seat(0); const s = load(); unpack(s); Object.assign(opts, s.opts); S = s; if (!s.decks) { s.decks = ['replenish', 'sligh']; if (s.phase === 'game') return startGame(); if (s.phase === 'over') { if (!matchDone()) return toSide(); s.phase = 'done'; } } if (s.phase === 'game' || s.phase === 'over') { s.setup.names = NAMES; if ((s.setup.v || 1) < 3 && s.setup.up === undefined) s.setup.up = s.answers.length; if ((s.setup.v || 1) < 4 && s.setup.up4 === undefined) s.setup.up4 = s.answers.length; if ((s.setup.v || 1) < 5 && s.setup.up5 === undefined) s.setup.up5 = s.answers.length; if ((s.setup.v || 1) < 6 && s.setup.up6 === undefined) s.setup.up6 = s.answers.length;if ((s.setup.v || 1) < 7 && s.setup.up7 === undefined) s.setup.up7 = s.answers.length; if ((s.setup.v || 1) < 8 && s.setup.up8 === undefined) s.setup.up8 = s.answers.length; if ((s.setup.v || 1) < 9 && s.setup.up9 === undefined) s.setup.up9 = s.answers.length; if ((s.setup.v || 1) < 10 && s.setup.up10 === undefined) s.setup.up10 = s.answers.length; try { M = PM.replay(s.setup, s.answers); } catch { M = PM.start(s.setup); S.phase = 'game'; } if (S.hold && S.hold.i >= M.answers.length) S.hold = null; reset(); if (S.phase === 'over') return render(); next(); } else render(); },
+    undo() { view = null; undo(); }, back1() { takeBack(); }, yes1() { if (performance.now() - heldAt < 350) return; agree(); next(); }, menu() { view = 'menu'; drawSheet(); }, log() { view = 'log'; drawSheet(); }, close() { if (view === 'seen') return DO.unseen(); if (seen && view && view.startsWith('card')) { view = 'seen'; return drawSheet(); } if (view && view.startsWith('decks') && pal && !S) { view = 'friend'; return drawSheet(); } if (view === 'friend') return DO.unfriend(); view = view && view.startsWith('card') && M && M.req && M.req.p === ME && ['choose', 'mode', 'name'].includes(M.req.kind) ? 'q' : null; drawSheet(); },
     theirs() { view = 'theirs'; drawSheet(); }, seen() { view = 'seen'; drawSheet(); }, unseen() { seen = null; view = null; next(); },
     open() { view = 'q'; drawSheet(); }, concede() { view = null; clearTimeout(timer); const g = G(); g.over = true; g.winner = AI; g.why = 'You conceded.'; if (S.friend) { S.friend.gave = S.friend.g; say({ k: 'con', g: S.friend.g }); } gameOver(); render(); },
     result() { if (matchDone()) { S.phase = 'done'; M = null; save(); render(); } else toSide(); },
@@ -643,11 +671,11 @@
     unfriend() { hangUp(); view = null; drawSheet(); }, retry() { hangUp(); drawSheet(); }, host() { call('host'); drawSheet(); }, join() { const c = PM.link.clean($('#code').value); if (!c) { $('#code').focus(); return; } DO.joincode(c); }, joincode(c) { call('join', c); drawSheet(); },
     sharecode() { navigator.share({ text: `Play me in Old Frame Arena. My code is ${pal.code}.` }).catch(() => { }); },
     ready() { sideways(); pal.ready = pick[0]; pal.own = PM.mine.decks[pal.ready] ? { ...PM.mine.clean(PM.mine.decks[pal.ready]), miss: undefined } : null; sayReady(); drawSheet(); begin(); }, unready() { pal.ready = null; say({ k: 'unready' }); drawSheet(); },
-    redial() { const f = S.friend; hangUp(); call(f.role, f.code, f); pal.sent = M ? M.answers.length : 0; render(); },
+    redial() { const f = S.friend; hangUp(); call(f.role, f.code, f); pal.sent = M ? said() : 0; render(); },
     unside() { S.friend.sides[ME] = null; say({ k: 'unside', g: S.friend.g }); save(); render(); },
     // The same two people go again: back to choosing decks, still connected.
     again() { forget(); seat(0); S = null; M = null; front(); if (pal && pal.up) { pal.theirs = pal.theirs || { deck: '' }; view = 'friend'; } else hangUp(); drawSheet(); },
-    rejoin() { sideways(); const s = load(PALS), f = s.friend; unpack(s); Object.assign(opts, s.opts); seat(f.seat); S = s; view = null; const k = S.decks[0]; home(k); if (s.phase === 'game' || s.phase === 'over') { NAMES[AI] = f.name || 'Opponent'; s.setup.names = NAMES; try { M = PM.replay(s.setup, s.answers); } catch { M = PM.start(s.setup); } } reset(); call(f.role, f.code, f); pal.sent = M ? M.answers.length : 0; if (s.phase === 'game') next(); else render(); },
+    rejoin() { sideways(); const s = load(PALS), f = s.friend; unpack(s); Object.assign(opts, s.opts); seat(f.seat); S = s; view = null; const k = S.decks[0]; home(k); if (s.phase === 'game' || s.phase === 'over') { NAMES[AI] = f.name || 'Opponent'; s.setup.names = NAMES; try { M = PM.replay(s.setup, s.answers); } catch { M = PM.start(s.setup); } } reset(); call(f.role, f.code, f); pal.sent = M ? said() : 0; if (s.phase === 'game') next(); else render(); },
     wait() { waitFor = true; if (auto) { clearTimeout(timer); auto = false; } render(); },
     halts() { view = 'halts'; drawSheet(); },
     pass() { answer({ k: 'pass' }); }, endturn() { endTurn = G().turn; answer({ k: 'pass' }); }, cancel() { answer(null); },
@@ -700,13 +728,18 @@
   document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('field')) aim(); }, true);
   // Moving a volume slider is heard at once, and switches that sound on if it was off.
   document.addEventListener('input', e => { if (!/^v-/.test(e.target.id)) return; const k = e.target.id.slice(2), v = +e.target.value; e.target.style.setProperty('--v', v + '%'); e.target.nextElementSibling.textContent = v; PM.sound.set(k + 'Vol', v / 100); if (v && !PM.sound.prefs[k]) { PM.sound.set(k, true); $('#s-' + k).checked = true; e.target.classList.remove('off'); } });
-  document.addEventListener('change', e => { if (e.target.id === 'g-point') { if (window.__hint) window.__hint.on = e.target.checked; return; } if (e.target.id === 'g-other') { other[at()] = e.target.value; $('#g-plan').innerHTML = otherPlan(at()); return; } if (e.target.dataset.halt) { const [w, s] = e.target.dataset.halt.split(':'); halts[w][s] = e.target.checked ? 1 : 0; try { localStorage.setItem(HALTS, JSON.stringify(halts)); } catch { } return; } if (e.target.id === 'o-old') { look = e.target.checked ? 'old' : 'borderless'; try { localStorage.setItem(LOOK, look); } catch { } dress(look); return $('.table') && layout(); } if (e.target.id.startsWith('s-')) { const k = e.target.id.slice(2); $('#v-' + k).classList.toggle('off', !e.target.checked); return PM.sound.set(k, e.target.checked); } if (e.target.id === 'v-fx') return PM.sound.play('play'); const m = { 'o-full': 'full', 'o-hold': 'hold', 'o-fast': 'fast' }[e.target.id]; if (m) { opts[m] = e.target.checked; save(); } });
+  document.addEventListener('change', e => { if (e.target.id === 'o-ask') { askFirst = e.target.checked; try { localStorage.setItem(ASK, askFirst ? 'on' : 'off'); } catch { } return; } if (e.target.id === 'g-point') { if (window.__hint) window.__hint.on = e.target.checked; return; } if (e.target.id === 'g-other') { other[at()] = e.target.value; $('#g-plan').innerHTML = otherPlan(at()); return; } if (e.target.dataset.halt) { const [w, s] = e.target.dataset.halt.split(':'); halts[w][s] = e.target.checked ? 1 : 0; try { localStorage.setItem(HALTS, JSON.stringify(halts)); } catch { } return; } if (e.target.id === 'o-old') { look = e.target.checked ? 'old' : 'borderless'; try { localStorage.setItem(LOOK, look); } catch { } dress(look); return $('.table') && layout(); } if (e.target.id.startsWith('s-')) { const k = e.target.id.slice(2); $('#v-' + k).classList.toggle('off', !e.target.checked); return PM.sound.set(k, e.target.checked); } if (e.target.id === 'v-fx') return PM.sound.play('play'); const m = { 'o-full': 'full', 'o-hold': 'hold', 'o-fast': 'fast' }[e.target.id]; if (m) { opts[m] = e.target.checked; save(); } });
   document.addEventListener('input', e => { if (e.target.id === 'myname') try { localStorage.setItem(WHO, PM.talk.named(e.target.value)); } catch { } });
   document.addEventListener('input', e => { if (e.target.id !== 'find') return; const t = e.target.value.trim().toLowerCase(); for (const b of document.querySelectorAll('.names button')) b.hidden = !b.textContent.toLowerCase().includes(t); });
   for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (view === 'menu') return drawSheet(); if ($('.table')) return render(); const b = $('.fsb'); if (b) b.outerHTML = fullBtn(b.className.replace('fsb', '').trim()); });
+  // On a keyboard: Enter or Space says yes, Escape or Ctrl+Z takes it back, and Ctrl+Z is Undo the rest of the time.
+  document.addEventListener('keydown', e => {
+    if (!S || !M || !$('.table') || e.target.closest('input,textarea') || !$('#chat').hidden || stage.unread() || e.repeat) return; const z = (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z';
+    if (z) { e.preventDefault(); return DO.undo(); } if (!holding || view || !S.hold) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); DO.back1(); } else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); DO.yes1(); }
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && stage.unread()) return; if (e.key === 'Escape' && view && view !== 'q') DO.close(); else if (e.key === 'Escape' && !S && at()) DO.back(); });
   // ten seconds without a tap: ring a card you can use now, or the button that moves the game on
   import('./nexthint.js').then(m => { const f = m.firstOf; const h = m.idleHint(() => { if (!$('#chat').hidden || stage.unread()) return null; if ($('#turn')) return f('#turn button'); if (sheet.offsetWidth) return f('#sheet .main', '#sheet .tgt', '#sheet .can', '#sheet .go button', '#sheet button'); if (!$('.table')) return f('#app .main'); const q = M && M.req; if (!q || q.p !== ME || calling || seen || telling || auto) return f('.ask .main'); if (G().turn > 4 && h.t < 25) return null; /* a player who knows the way gets time to think */ return paying || q.kind === 'target' ? f('.table .tgt', '.ask .main') : q.kind === 'priority' && !G().stack.length && G().active === ME ? f('.hand .can', '.ask .main') : f('.ask .main', '.ask button'); }); }).catch(() => {});
-  window.__pd = { get S() { return S; }, get M() { return M; }, opts, answer, back: () => stage.unread() ? true : !$('#chat').hidden ? (PM.talk.close(), true) : view && view !== 'q' ? (DO.close(), true) : !S && at() ? (DO.back(), true) : false, act: v => { const [k, ...r] = v.split(':'); DO[k](r.join(':')); } };
+  window.__pd = { get holding() { return holding && S.hold; }, get S() { return S; }, get M() { return M; }, opts, answer, back: () => stage.unread() ? true : !$('#chat').hidden ? (PM.talk.close(), true) : view && view !== 'q' ? (DO.close(), true) : !S && at() ? (DO.back(), true) : false, act: v => { const [k, ...r] = v.split(':'); DO[k](r.join(':')); } };
   render();
 })();
