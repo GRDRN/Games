@@ -424,3 +424,7 @@ body:has(.flat .stk) #toast{display:none}body:has(.flat) #toast{right:calc(16px 
 
 .siding{margin:0 auto}.front .siding h1{font-size:40px}.sbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;background:var(--ground);border-bottom:1px solid var(--line)}.sbar b{font-size:21px}.sbar b.no{color:#ff9a86}.sbar .main{font-size:19px;padding:11px 24px}.sr>small{min-width:26px;text-align:right;font-size:15px;font-weight:700;color:var(--soft)}.sr .bs b{font-size:21px;min-width:26px}.br.sr .bs button{width:46px;min-height:46px}.sr.up .bs b,.sr.up>small{color:#a9e39a}.sr.dn .bs b,.sr.dn>small{color:#ff9a86}.sr .bs button:disabled{opacity:.3}
 @media(max-height:520px){.front .siding{gap:6px;padding-top:6px}.front .siding h1{font-size:26px}.front .siding>p{font-size:16px;line-height:1.25}.siding>.soft{display:none}.sbar{padding:5px 0}.sbar .main{padding:8px 20px}}
+#note{position:fixed;left:50%;top:max(50px,9dvh);translate:-50% 0;z-index:15;max-width:90vw;padding:8px 18px 10px;border-radius:20px;background:#140d18f2;box-shadow:0 0 0 1.5px #8a7a96,0 6px 20px #000b;color:var(--ink);font:600 17px/1.2 "Alegreya Sans",sans-serif;pointer-events:none;animation:callin .18s ease-out}
+.ask .sure{font-size:19px;color:#fff}.ask .sure b{color:var(--hot)}.table:has(.sure) .ask{z-index:8}
+@media(max-height:520px),(max-width:560px){.ask .sure{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#note{animation:none}}
