@@ -1,6 +1,6 @@
 // Heavy Timber: the hunter's side. Camp, stand, rifle, bullet, trail and tape measure.
 import {buildRifle as makeRifle} from './rifle.js?v=16';
-import * as THREE from '../lib/three.min.js?v=2';
+import * as THREE from '../lib/three.min.js?v=2';import {nextHint,hintToggle} from './nexthint.js';
 import {land,wet,ashore} from './river.js?v=16';
 import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=16';
 import {Country} from './country.js?v=16';
@@ -411,7 +411,9 @@ function hunt(dt){
  if((H.ht=(H.ht||0)-dt)<0){H.ht=.2;const left=Math.max(0,H.len-H.min);$('clock').textContent=H.clock;$('cond').innerHTML=`${H.mph.toFixed(0)} mph from ${compass(H.windTo*R2D+180)}<br>${H.temp}°, ${mag} in the gun`;rose();const z=scopeOf(),v=sk>.8&&z.max>z.min;$('zoomw').style.display=v?'block':'none';if(v)drawZoom();$('turret').style.display=v&&z.turret?'flex':'none';$('tval').textContent=`${dial>=0?'+':''}${dial.toFixed(1)} MOA`;$('calls').classList.toggle('hide',scoped);places();S.yaw=yaw;S.ambient(H.mph,live,W.wx.snow)}
  if(H.min>H.len&&!bul&&!tr&&!live.some(d=>d.hit&&!d.dead)){say('Time’s up.',2);endHunt()}}
 let last=0,frame=0,slow=0,frames=0;
-function tick(dt){frame++;const real=dt;if(cut)dt*=cut.rate;for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt;if(p.drag){const e=Math.exp(-p.drag*dt);for(let q=0;q<3;q++)v[q]*=e}});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t/1.2);if(p.t>1.2){p.m.removeFromParent();p.dead=1}}dust=dust.filter(p=>{if(p.dead){p.m.geometry.dispose();p.m.material.dispose()}return!p.dead});dt=real;
+// ten seconds with a thing to press and it isn't pressed: ring the button
+const nh=nextHint({root:$('hud'),z:9}),nextBtn=()=>{const b=mode==='hunt'&&!cut?$('trackb'):mode==='drive'&&Math.abs(H?.tr?.v||0)<4&&$('out').classList.contains('go')?$('out'):null;return b&&b.style.display!=='none'&&b.offsetWidth?b:null};hintToggle($('snd'));
+function tick(dt){frame++;{const b=nextBtn();nh.tick(dt,{key:b&&mode+b.textContent,pause:!b,target:b})}const real=dt;if(cut)dt*=cut.rate;for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt;if(p.drag){const e=Math.exp(-p.drag*dt);for(let q=0;q<3;q++)v[q]*=e}});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t/1.2);if(p.t>1.2){p.m.removeFromParent();p.dead=1}}dust=dust.filter(p=>{if(p.dead){p.m.geometry.dispose();p.m.material.dispose()}return!p.dead});dt=real;
  if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;if(mode==='hunt'){W.u.uWind.value.set(Math.sin(H.windTo),-Math.cos(H.windTo)).multiplyScalar(.12+H.mph*.075);cut?ride(dt):hunt(dt)}else if(mode==='drive')driveTick(dt);else if(mode==='title'||mode==='camp')for(const d of titleDeer){d.t0=(d.t0||0)+dt;d.lookY+=((d.graze>.5?0:Math.sin(d.t0*.23)*.8)-d.lookY)*dt;d.pose(dt)}
  // the ground you can walk on is built a little at a time, while you plan or sit
  if(ready&&!window.__manual&&['camp','hunt','title'].includes(mode)){const c=country(mode==='hunt'?land.k:kindOf(STANDS.find(s=>s.id===pickS)));if(!c.ready)c.work(mode==='hunt'?3:mode==='camp'?30:6)}}

@@ -58,7 +58,7 @@ async function village(r){setScene('village');base({decay:0,day:0});Object.assig
  if(q===0){await r.say('Only of dropping the butter.','Mother');await r.say('She laughs. Then she looks at the trees a moment longer than she needs to, and does not say why.')}else await r.say('She waves from the step until you cannot see her any more.');
  await r.say('The poor child did not know that it is dangerous to stop and listen to a wolf. Nobody had thought to mention it.');G.face=null;r.follow();G.canMove=true;G.smax=W.LEN;r.todo('Take the path into the wood');await r.until(()=>sc()>10.5)}
 
-async function wood(r){if(!r.carry){setScene('wood');place(11)}else L.gent.visible=true;setScene2('wood');base({decay:G.save.truths.length*.08,day:.15});S.mood({wind:.05});G.smin=9;G.canMove=true;r.todo('Follow the path to grandmother’s');
+async function wood(r){G.ahead=()=>{const p=on(Math.min(sc()+11,W.LEN),0,1.1);return[p.x,p.y,p.z]};if(!r.carry){setScene('wood');place(11)}else L.gent.visible=true;setScene2('wood');base({decay:G.save.truths.length*.08,day:.15});S.mood({wind:.05});G.smin=9;G.canMove=true;r.todo('Follow the path to grandmother’s');
  r.tell('Axes, somewhere off in the trees. The woodcutters are at work today.');truths(r,['sign','rabbit']);
  const w=L.gent.position;G.smax=37.6;await r.until(()=>!G.busy&&sc()>35.6);G.canMove=false;r.todo('');S.box(TUNE.slice(0,9),.25);G.walkTo={...on(37,.1)};G.face=toward(on(37,.1),w);const n=L.gent.rotation.y,s=Math.sin(n),c=Math.cos(n),sh=[[w.x+s*4.3-c*1.25,w.y+1.35,w.z+c*4.3+s*1.25],[w.x-c*.1,w.y+1.05,w.z],42];r.shot(...sh);await r.sleep(1.2);
  await r.say('Good morning, little girl! And where might you be off to, on such a jolly day?','A gentleman');

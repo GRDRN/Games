@@ -1,5 +1,6 @@
 import * as T from '../lib/three.module.js';
 import * as M from './sim.js';
+import { idleHint, firstOf } from './nexthint.js';
 import { L } from './toon.js';
 import { Dragon, HIDES } from './dragon.js';
 import { Den } from './den.js';
@@ -116,7 +117,7 @@ function vLog() {
   <h3>${now.toLocaleDateString(undefined, { month: 'long' })}</h3><div class="cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}${cells.join('')}</div><div class="key"><span><i style="background:#ffdf9a"></i>Some</span><span><i style="background:#ffb04a"></i>Half or more</span><span><i style="background:#e2503c"></i>Everything</span></div>
   ${S.habits.length ? `<h3>Last seven days</h3><div class="hb">${S.habits.map(h => `<div>${icon(h.icon)}<span>${esc(h.name)}</span><u>${wk.map(q => `<i class="${M.isDone(S, q, h.id) ? 'y' : h.days.includes(M.weekday(q)) && q >= S.born ? '' : 'n'}"></i>`).join('')}</u></div>`).join('')}</div>` : ''}
   <p class="note">A missed day cools the fire by one step. It never goes out, and you never lose embers or growth.</p><p class="note">${Store.status.cloud ? 'Saved to your Claude account, so it follows you to your other devices.' : Store.status.local ? 'Saved on this device only.' : 'This browser is not letting the page save. Your dragon will be gone when you close it.'}</p>
-  <div class="two"><button class="btn pale" data-a="rename">Rename</button><button class="btn pale" data-a="wipe">Start over</button></div><p style="margin-top:14px"><a class="btn pale" style="text-decoration:none" href="../">All games</a></p>`;
+  <p><button class="btn pale" data-a="point">Point the way: ${window.__hint.on ? 'on' : 'off'}</button></p><div class="two"><button class="btn pale" data-a="rename">Rename</button><button class="btn pale" data-a="wipe">Start over</button></div><p style="margin-top:14px"><a class="btn pale" style="text-decoration:none" href="../">All games</a></p>`;
 }
 
 // ---------- editing the list ----------
@@ -142,7 +143,10 @@ function doTick(id, line) {
 }
 function grown(st) { play('stage'); d.fire.sparks(new T.Vector3(0, 1.2, .5), 50, 2.6, .5); d.do('hop'); setTimeout(() => breathe(Math.max(5, M.fire(S, time()))), 1100); say(`I grew! I am a ${st.name} now!`, 6000); }
 function flyTo(a, n) { if (calm || !a.width) return; const b = $('#emb').getBoundingClientRect(); for (let i = 0; i < n; i++) { const e = document.createElement('div'); e.className = 'fly'; e.innerHTML = flame(); document.body.append(e); const x = a.left + 10, y = a.top + 8, X = b.left + 14, Y = b.top + 11, k = (Math.random() - .5) * 120; e.animate([{ transform: `translate(${x}px,${y}px) scale(.5)` }, { transform: `translate(${(x + X) / 2 + k}px,${(y + Y) / 2 - 30}px) scale(1.4)`, offset: .5 }, { transform: `translate(${X}px,${Y}px) scale(.9)` }], { duration: 620 + i * 60, delay: i * 45, easing: 'ease-in-out', fill: 'both' }).onfinish = () => { e.remove(); if (i % 2 == 0) play('ember'); }; } }
+// ten seconds without a tap while getting started: ring the egg, the next button, or the first thing on a new list
+idleHint(() => { if (!S || !$('#load.off')) return null; if (!$('#over').hidden) return firstOf('#over .btn.red', '#over .pickrow[aria-pressed=false]', '#over input'); if (!S.hatched) { const v = new T.Vector3(0, .7, 0).project(cam), r = cv.getBoundingClientRect(); return egg.busy ? null : { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; } return S.habits.length && !M.daysKept(S) && tab == 'today' ? firstOf('#view .row:not(.done) .main') : null; });
 const ACT = {
+  point() { window.__hint.on = !window.__hint.on; play('tap'); view(); },
   tab(b) { tab = b.dataset.k; trial = null; play('tap'); refresh(); view(false); if (tab == 'shop') makeThumbs(); }, seg(b) { shop = b.dataset.k; trial = null; play('tap'); refresh(); view(false); },
   tick(b) { doTick(b.dataset.i); }, edit() { play('tap'); vEdit(); }, shut() { shut(); },
   timer(b) { const id = b.dataset.i, h = S.habits.find(x => x.id == id); if (S.timer?.id == id) S.timer = null; else { S.timer = { id, end: time() + h.mins * 6e4 }; say('timer'); d.do('nod'); play('huh'); } save(); view(); },

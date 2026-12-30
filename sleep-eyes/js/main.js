@@ -2,7 +2,7 @@ import * as T from '../lib/three.module.js';
 import {loadDoll,Doll,MARK,geos} from './doll.js';
 import {booth,lampU} from './booth.js';
 import {Shift,TUNE,lb,RIGHT} from './sim.js';
-import * as A from './snd.js';const S=A.S;
+import {nextHint,hintToggle} from './nexthint.js';import * as A from './snd.js';const S=A.S;
 const $=s=>document.querySelector(s),phone=matchMedia('(pointer:coarse)').matches,V=(x,y,z)=>new T.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},R=Math.random;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('seyes-'+k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem('seyes-'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('seyes-'+k)}catch{}}};
 const opt=Object.assign({fx:.9,mu:.6,on:true,look:1,br:1,gfx:phone?1:2},store.get('opt',{}));
@@ -149,8 +149,12 @@ addEventListener('resize',()=>rt&&size());document.addEventListener('visibilityc
 cvs.addEventListener('webglcontextlost',e=>{e.preventDefault();$('#load').textContent='The picture was lost. Tap to reload. Your shift is saved.';$('#load').style.cssText='opacity:1';$('#load').hidden=false;$('#load').onclick=()=>location.reload()});
 // ---------- every frame
 const cp=V(0,.62,1.30),look=V(0,0,0),tp=V(0,0,0),tl=V(0,0,0),e0=new T.Euler(),v0=V(0,0,0),q0=new T.Quaternion();let lidWas=0;
+// ten seconds without doing anything new: the wheel when the pressure is low, the next test to try, then the stamps
+const nh=nextHint({root:$('#hud'),z:0});hintToggle($('#gfx'));
+function nextAt(){if(cd.press<TUNE.red){const e=B.d.wheel.matrixWorld.elements;return[e[12],e[13],e[14]]}if(G.ph!='inspect'||G.busy||G.ev)return null;
+ const b=[...document.querySelectorAll('#tools [data-t]')].find(b=>b.offsetWidth&&!b.disabled&&!b.classList.contains('done')&&b.dataset.t!='wind');return b||($('#stamps').offsetWidth&&$('#stamps').style.visibility!='hidden'?$('#stamps'):null)}
 function tick(dt){
- if(G.state=='pause')return;G.t+=dt;G.idle+=dt;
+ if(G.state=='pause')return;if(cd)nh.see(dt,cam,{key:cd.i+G.ph+(cd.press<TUNE.red?'low':'')+document.querySelectorAll('#tools .done').length,target:nextAt,pause:G.state!='play'||G.paper||!!callQ});G.t+=dt;G.idle+=dt;
  for(let i=0;i<G.q.length;i++)if(G.q[i][0]<=G.t){const f=G.q[i][1];G.q.splice(i,1);i--;f()}
  for(const m of[...G.moves]){m.t+=dt;const k=Math.min(1,m.t/m.len);m.f(k);if(k>=1){G.moves.splice(G.moves.indexOf(m),1);m.end&&m.end()}}
  if(capT&&G.t>capT){$('#cap').className='';capT=0}

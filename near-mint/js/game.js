@@ -2,7 +2,7 @@
 import {$,clamp,lerp,damp,rnd,ss,hyp,store,opt,PHONE} from './util.js';
 import {THREE,cam,U,FX,torch,torchPose,draw,captureEnv,scene,LOOSE,POST,dynMat,track,untrack,R,PRE,FLR,main,TX,tex} from './gfx.js';
 import {W,V,EX,pose,FL,BL,place,ctex,CLOCK,MON,col,rsm,tick as wtick} from './world.js';
-import {hand,handTick} from './extras.js';import {push,path,free,dist} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes,holding,hooks,release,grab} from './ctl.js';
+import {hand,handTick} from './extras.js';import {push,path,free,dist} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes,holding,hooks,release,grab} from './ctl.js';import {nextHint} from './nexthint.js';
 export const on={end(){},hour(){}};
 export const TUNE={walk:1.7,run:2.7,eye:1.60,catch:.78,near:1.1,ex2:.55,ex3:[.95,1.05,1.15,1.28],hold:[30,26,22,18],ex4:[.62,.72,.82,.9],ink:5.5,study:[4.2,5,5.8,6.6,7.4],pick:14,ex6:.50,free:1.55};
 export const S={mode:'title',hour:1,t:0,time:0,q:[],caught:0,exp:1.1};
@@ -68,6 +68,14 @@ export function toTitle(){wipe();S.ending=0;S.mode='title';$('hour').hidden=true
 function ambience(){snd.play('amb',{loop:true,id:'amb',v:.4,fade:3});snd.play('rain',{loop:true,id:'rain',v:.34,at:[2.4,1.5,5.4],ref:2.4});snd.play('tick',{loop:true,id:'tick',v:.3,at:[3.05,2.55,.1],ref:1});snd.play('neon',{loop:true,id:'neon',v:.22,at:[2,1.7,5.2],ref:1.2});snd.play('dread',{loop:true,id:'dread',v:0});}
 function caught(why){if(S.got||S.ending)return;S.got={t:0,why};S.caught++;S.fails=(S.fails||0)+1;P.lock=2;S.q=[];bar();if(S.reading)closePaper();EX.vis=true;EX.fall=0;pose(3);const a=P.yaw,d=.66;EX.x=P.x-Math.sin(a)*d;EX.z=P.z-Math.cos(a)*d;EX.yaw=faceP();S.bl=1;snd.play('scream',{v:.9});snd.play('boom',{v:1});FX.flash=.6;FX.shake=1;scrape(0);for(const o of[IC,GB,PC,LC])o.visible=false;S.photo=0;}
 function gotTick(dt){const g=S.got;if(!g)return;U.heldF.value.set(EX.x-Math.sin(EX.yaw)*-.10,1.64,EX.z+Math.cos(EX.yaw)*.10,2.2);g.t+=dt;EX.shake=1;EX.y=0;FX.shake=.55;FX.ca=1;FX.red=damp(FX.red,.35,3,dt);P.pitch=damp(P.pitch,.10,12,dt);BL.k=Math.random()<.2?.35:1;const d=.66-.16*ss(0,.7,g.t);EX.x=P.x-Math.sin(P.yaw)*d;EX.z=P.z-Math.cos(P.yaw)*d;if(g.t>1.0){FX.fade=1;S.fadeTo=1;}if(g.t>1.6&&!g.s){g.s=1;$('hour').hidden=false;$('hourT').textContent='He wrote your name down';$('hourN').textContent=g.why||'Try the hour again.';snd.play('scratch',{v:.5});}if(g.t>4.2){S.got=null;startHour(S.hour);}}
+// ---- ten seconds with nothing done: point at the next thing to go to or press
+const hint=nextHint({root:$('hud'),z:0});const BOX=[3.34,1.08,1.9],close=l=>{let b=null,d=1e9;for(const p of l){const k=hyp(p[0]-P.x,p[2]-P.z);if(k<d){d=k;b=p;}}return b;};
+function nextAt(){const s=S.h,h=S.hour;if(h===1)return s.v==='guide'||!s.look?$('bar').querySelector('.main'):null;
+ if(h===2)return hint.t<25?null:close(s.st.map((v,i)=>v!=='c'&&v!=='t'&&v!=='b'?[PPOS[i][0],1.55,PPOS[i][1]]:null).filter(Boolean));// finding them is the game, so it waits longer
+ if(h===3)return s.wait||s.end?null:s.two?s.w>=3?BOX:close(Object.values(PROP).filter(p=>p.o.visible).map(p=>p.at)):S.carry?BOX:close(Object.keys(ITEM).filter(k=>!s.got.includes(k)).map(k=>ITEM[k][1]));
+ if(h===4)return s.end?null:s.n<3?close([0,1,2].filter(i=>FUSE[i].visible&&!s['g'+i]).map(i=>FUSE[i].position.toArray())):[6.33,1.45,.80];
+ if(h===6)return s.go==='tin'?s.end||holding()||s.n?null:$('bUse'):[2.76,1.08,1.72];return null;}
+const hintTick=dt=>{const s=S.h||{};hint.see(dt,cam,{key:S.mode==='play'?[S.hour,s.i,s.v,s.look,s.done,s.n,s.w,s.two,s.fit,s.go,S.carry].join():null,target:nextAt,pause:S.reading||S.got||S.ending||S.photo>.3||S.fadeTo>0||FX.fade>.5});};
 // ================================================================ the hours
 const H={};export {H};
 // ---- midnight: is every card what the guide says it is
@@ -196,7 +204,7 @@ export function tick(dt){S.t+=dt;if(!S.reading&&S.mode==='play'&&!S.ending)S.tim
  pick();const h=S.hot,pr=$('prompt'),bu=$('bUse');$('dot').classList.toggle('on',!!h);$('dot').hidden=!!S.seat||!!S.reading;if(h){pr.textContent=h.L;$('useT').textContent=h.L;}pr.classList.toggle('on',!!h);const tin=S.hour===6&&S.h?.go==='tin'&&!S.h.end;bu.classList.toggle('on',!!h||tin);if(tin)$('useT').textContent='Free them';
  if(IN.use){if(h&&!S.got)h.act();else if(S.reading&&performance.now()-paperAt>250)closePaper();}if(IN.light&&S.hour===4&&!S.reading){torch.on=!torch.on;snd.play('click',{v:.5});}$('bLight').classList.toggle('lit',torch.on);IN.use=IN.light=0;if(!holdList())IN.list=0;
  if(S.got===null||!S.got)BL.k=damp(BL.k,S.bl??1,30,dt);wtick(dt,S.t);LOOSE.tinlid.rotation.x=-1.9*(S.lidK=damp(S.lidK||0,S.lid||0,9,dt));LOOSE.bdoor.rotation.y=-Math.PI/2-1.9*(S.bd=damp(S.bd||0,S.hour===4&&S.mode==='play'?1:0,4,dt))*-1;
- torch.k=damp(torch.k,torch.on?(S.h?.near>0?(Math.random()<.2?.3:.9):1):0,20,dt);if(torch.k<.004)torch.k=0;torchPose(cam.position,cam.quaternion,dt);handTick(dt,torch.on||torch.k>.2,P.bob*.5,Math.min(1,P.sp/1.7));if(S.photo>.3&&S.hour===4)hand.visible=false;snd.ears(cam);mood(dt);}
+ torch.k=damp(torch.k,torch.on?(S.h?.near>0?(Math.random()<.2?.3:.9):1):0,20,dt);if(torch.k<.004)torch.k=0;torchPose(cam.position,cam.quaternion,dt);handTick(dt,torch.on||torch.k>.2,P.bob*.5,Math.min(1,P.sp/1.7));if(S.photo>.3&&S.hour===4)hand.visible=false;snd.ears(cam);mood(dt);hintTick(dt);}
 const holdList=()=>S.listDown;$('bList').addEventListener('pointerdown',()=>S.listDown=1);for(const n of['pointerup','pointercancel','lostpointercapture'])$('bList').addEventListener(n,()=>{S.listDown=0;IN.list=0;});
 function mood(dt){const dark=1-clamp((W.L.S+W.L.D*.3+W.L.C*.3+W.L.N*.3)/1.6),d=EX.vis?dEx():9;const near=S.mode==='play'&&S.hour>1&&S.hour!==5&&!(S.turned>0)?clamp(1.35-d/3):0,fear=clamp(near+(S.hour===4?.25:0)+(S.h?.near?.3:0));if(S.hour!==5)snd.get('dread')?.vol(fear*.55,.5);beat-=dt;if(fear>.35&&beat<0&&S.mode==='play'&&!S.reading&&FX.fade<.5){snd.beat(fear*.5);beat=lerp(1.15,.45,fear);}
  const e=lerp(1.56,2.45,dark)*(1-.28*torch.k)*(1-W.dawn.value*.35);S.exp=damp(S.exp,e,e>S.exp?.8:3,dt);FX.expo=S.exp;U.amb.value=lerp(.012,.0075,dark);FX.sat=damp(FX.sat,S.hour>=5?.90:1,1,dt);FX.vig=1+near*.3;U.rot.value=damp(U.rot.value,S.mode==='play'?(S.hour-1)*.055:0,1,dt);U.wet.value=0;

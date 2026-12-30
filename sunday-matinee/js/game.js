@@ -1,7 +1,7 @@
 // The Marlow, Sunday matinee: the job, the rules, the six reels.
 import {THREE,kit,scene,cam,BOOTH,HOUSE,U,UB,UH,FX,draw,torch,torchPose,setRoom,ENV,W,H,hooksG} from './gfx.js';
 import * as WD from './world.js';import * as FL from './film.js';import * as CR from './crowd.js';import {snd} from './sound.js';
-import {$,opt,store,clamp,lerp,damp,ss,rnd,hyp,PHONE} from './util.js';import {G,P,IN,axes,resetCtl} from './ctl.js';
+import {$,opt,store,clamp,lerp,damp,ss,rnd,hyp,PHONE} from './util.js';import {G,P,IN,axes,resetCtl} from './ctl.js';import {nextHint} from './nexthint.js';
 const {M,LV,D}=WD,{F,SC,beam,real}=FL,{F9,floorY}=CR,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export const on={end(){}};export const S={t:0,ch:0,cur:-1,hold:null,look:0,expo:0,out:null,obj:'',tgt:null,watch:0,zoom:0,caught:0,dead:0,busy:0,brk:0,flash:0,rules:[0,0,0],lit:0,watched:0,guide:1,ghost:null,cold:0,fin:0,title:1,read:0,quiet:0};
 const NAMES=['','The Street','The Lobby','The House','The Booth','Row F',''];export {NAMES};
@@ -148,7 +148,8 @@ const WALK=[[-.80,.80,.46,2.60],[-1.62,2.06,1.88,2.60],[1.22,2.06,1.88,3.16]],fr
 function walk(dt){const[mx,mz,run_]=axes();const lock=P.lock||S.busy||S.read||S.seat;const v=lock?0:(run_?2.1:1.45)*(S.zoom>.5?.7:1);const s=Math.sin(P.yaw),c=Math.cos(P.yaw);const vx=(mx*c+mz*s)*v,vz=(-mx*s+mz*c)*v;P.vx=damp(P.vx,vx,12,dt);P.vz=damp(P.vz,vz,12,dt);const x=P.x+P.vx*dt,z=P.z+P.vz*dt,ox=P.x,oz=P.z;if(free(x,z)){P.x=x;P.z=z;}else if(free(x,P.z))P.x=x;else if(free(P.x,z))P.z=z;else{const a=Math.atan2(P.z-2.42,P.x+.30);if(hyp(x+.30,z-2.42)<.33&&(Math.abs(P.vx)+Math.abs(P.vz))>.2){const w=a+(P.vx*-Math.sin(a)+P.vz*Math.cos(a)>0?1:-1)*dt*3,nx=-.30+Math.cos(w)*.34,nz=2.42+Math.sin(w)*.34;if(free(nx,nz)){P.x=nx;P.z=nz;}}}
  P.sp=hyp(P.x-ox,P.z-oz)/Math.max(dt,1e-3);P.bob+=P.sp*dt*5.2;P.step+=P.sp*dt;if(P.step>.72){P.step=0;snd.play('st_wood'+(1+Math.random()*3|0),{v:.22});}}
 // ---------------------------------------------------------------- the marker that shows where the current job is
-const WIN=[0,1.42,.1];function marker(){const e=$('mark'),id=S.tgt;let p=null;if(id==='win')p=S.watch>.4?null:WIN;else if(id){const h=HS.find(h=>h.id===id);p=h?h.p:null;}if(!p||!opt.guide||S.read||S.dead||S.title){e.classList.remove('on');return;}t0.set(...p).project(cam);t1.set(...p).applyMatrix4(cam.matrixWorldInverse);const back=t1.z>0;let x=t0.x,y=t0.y;if(back){x=-x;y=-.2;x=(x>=0?1:-1);}const off=back||Math.abs(x)>.92||Math.abs(y)>.86;x=clamp(x,-.90,G.touch&&(W>H||y<-.15)?1-236/W:.90);y=clamp(y,-.62,.80);e.classList.add('on');e.classList.toggle('off',off);e.classList.toggle('hot',hot?.id===id);e.style.transform=`translate(${(x*.5+.5)*W}px,${(.5-y*.5)*H}px)`;$('arr').style.transform=`rotate(${off?(x>0?0:180):0}deg)`;}
+const hint=nextHint({root:$('hud'),z:0});
+const WIN=[0,1.42,.1];function marker(dt){const e=$('mark'),id=S.tgt;let p=null;if(id==='win')p=S.watch>.4?null:WIN;else if(id){const h=HS.find(h=>h.id===id);p=h?h.p:null;}hint.see(dt,cam,{key:p&&S.obj+id,target:p,pause:!opt.guide||S.read||S.dead||S.title||S.busy||P.lock});if(hint.shown||!p||!opt.guide||S.read||S.dead||S.title){e.classList.remove('on');return;}t0.set(...p).project(cam);t1.set(...p).applyMatrix4(cam.matrixWorldInverse);const back=t1.z>0;let x=t0.x,y=t0.y;if(back){x=-x;y=-.2;x=(x>=0?1:-1);}const off=back||Math.abs(x)>.92||Math.abs(y)>.86;x=clamp(x,-.90,G.touch&&(W>H||y<-.15)?1-236/W:.90);y=clamp(y,-.62,.80);e.classList.add('on');e.classList.toggle('off',off);e.classList.toggle('hot',hot?.id===id);e.style.transform=`translate(${(x*.5+.5)*W}px,${(.5-y*.5)*H}px)`;$('arr').style.transform=`rotate(${off?(x>0?0:180):0}deg)`;}
 // ---------------------------------------------------------------- one step of the whole house
 let envAt=0;export function tick(dt){S.t+=dt;const t=S.t;
  if(!S.read){if(!S.title){walk(dt);}else{P.x=.12*Math.sin(t*.11);P.z=1.02;P.yaw=.10*Math.sin(t*.07)+.16;P.pitch=-.10;}}
@@ -169,7 +170,7 @@ let envAt=0;export function tick(dt){S.t+=dt;const t=S.t;
  torch.k=damp(torch.k,torch.on?1:0,20,dt);torchPose(cam.position,cam.quaternion,dt);
  FX.shake=0;if(!S.dead){FX.sat=damp(FX.sat,1-.35*S.cold-.25*clamp(S.expo/5),4,dt);FX.stat=damp(FX.stat,S.cold*.10+(S.expo>.5?.05+.10*clamp(S.expo/5):0),6,dt);FX.warp=0;}FX.flash=damp(FX.flash,0,9,dt);FX.vig=1+.5*clamp(S.expo/5);FX.expo=lerp(1.34,S.fin===1&&!S.crowdN?3:1.28,S.zoom);FX.grain=1;U.amb.value=LV.fl<.5?.009:.004;
  if(sayT>0){sayT-=dt;if(sayT<=0)$('say').classList.remove('on');}
- pick();marker();if(!S.title)hum();snd.ears(cam);$('bLight').hidden=!S.flash;$('bLight').classList.toggle('lit',torch.on);
+ pick();marker(dt);if(!S.title)hum();snd.ears(cam);$('bLight').hidden=!S.flash;$('bLight').classList.toggle('lit',torch.on);
  envAt-=dt;}
 export function render(){HOUSE.visible=S.seat||fwd.z<.35;real.beam.visible=!S.seat&&HOUSE.visible&&SC.k.value>.01&&fwd.z<0;draw(S.t);}
 hooksG.pre=()=>{FL.drawFilm(S.dtF||.016,S.t);if(envAt<=0){envAt=1e9;WD.env();}};export const reEnv=()=>envAt=0;

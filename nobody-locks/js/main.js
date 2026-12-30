@@ -3,6 +3,7 @@ import { Board, BC, BW, BH, load } from './board.js';
 import { FB, DOC } from './data.js';
 import { ITEMS, SPOTS, STRINGS, WRONG, STEPS, PEOPLE, EPISODE, CLOSE, REVIEWS, VOICEMAIL } from './story.js';
 import * as A from './sound.js';
+import { nextHint, hintToggle } from './nexthint.js';
 Object.assign(FACEBOX, FB);
 const $ = s => document.querySelector(s), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; }, wait = ms => X.quick ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 const KEY = 'nltd-save-1', SET = 'nltd-set-1', get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
@@ -151,8 +152,15 @@ document.addEventListener('visibilitychange', () => { A.hush(document.hidden || 
 const titleView = () => { const a = V.w / V.h; V.tb = 1; focusBoard(a > 1.2 ? -.68 : -.22, a > 1.2 ? .02 : a > .8 ? -.02 : -.10, a > 1.2 ? 1.12 : a > .8 ? 1.35 : 1.5); V.bx = V.fx - .3; V.by = V.fy + .05; V.bd = V.fd - .15; };
 function size() { const w = innerWidth, h = innerHeight, dp = Math.min(devicePixelRatio || 1, O.lite ? 1.25 : touch ? 2 : 1.75); V.resize(w, h, dp); fitDoc(1); H?.fit(); if (mode === 'talk' && person) V.aimFace(1); if (mode === 'title') titleView(); }
 addEventListener('resize', size); let cls = '', last = 0, T = 0, slow = 0, bl = 3, sig = 0; const wc = $('#dlg header canvas').getContext('2d');
+// ten seconds on the same step: ring what to press or look at. On the board the string itself is the puzzle, so that waits longer
+const nh = nextHint({ root: $('#hud'), z: 0 }); hintToggle($('#again'), $('#resume'));
+function nextAt() {
+  if (D) return null; const m = mode === 'shed' && spots.find(s => s.b.classList.contains('main')); if (m) return m.p;
+  if (mode === 'board') { const s = STRINGS.find(s => s.id === S.step), b = $('#bar .main'); if (s) { if (nh.t < 25) return null; const need = s.need.find(([d, k]) => !has(d, k)), id = need ? need[0] : from === s.a ? s.b : s.a, e = BD.items[id]?.g?.matrixWorld.elements; return e ? [e[12], e[13], e[14]] : null; } if (S.step === 'log') { const e = BD.items[has('logl', 'nosail') && !has('logr', 'first') ? 'logr' : 'logl']?.g?.matrixWorld.elements; return e ? [e[12], e[13], e[14]] : b; } return b; }
+  return mode === 'shed' ? $('#bar .main') : null;
+}
 function tick(dt) {
-  if (paused) return; T += dt; if (cls !== mode) document.body.className = 'm-' + (cls = mode); V.auto && (V.bx += ((V.fx - .05) - V.bx) * (1 - Math.exp(-dt * 2.6)), V.by += (V.fy - V.by) * (1 - Math.exp(-dt * 2.6)), V.bd += (V.fd - V.bd) * (1 - Math.exp(-dt * 2.6)), clampBoard());
+  if (paused) return; V.cam && nh.see(dt, V.cam, { key: mode + S.step + S.strings.length + Object.values(S.found).flat().length + (from || ''), target: nextAt, pause: mode === 'busy' || mode === 'load' || mode === 'title' }); T += dt; if (cls !== mode) document.body.className = 'm-' + (cls = mode); V.auto && (V.bx += ((V.fx - .05) - V.bx) * (1 - Math.exp(-dt * 2.6)), V.by += (V.fy - V.by) * (1 - Math.exp(-dt * 2.6)), V.bd += (V.fd - V.bd) * (1 - Math.exp(-dt * 2.6)), clampBoard());
   if (BD.dragS && P.size === 1) { const [x, y] = [...P.values()][0], m = Math.min(64, V.w * .14), k = dt * .75, q = (v, L) => v < m ? (v - m) / m : v > L - m ? (v - L + m) / m : 0, ex = q(x, V.w), ey = q(y, V.h); edgeT = (ex || ey) && (!BD.dragS.over || Math.max(Math.abs(ex), Math.abs(ey)) > .6) ? edgeT + dt : 0; if (edgeT > .3) { V.bx += ex * k; V.by -= ey * k; clampBoard(); pull(x, y); } }
   typing?.step(dt); if (V.L?.face && !typing) { bl -= dt; if (bl < 0) { if (V.face.b === 'blink') { V.setFace(X.rest || 'calm', 9); bl = 2 + Math.random() * 4; } else { X.rest = V.face.b; V.setFace('blink', 16); bl = .13; } } }
   if (V.m) { const u = V.m.uniforms.uX; u.value += ((V.xt || 0) - u.value) * (1 - Math.exp(-dt * (V.loc === 'studio' ? 14 : 2.2))); if (Math.abs(u.value - (V.xt || 0)) < .004) u.value = V.xt || 0; }

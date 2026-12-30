@@ -701,7 +701,7 @@ function end(won){G.mode=won?'won':'dead';G.b.length=0;G.msgT=.01;
 function panel(t,p,acts){$('ttl').textContent=t;$('txt').textContent=p;$('acts').replaceChildren(...acts.map(([l,f,d],i)=>{const b=document.createElement('button');b.textContent=l;if(d){b.className='up';const s=document.createElement('span');s.textContent=d;b.append(s)}else if(!i)b.className='go';b.onclick=()=>{audio();f()};return b}));$('panel').hidden=false;}
 function start(l,kind){reset(l,kind||pickLeft());G.mode='play';$('panel').hidden=true;if(document.activeElement)document.activeElement.blur();say(G.kind==='major'?'Vault: '+MAJORS[G.prize].name:'Free '+G.t.name,2.6)}
 function fresh(){save.lvl=1;save.up={};save.major={};store();start(1)}
-function pause(){if(G.mode==='play'){G.mode='pause';panel('Paused','The horde is waiting politely.',[['Resume',()=>{G.mode='play';$('panel').hidden=true}],['Restart this bridge',()=>start(G.lvl,G.kind)]])}}
+function pause(){if(G.mode==='play'){G.mode='pause';panel('Paused','The horde is waiting politely.',[['Resume',()=>{G.mode='play';$('panel').hidden=true}],['Restart this bridge',()=>start(G.lvl,G.kind)],...(NXH?[['Point the way: '+(NXH.on?'on':'off'),()=>{NXH.on=!NXH.on;G.mode='play';pause()}]]:[])])}}
 
 /* ---------- drawing ---------- */
 const mx=new T.Matrix4(),qt=new T.Quaternion(),eu=new T.Euler(),ps=V(),sc=V(),col=new T.Color(1,1,1),gold=new T.Color(2.2,1.3,.4),wht=new T.Color(1,1,1);
@@ -804,7 +804,10 @@ let prev=0,slow=0;
 function frame(now){if(!window.__manual)requestAnimationFrame(frame);const raw=(now-prev)/1000;prev=now;const dt=Math.min(raw,.04);
  if(raw<.2&&!slowed()){slow=slow*.97+raw*.03;if(slow>.027&&quality){quality=0;slow=.016}else if(slow>.027&&pr<=.9&&post.on){post.on=false;slow=.016}else if(slow>.027&&pr>.9){pr=Math.max(.9,pr*.8);ren.setPixelRatio(pr);size();slow=.016}}
  tick(dt);post.draw()}
-function tick(dt){const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k)G.tx=limit(G.tx+k*11*dt);
+// ten seconds in one spot: ring the best thing coming down the bridge
+let NXH=null;import('./nexthint.js').then(m=>{NXH=m.nextHint({root:document.body,z:2,near:1e9})}).catch(()=>{});
+function onward(dt){if(!NXH||G.mode!=='play')return;let b=null;NXH.see(dt,cam,{key:'p'+Math.round(G.tx*1.5)+'|'+G.lvl,target:()=>{const ok=o=>!o.done&&o.o.visible&&o.o.position.z>-46&&o.o.position.z<2;let s=-1e9;for(const g of gates)if(ok(g)&&g.v>=0&&g.v>s){s=g.v;b=g.o}for(const k of crates)if(ok(k)){b=k.o;if(k.w>1.1)break}return b?[b.position.x,1.6,b.position.z]:G.hp>0&&G.t?[-2.6,3,-14]:null}})}
+function tick(dt){onward(dt);const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k)G.tx=limit(G.tx+k*11*dt);
  if(['play','free','down','dead'].includes(G.mode)){const d=pace(dt);if(d>0)step(d);music(dt);pose(d,dt)}else pose(G.mode==='pause'?0:dt)}
 reset(save.lvl);
 const how='Drag, or use the arrow keys, to slide your squad. On the left, break open a colossus, or vault after vault of better and better help. On the right, stop the horde, shoot red gates until they turn blue, and break crates for better weapons. A boss is coming: get out of the red zones and shoot the golden mega crates.';

@@ -3,7 +3,7 @@ import {$,clamp,lerp,damp,rnd,ss,hyp,store,opt} from './util.js';
 import {THREE,cam,U,FX,torch,torchPose,draw,captureEnv,scene,LOOSE,main as mainRT} from './gfx.js';
 import * as WO from './woods.js';import {W,setDoor,FLK,place,tick as wtick,jump} from './world.js';
 import {Dog,wrapA} from './dog.js';import {hand,handRoom,handTick} from './extras.js';
-import {gate,path,sees,push,roomOf,free} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes} from './ctl.js';
+import {gate,path,sees,push,roomOf,free} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes} from './ctl.js';import {nextHint} from './nexthint.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI;export const on={end(){}};
 export const TUNE={walk:1.7,run:2.85,eye:1.56,stare:14,grace:1.0,rise:.42,fall:.20,sweet:.24,stay:.38,hunt:1.02,hold:3.6,holdDog:7,stayCd:7.5,goodCd:4,unseen:1.25,catch:.66,back:11,dawn:170};
 export const S={mode:'title',t:0,time:0,step:'',f:{},q:[],sus:0,exp:1.4,env:{},reading:null};
@@ -17,6 +17,14 @@ const PAGES=[`<h3>For Bug</h3><p>If you're reading this I'm down in town letting
 `<p><b>It's only a put-on.</b> Long as it thinks you believe it, it'll keep on being a dog. If you see it slip, don't stare. Look off, and talk sweet to it.</p><p><b>While it plays dog it has to mind like one.</b> Tell it STAY and mean it. It'll hold still a while.</p>`,
 `<p><b>It gets things backward</b>, like a looking glass does.</p><p><b>A dog's eyes shine green in a flashlight.</b> It don't know to do that.</p><p>How to put it out is on the last leaf.</p><p class="r">Papaw</p>`];
 const LEAF=`<h3>The last leaf</h3><p>It come in because you called it. So you have to send it the same way.</p><p>Open the front door. Tell it GO ON, like you'd tell a dog. It has to mind. Shut the door behind it and bar it quick, before it quits being one.</p><p>And Bug. Before you do, think where the real one is.</p>`;
+// ---- ten seconds on the same job: point at the next thing to go to
+const hint=nextHint({root:$('hud'),z:0});
+function nextAt(){const s=S.step,shutF=W.doors.front.to<.5,bed=[-1.9,.62,1.45],hd=()=>{const h=T.head(tmp);return[h.x,h.y,h.z];};
+ switch(s){case'whistle':return S.wait?null:[1.45,1.6,11];case'comein':case'bar':case'open2':case'shut':return DF;case'feed':return S.f.scoop?[3.35,.1,.80]:[2.32,.62,4.28];case'log':case'log2':return S.f.wood?[5.05,.45,2.35]:[5.22,.42,3.98];case'read':return[1.96,.78,2.11];case'bed1':return bed;
+  case'up1':return W.doors.bed.to<.5?DD:hd();case'slip1':{const x=P.x-T.x,z=P.z-T.z,l=hyp(x,z)||1;return[P.x+x/l*4,1.4,P.z+z/l*4];}case'sweet':return G.touch?$('bGood'):hd();case'stay':return G.touch?$('bStay'):hd();
+  case'fetch':return shutF?DF:[4.85,.35,4.95];case'home':return P.z>4.5?[1.45,1.2,3.7]:DF;case'latch':return roomOf(P.x,P.z)==='bed'?DD:[-1.1,1.1,2.8];case'bed2':return W.doors.bed.to>.5?DD:bed;
+  case'tracks':return shutF?DF:P.z<5.2?[1.45,1.2,5.7]:[3.4,WO.gy(3.4,9.9),9.9];case'photo':return[5.08,1.66,2.30];case'compare':case'send':return T.vis?hd():null;case'leaf':return[-.09,1.33,1.02];
+  case'choose':return S.cry===undefined||S.peek||S.peeked>1?null:S.pkw==='back'||!S.peeked&&P.x>2?[3.4,1.35,4.6]:[.78,1.45,.02];}return null;}
 let pg=0;function sheet(h,nav){const L=$('sheet');L.innerHTML=h+`<small>${nav||TAP()+' to put it away'}</small>`;L.scrollTop=0;$('paper').hidden=false;snd.play('paper',{v:.6});}
 export function openBook(p=0){S.reading='book';pg=p;const l=S.f.leaf?[...PAGES,LEAF]:PAGES;sheet(l[p],p<l.length-1?TAP()+' to turn the page':TAP()+' to put it away');}
 function openOne(h,cb){S.reading='one';S.readCb=cb;sheet(h);}
@@ -170,7 +178,7 @@ export function tick(dt){S.t+=dt;if(S.mode==='title')return titleTick(dt);if(S.m
  if(S.sayT>0&&(S.sayT-=dt)<=0)say('');if(S.got){gotTick(dt);}else move(dt);
  pick();if(IN.use&&hot){hot.act();}if(IN.light&&S.f.light){torch.on=!torch.on;snd.play('click',{v:.5});}if(IN.list&&S.f.book)openBook(0);
  if(IN.stay&&S.f.book&&!(S.stayT>0))stay();if(IN.good&&S.f.book&&!(S.goodT>0))good();IN.use=IN.light=IN.list=IN.stay=IN.good=0;
- story(dt);if(!S.got)susTick(dt);dogTick(dt);moveDog(T,dt);if(B.vis)moveDog(B,dt);look0(dt);common(dt,dt);hud();}
+ story(dt);if(!S.got)susTick(dt);dogTick(dt);moveDog(T,dt);if(B.vis)moveDog(B,dt);look0(dt);common(dt,dt);hud();hint.see(dt,cam,{key:S.goal&&S.goal+(S.peeked||0)+(S.f.scoop||0)+(S.f.wood||0),target:nextAt,pause:S.got||S.hunt||S.black||FX.fade>.5});}
 function stay(){S.stayT=TUNE.stayCd;say('\u201cStay.\u201d',1.6);snd.play('click',{v:.15});if(is('stay')){T.hold=9;T.slip=null;S.sus=0;snd.play('growl',{v:.35,at:at(T)});S.step='wait';goal('');after(1.1,()=>{T.to('sit',1.0);T.longT=0;snd.play('flop',{v:.7,at:at(T)});});after(2.6,()=>{say('It sits. It has to mind.',4);T.hold=0;step('home');});return;}
  if(!T.vis||is('choose'))return;if(hyp(T.x-P.x,T.z-P.z)<6.5&&roomOf(T.x,T.z)===roomOf(P.x,P.z)||clear(T)){if(S.hunt){T.hold=TUNE.hold;drop(TUNE.stay+(S.lvl?0:.17));snd.play('growl',{v:.5,at:at(T)});}else{T.hold=TUNE.holdDog;drop(.1);if(!T.slip&&T.pose==='stand')T.to('sit',.9);}}}
 function good(){S.goodT=TUNE.goodCd;say('\u201cGood boy.\u201d',1.6);if(is('sweet')){drop(1);T.wagT=2.5;S.step='wait';goal('');after(1.6,()=>{if(!T.slip)say('Its tail goes. A little too even, like a clock.',4.5);});after(5.2,()=>step('fetch'));return;}if(!T.vis||is('choose')){return;}if(!S.hunt){drop(TUNE.sweet);T.wagT=2;}else drop(.06);}
