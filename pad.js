@@ -65,7 +65,7 @@ html.padon,html.padon *{cursor:none!important}
 #dsbar b.ds-x{background:#8fb4ff}#dsbar b.ds-o{background:#ff9a9a}#dsbar b.ds-s{background:#f3a6e6}#dsbar b.ds-t{background:#86e6c0}
 @media (max-height:560px){#dsbar{font-size:12.5px;padding:3px 10px}#dsbar b{font-size:11px;line-height:17px}}`;
   const mk = i => { const e = D.createElement('div'); e.id = i; e.setAttribute('aria-hidden', 'true'); return e; }, ring = mk('dsring'), cur = mk('dscur'), bar = mk('dsbar');
-  const mount = () => { if (!css.isConnected) (D.head || D.documentElement).append(css); const m = D.querySelectorAll('dialog[open]'), h = m.length ? m[m.length - 1] : D.fullscreenElement && !D.fullscreenElement.contains(ring) && D.fullscreenElement !== D.documentElement ? D.fullscreenElement : D.body; if (ring.parentNode !== h) h.append(ring, cur, bar); };
+  const mount = () => { if (!css.isConnected) { if (cfg().css && !css.more) { css.more = 1; css.textContent += cfg().css; } (D.head || D.documentElement).append(css); } const m = D.querySelectorAll('dialog[open]'), h = m.length ? m[m.length - 1] : D.fullscreenElement && !D.fullscreenElement.contains(ring) && D.fullscreenElement !== D.documentElement ? D.fullscreenElement : D.body; if (ring.parentNode !== h) h.append(ring, cur, bar); };
   let at = null, cx = innerWidth / 2, cy = innerHeight / 2;
   const scroller = el => { for (let e = el; e && e !== D.documentElement; e = e.parentElement) { if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e; } const r = D.scrollingElement; return r && r.scrollHeight > innerHeight + 4 && !/hidden/.test(getComputedStyle(D.body).overflowY + getComputedStyle(r).overflowY) ? r : null; };
   const spots = () => {
