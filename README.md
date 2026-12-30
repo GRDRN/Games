@@ -16,3 +16,12 @@ Free browser games at https://grdrn.github.io/Games/ (the address is case-sensit
 - **Follow the Red Line:** after any change, run `python3 tools/pack.py red-line`, then `python3 tools/fresh.py red-line`. The second stamps every script's address, so players get the new version at once and never a mix of old and new.
 - **Fair Day Arcade:** one folder holding 40 small games. Each is a `reg('id', {...})` entry in `fair-day-arcade/js/games/`, its marquee is in `art/` and its cabinet picture in `shot/`. Scores are kept under `fair-day-arcade-` keys and each game's id, so never rename an id. It draws its own next-step pointer instead of loading `hint.js`, and follows the same on/off switch.
 - **What to do next:** after ten seconds without progress every game points at the next thing to do: a ring on it, a frame round the button to press, or an arrow at the edge when it is out of view. The drawing is in each game's `hint.js` and `nexthint.js` (the same files in every game but Follow the Red Line, which has its own copy of `hint.js`); what to point at is a small function in the game's own script. Players switch it off in a game's settings, and that holds for all games except Follow the Red Line.
+
+## Controllers
+
+`pad.js` and `pads.js` at the site's root give every game PlayStation controller support (menus, sticks, on-screen button names). `pads.js` holds each game's button layout; its first comment explains the format. A game needs these two lines before `</body>`, in this order, and an entry under its folder name:
+
+    <script src="../pads.js" defer></script>
+    <script src="../pad.js" defer></script>
+
+Leave them out of a game that reads the controller by itself and handles its own menus (Fair Day Arcade), or presses count twice. A game that reads it only in play sets `own: true`.

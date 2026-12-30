@@ -807,7 +807,7 @@ function frame(now){if(!window.__manual)requestAnimationFrame(frame);const raw=(
 // ten seconds without ever having steered: ring the best thing coming down the bridge. After the first move there is nothing to explain
 let NXH=null,NXS=0;import('./nexthint.js').then(m=>{NXH=m.nextHint({root:document.body,z:2,near:1e9})}).catch(()=>{});
 function onward(dt){if(!NXH||G.mode!=='play')return;if(Math.abs(G.tx)>.4)NXS=1;let b=null;NXH.see(dt,cam,{key:'p'+Math.round(G.tx*1.5)+'|'+G.lvl,target:()=>{if(NXS)return null;const ok=o=>!o.done&&o.o.visible&&o.o.position.z>-46&&o.o.position.z<2;let s=-1e9;for(const g of gates)if(ok(g)&&g.v>=0&&g.v>s){s=g.v;b=g.o}for(const k of crates)if(ok(k)){b=k.o;if(k.w>1.1)break}return b?[b.position.x,1.6,b.position.z]:G.hp>0&&G.t?[-2.6,3,-14]:null}})}
-function tick(dt){onward(dt);const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k)G.tx=limit(G.tx+k*11*dt);
+function tick(dt){onward(dt);const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k||window.PAD?.x)G.tx=limit(G.tx+(k||PAD.x)*11*dt);
  if(['play','free','down','dead'].includes(G.mode)){const d=pace(dt);if(d>0)step(d);music(dt);pose(d,dt)}else pose(G.mode==='pause'?0:dt)}
 reset(save.lvl);
 const how='Drag, or use the arrow keys, to slide your squad. On the left, break open a colossus, or vault after vault of better and better help. On the right, stop the horde, shoot red gates until they turn blue, and break crates for better weapons. A boss is coming: get out of the red zones and shoot the golden mega crates.';
@@ -820,5 +820,7 @@ requestAnimationFrame(t=>{prev=t;frame(t)});
 <style>html{--fs-top:13px;--fs-right:122px}</style>
 <script src="fullscreen.js" data-show="#panel"></script>
 <script src="../plays.js" defer></script>
+<script src="../pads.js" defer></script>
+<script src="../pad.js" defer></script>
 </body>
 </html>
