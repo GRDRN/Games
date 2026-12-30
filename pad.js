@@ -111,7 +111,7 @@ html.padon,html.padon *{cursor:none!important}
   const K = '([A-Z]|Space|Shift|Esc|Tab|Enter|Ctrl)', R1 = new RegExp(`\\b([Pp]ress|[Hh]old|[Tt]ap|[Hh]it|[Uu]se|with|hold down) ${K}(?: or (?:${K}|the (?:left )?mouse button|click))?(?![\\w'’])`, 'g'), R2 = new RegExp(`(?:\\b[Cc]lick or ${K}|\\b${K} or [Cc]lick)(?![\\w'’])`, 'g'), R3 = new RegExp(`(^|[ ,(·:;])${K}(?: or ${K})?(?=:? [a-z]|:|$)(?! (?:and|of|is|was)\\b)`, 'g');
   const RP = new RegExp(`\\(${K}(?: or (?:${K}|click))?\\)`, 'g');
   const told = new WeakMap(); let swapped = new Set();
-  const TOUCH = [[/\b[Yy]our left thumb\b/g, 'the left stick'], [/\bLeft thumb\b/g, 'Left stick'], [/\bleft thumb\b/g, 'left stick'], [/(^|[.!] )Drag (?:the mouse |anywhere |anywhere else |across )?to look( around)?/g, '$1The right stick looks$2'], [/\b(?:drag|move) (?:the mouse |anywhere |anywhere else )?to look( around)?/g, 'the right stick looks$1'],
+  const TOUCH = [[/^(?:Click|Tap) (to put (?:it|them) (?:down|away))/, '✕ $1'], [/\b[Yy]our left thumb\b/g, 'the left stick'], [/\bLeft thumb\b/g, 'Left stick'], [/\bleft thumb\b/g, 'left stick'], [/(^|[.!] )Drag (?:the mouse |anywhere |anywhere else |across )?to look( around)?/g, '$1The right stick looks$2'], [/\b(?:drag|move) (?:the mouse |anywhere |anywhere else )?to look( around)?/g, 'the right stick looks$1'],
     [/\bW (?:to drive|to go|gas), (?:S (?:to brake|brakes?), )?A and D (?:to )?steer/g, () => 'R2 for gas, L2 to brake, left stick to steer'], [/\bGas on the right, wheel on the left/g, 'R2 for gas, L2 to brake, left stick to steer']];
   const R4 = new RegExp(`(^|[.!:] )${K}(?= (?:turns|crouches|raises|climbs|fires|boosts|drinks|fixes|walks|rolls|to roll|picks)\\b)`, 'g');
   const say = s => { const w = words(), g = (a, b) => w[a] || (b && w[b]); let t = s, moved = false;
@@ -149,6 +149,7 @@ html.padon,html.padon *{cursor:none!important}
     if (menu ? c.own === 'all' : c.own) { ring.style.display = cur.style.display = 'none'; was = b; paint(here); if (menu || c.own !== 'look') return; }
     if (!menu) {
       ring.style.display = cur.style.display = 'none'; const L = layout();
+      if ((hit('x') || hit('o')) && any('#paper')) setTimeout(() => { const e = any('#paper'); if (P.on && !P.menu && e) tap(e); }, 130); // a page held up in play: put it down, also where the game only knows a click
       P.x = lx; P.y = ly; if (latch && hyp(lx, ly) < .25 && !b.l3) { hold(latch, 0); latch = null; } P.rx = rx; P.ry = ry; P.l2 = eaten.has('l2') ? 0 : g.buttons[6]?.value || 0; P.r2 = eaten.has('r2') ? 0 : g.buttons[7]?.value || 0; P.held = b;
       for (const [n, a] of L) { if (!a) continue;
         if (n === 'ls' || n === 'rs' || n === 'dp') { const x = n === 'dp' ? (b.dr ? 1 : 0) - (b.dl ? 1 : 0) : n === 'ls' ? lx : rx, y = n === 'dp' ? (b.dd ? 1 : 0) - (b.du ? 1 : 0) : n === 'ls' ? ly : ry; if (a === 'look' || a === 'move') continue; const q = a === 'wasd' ? ['KeyD', 'KeyA', 'KeyS', 'KeyW'] : a === 'arrows' ? ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'] : a; [x > .38, x < -.38, y > .38, y < -.38].forEach((v, i) => { const k = n + i; if (v && !live[k] && q[i]) live[k] = [start(n, q[i])]; else if (!v && live[k]) { for (const f of live[k]) f?.(); delete live[k]; } }); continue; }
