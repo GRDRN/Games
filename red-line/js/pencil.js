@@ -1,0 +1,7 @@
+// Papaw's pencil, one line at every stop, written on whatever was handy. Which ones were found is kept for the end of the trip
+import {store} from './util.js';
+export const found=()=>store.get('pencil',{});
+export function mark(THREE,scene,{id,lines,p,ry=0,w,h,turn=false,size=.2}){const c=document.createElement('canvas'),W=turn?h:w,H=turn?w:h,k=1024/Math.max(W,H);c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(turn){x.translate(c.width,0);x.rotate(Math.PI/2);}
+ const cw=W*k,ch=H*k,z=ch*size;x.font=`${z}px pencil`;x.textBaseline='middle';x.textAlign='center';lines.forEach((s,i)=>{const y=ch*(i+.5)/lines.length;for(const[d,a]of[[0,.85],[1.6,.55]]){x.fillStyle=`rgba(28,28,32,${a})`;x.save();x.translate(cw/2+d+(i%2?.02:-.02)*cw,y+d*.6);x.rotate((i%2?-1:1)*.012);x.fillText(s,0,0,cw*.94);x.restore();}});
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.SrcColorFactor,toneMapped:false}));m.position.set(...p);m.rotation.y=ry;m.renderOrder=3;m.userData={nosh:1,noenv:1};scene.add(m);return m;}
+export const spot=(id,p,html,paper)=>({p,r:1.7,pri:0,lab:()=>'Read the pencil',act(){const f=found();f[id]=1;store.set('pencil',f);paper(html,'pen');}});
