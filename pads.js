@@ -31,7 +31,7 @@
     home: { menu: 'body', skip: '.cover', first: '.play' },
     // ---- walking games
     'call-him-in': { play: walk(LIGHT, ['s', 'KeyQ', 'Stay'], ['o', 'KeyR', 'Good boy'], ['t', 'Tab', 'Notebook']) },
-    'dont-scroll-down': { play: walk(['o', 'KeyC', 'Creep'], ['r2', 'KeyQ', 'Throw'], ['l2', 'Space', 'Close your eyes']), first: '#down|#list button|#list a|#list li|.go' },
+    'dont-scroll-down': { play: walk(['o', 'KeyC', 'Creep'], ['r2', 'KeyQ', 'Throw'], ['l2', 'Space', 'Close your eyes']), wait: '#fBack', back: '#fBack', first: '#down|#list button|#list a|#list li|.go' },
     'drowned-watch': { say: [[/Mouse, or A and D, to turn|Drag left or right to turn/, 'Left stick turns']], play: walk(LIGHT, ['t', 'Tab', 'List'], ['dp', 'arrows', 'Dial']), menu: '#title,#pause,#opts,#end,#watches' },
     'holler-radio': { play: walk(LIGHT, ...num, ['dp', '', 'Choose words']), menu: '#title,#pause,#opts,#end,#chap,#docB button', keys: '#pick b,#pick i,#pick span', words: ARW, say: [[/1 to 4 to choose/, 'D-pad to choose']] },
     'home-by-nine': { play: walk(['l2', 'KeyQ', 'Look closer']).map(r => r[0] === 'x' ? ['x', 'KeyE', ''] : r), say: [[/hold the mouse button/, 'hold L2']] },
@@ -40,7 +40,7 @@
     'near-mint': { say: [[/Drag to tilt/, 'Use the right stick to tilt'], [/Click the card/, 'Pick the card']], play: walk(LIGHT, ['l2', 'KeyQ', 'Raise a card'], ['t', 'KeyL', 'List'], ...num, ['dp', '', 'Answer']), keys: '#bar b,#bar i,#bar span', words: ARW },
     'penny-sleeve': { css: BADGE('#btns button', { E: '✕', Q: '□', R: '△', F: '○' }), play: [MV, LK, ['x', 'KeyE', 'Use'], ['s', 'KeyQ', 'Second action'], ['t', 'KeyR', 'Third action'], ['o', 'KeyF', ''], ['cr', 'Tab', 'Order book'], ['l1', 'Tab', ''], RUN, OP], menu: '#over,#title', back: '[data-a=shut],[data-a=b],[data-a=no]' },
     'put-it-back': { play: walk(LIGHT, ['t', 'Tab', 'List'], ['o', 'KeyC', 'Walk slowly']) },
-    'red-line': { css: BADGE('#rad.key button', ARW), play: walk(LIGHT, ['o', 'KeyC', 'Walk slowly'], ['l2', 'Space', 'Hold breath'], ['s', 'KeyQ', ''], ...num), first: '#cont|#go|#go2', menu: '#title,#pause,#opts,#card,#map,#hint,#intro,#nmb', words: ARW, keys: '.kn,#pick b' },
+    'red-line': { css: BADGE('#rad.key button', ARW), play: walk(LIGHT, ['o', 'KeyC', 'Walk slowly'], ['l2', 'Space', 'Hold breath'], ['s', 'KeyQ', ''], ...num), first: '#cont|#go|#go2', menu: '#title,#pause,#opts,#card,#map,#hint,#intro,#nmb', cursor: () => !!any('#map'), hop: '#title,#pause,#opts,#card,#intro,#nmb', say: [[/Drag the map around\. Tap a circle\./, 'Hold ✕ and move the left stick to drag the map. Point at a circle and press ✕.']], words: ARW, keys: '.kn,#pick b' },
     'sunday-matinee': { play: walk(LIGHT, ['t', 'Tab', 'Notes']) },
     'say-it-back': { play: walk(['l2', 'KeyQ', 'Left glove'], ['r2', 'KeyR', 'Right glove']), menu: '#title,#dead,#pause,#end,#note', back: '#nClose,#pGo', say: [[/Left and right mouse button \(or \S+ and \S+\)|Left and right mouse button/, 'L2 and R2'], [/Left click fires the left glove, right click the right one\. Click again/, 'L2 fires the left glove, R2 the right one. Press again']] },
     'say-again': { play: walk(['o', 'KeyC', 'Go low'], ['r2', '#throw', 'Hold to aim, let go to throw'], ['s', 'KeyQ', 'Flare'], ['cr', 'Enter', '']), menu: '#title:not([hidden]),#paused,#dead,#end,#load2,#settings,#chapters,#page', words: { Click: 'R2' }, say: [[/the left mouse button/, 'R2'], [/click your mouse/, 'press R2']] },
@@ -68,7 +68,7 @@
     'thumbprint': { play: [['ls', 'arrows', 'Walk'], ['dp', 'arrows', ''], ['x', 'Space', 'Use'], ['s', 'Space', ''], OP], isMenu: () => !!any('#title,#menu,#end,#black'), also: '#black.on,#black:has(.on)', words: { Space: '✕', E: '□' } },
     // ---- pointing, cards and talk
     'estate-sale': { ...PT, menuKeys: { op: () => PAD.tap(any('#pause') ? '#res' : '#bMenu') }, play: [...PT.play, ['op', '', 'Pause']], hop: '#title,#pause,#opts,#pickday,#end,#panel,#day' }, 'nobody-locks': { ...PT, hop: '#title,#menu,#card,#dlg:has(button)', rs: (x, y, dt, cx, cy) => { if (Math.abs(y) > .3) PAD.wheel(cx, cy, y * 60); } },
-    'second-slice': { ...PT, hop: '#title .btns,.set,#sheet button', rs: x => { if (Math.abs(x) > .4 && !PT.t) { PAD.key(x < 0 ? 'ArrowLeft' : 'ArrowRight'); PT.t = setTimeout(() => PT.t = 0, 130); } } },
+    'second-slice': { ...PT, menuKeys: { op: '[aria-label=Settings]' }, play: [...PT.play, ['op', '', 'Settings']], hop: '#title .btns,.set,#sheet button', rs: x => { if (Math.abs(x) > .4 && !PT.t) { PAD.key(x < 0 ? 'ArrowLeft' : 'ArrowRight'); PT.t = setTimeout(() => PT.t = 0, 130); } } },
     'sleep-eyes': { ...PT, hop: '#menu,#end', menuKeys: { du: 'Digit1', dr: 'Digit2', dd: 'Digit3', dl: 'Digit4', t: 'KeyH', s: 'KeyL' }, play: [['ls', '', 'Point'], ['x', '', 'Touch, hold to turn'], ['dp', '', 'Tools'], ['t', '', 'Book'], ['s', '', 'Lamp'], ['op', '', 'Pause']], rs: (x, y, dt, cx, cy) => { if (Math.abs(y) > .4) PAD.wheel(cx, cy, y * 40); } },
     'little-smolder': { ...PT, hop: '#over,#sheet.on,.sheet' },
     'saint-orrin': { isMenu: () => true, nofocus: false, also: '.hc,[data-c],#hand>*', back: '#shut', first: '#sit|textarea|input:not([type=range])|#send' }, 'maybury': { isMenu: () => true, also: '[data-a],.hc,.cr', back: '[data-a=close],[data-a=back]', first: CARDS },
