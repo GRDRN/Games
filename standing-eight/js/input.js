@@ -1,5 +1,5 @@
 // Keyboard, touch and up to two controllers, turned into the same two things: a fight pad and menu presses.
-import {blankPad} from './sim.js';import {wake} from './snd.js';
+import {blankPad} from './sim.js';import {wake} from './snd.js';import {gamepads} from './gamepads.js';
 const $=s=>document.querySelector(s),K={},T={mx:0,my:0,guard:false,low:false,q:[]};
 export const IN={kind:matchMedia('(pointer:coarse)').matches?'touch':'keys',menu:[],pads:0,used:0};
 const seen=k=>{if(IN.kind!==k){IN.kind=k;document.body.dataset.kind=k}};document.body.dataset.kind=IN.kind;
@@ -22,7 +22,7 @@ export function touch(){
  document.addEventListener('contextmenu',e=>e.preventDefault())}
 // ---- controllers: index 0 is player one unless the keyboard or the screen is in use
 const was=[{},{}],rep=[0,0];let pq=[[],[]],ps=[null,null];
-export function poll(dt,two){let l=[];try{l=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&(p.mapping==='standard'||p.buttons.length>=12))}catch(e){}IN.pads=l.length;ps=[null,null];
+export function poll(dt,two){let l=[];l=gamepads(two).filter(p=>p.mapping==='standard'||p.buttons.length>=12);IN.pads=l.length;ps=[null,null];
  l.slice(0,2).forEach((p,i)=>{const pl=two&&l.length===1?1:i;const b=n=>!!(p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.4)),w=was[i];let x=p.axes[0]||0,y=p.axes[1]||0;if(Math.abs(x)<.25)x=0;if(Math.abs(y)<.3)y=0;if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;
   const now={0:b(0),1:b(1),2:b(2),3:b(3),9:b(9),u:y<-.55,d:y>.55,l:x<-.55,r:x>.55,ry:(p.axes[3]||0)>.6,rb:Math.abs(p.axes[2]||0)>.6};const hit=k=>now[k]&&!w[k];
   if(Object.keys(now).some(hit)){if(pl===0||!two)seen('pad');IN.used++;wake()}

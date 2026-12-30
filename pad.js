@@ -12,18 +12,37 @@
   const GLYPH = { x: '✕', o: '○', s: '□', t: '△', l1: 'L1', r1: 'R1', l2: 'L2', r2: 'R2', cr: 'Create', op: 'Options', l3: 'L3', r3: 'R3', du: 'D-pad up', dd: 'D-pad down', dl: 'D-pad left', dr: 'D-pad right', dp: 'D-pad', ls: 'Left stick', rs: 'Right stick', tp: 'Touchpad' };
 
   // ---- the controllers ------------------------------------------------------------------------------------------
-  const raw = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
-  // A PS5 or PS4 controller that the browser has no layout for (some Firefox versions on Linux) reports its own order.
-  const tidy = g => {
-    if (!g || g.mapping === 'standard' || !/054c|dualsense|dualshock|wireless controller/i.test(g.id) || g.axes.length < 6) return g;
-    const b = g.buttons, z = { pressed: false, touched: false, value: 0 }, a = g.axes, trig = v => { const n = clamp((v + 1) / 2, 0, 1); return { pressed: n > .3, touched: n > 0, value: n }; }, bt = v => ({ pressed: v, touched: v, value: v ? 1 : 0 });
-    return { id: g.id, index: g.index, connected: g.connected, mapping: 'standard', timestamp: g.timestamp, vibrationActuator: g.vibrationActuator, axes: [a[0], a[1], a[3], a[4]], buttons: [b[0], b[1], b[3], b[2], b[4], b[5], trig(a[2]), trig(a[5]), b[8] || z, b[9] || z, b[11] || z, b[12] || z, bt(a[7] < -.5), bt(a[7] > .5), bt(a[6] < -.5), bt(a[6] > .5), b[10] || z] };
-  };
-  const rank = new Map(); let last = -1;
-  const busy = g => g.buttons.some(b => b.pressed || b.value > .3) || g.axes.slice(0, 4).some(v => Math.abs(v) > .5);
-  const list = () => { let l = []; try { l = [...raw()].filter(g => g && g.connected).map(tidy); } catch { } for (const g of l) if (busy(g)) { if (!rank.has(g.index)) rank.set(g.index, rank.size); last = g.index; } return l; };
+  // Controllers in one shape, whatever the browser: standard button order, triggers 0 to 1. The three games with their own controller code (fair-day-arcade, tolly, standing-eight) hold the same code in js/gamepads.js.
+  // Firefox on Linux needs it. Steam's virtual controller (28de-11ff, what a Steam Deck hands to every browser started from Steam)
+  // comes through with Square and Triangle swapped, before Firefox 151 the triggers are extra axes, and very old versions report
+  // the raw Linux order. One controller can also show up twice there, as itself and as Steam's copy.
+  const pads = (() => {
+    const raw=navigator.getGamepads?navigator.getGamepads.bind(navigator):()=>[],Z={pressed:false,touched:false,value:0},live=new Set(),rank=new Map(),copy=new Set();let last=-1,lastAt=0;
+    const bt=v=>({pressed:v,touched:v,value:v?1:0});
+    // a trigger axis rests at -1 but reads 0 until it first moves
+    const trig=(g,i,b)=>{const v=g.axes[i],k=g.index+g.id+i;if(v)live.add(k);if(!live.has(k))return b||Z;const n=Math.max(0,Math.min(1,(v+1)/2));return{pressed:n>.3,touched:n>0,value:n}};
+    function tidy(g){
+     if(!g)return g;const b=[...g.buttons],a=g.axes,out=(axes,buttons)=>({id:g.id,index:g.index,connected:g.connected,mapping:'standard',timestamp:g.timestamp,vibrationActuator:g.vibrationActuator,axes,buttons});
+     if(g.mapping==='standard'){const ff=/^[0-9a-f]{4}-[0-9a-f]{4}-/.test(g.id),steam=/^28de-11ff-/.test(g.id),extra=ff&&a.length===6;if(!steam&&!extra)return g;if(steam)[b[2],b[3]]=[b[3],b[2]];if(extra){b[6]=trig(g,4,b[6]);b[7]=trig(g,5,b[7])}return out([...a].slice(0,4),b)}
+     const sony=/054c|dualsense|dualshock|wireless controller/i.test(g.id)&&b.length>12;if(!sony&&!/28de|045e|x-?box|xinput/i.test(g.id)||a.length<8||b.length<11)return g;
+     const o=sony?[0,1,3,2,4,5,8,9,11,12,10]:[0,1,2,3,4,5,6,7,9,10,8],p=o.map(i=>b[i]||Z);
+     return out([a[0],a[1],a[3],a[4]],[...p.slice(0,6),trig(g,2),trig(g,5),...p.slice(6,10),bt(a[7]<-.5),bt(a[7]>.5),bt(a[6]<-.5),bt(a[6]>.5),p[10]])}
+    const busy=g=>g.buttons.some(b=>b.pressed||b.value>.3)||g.axes.slice(0,4).some(v=>Math.abs(v)>.5);
+    const steam=g=>/28de/i.test(g.id),same=(p,q)=>steam(p)!==steam(q)&&(p.buttons.some((b,i)=>i<17&&b.pressed&&q.buttons[i]?.pressed)||[0,1,2,3].some(i=>Math.abs(p.axes[i])>.5&&Math.abs(p.axes[i]-q.axes[i])<.35));
+    // two: every controller, the first one touched first, without copies. Otherwise: only the one in use.
+    function gamepads(two){
+     let l=[];try{l=[...raw()].filter(g=>g&&g.connected).map(tidy)}catch(e){}const t=performance.now(),act=l.filter(busy);
+     for(const g of act)if(!rank.has(g.index)&&!copy.has(g.index)){if(act.some(q=>rank.has(q.index)&&same(g,q)))copy.add(g.index);else rank.set(g.index,rank.size)}
+     for(const s of[rank,copy])for(const i of[...s.keys()])if(!l.some(g=>g.index===i))s.delete(i);
+     const use=two?act.filter(g=>!copy.has(g.index)):act,has=(two?l.filter(g=>!copy.has(g.index)):l).some(g=>g.index===last);
+     if(use.some(g=>g.index===last))lastAt=t;else if(use.length&&(t-lastAt>250||!has)){last=use[0].index;lastAt=t}
+     if(two)return l.filter(g=>!copy.has(g.index)).sort((a,b)=>(rank.get(a.index)??99)-(rank.get(b.index)??99));
+     const g=l.find(q=>q.index===last)||l[0];return g?[g]:[]}
+    return { gamepads, busy, raw, last: () => last };
+  })();
+  const busy = pads.busy, list = () => pads.gamepads(cfg().two);
   // The Deck's own controls count as a controller too. Games with their own controller code get the one in use first.
-  try { navigator.getGamepads = () => { const l = list(), c = cfg(); if (P.on && (P.menu || eaten.size)) return []; if (c.two) return l.sort((a, b) => (rank.get(a.index) ?? 9) - (rank.get(b.index) ?? 9)); const g = l.find(q => q.index === last) || l[0]; return g ? [g] : []; }; } catch { }
+  try { navigator.getGamepads = () => { const l = list(); if (P.on && (P.menu || eaten.size)) return []; return l; }; } catch { }
 
   // ---- which game ------------------------------------------------------------------------------------------------
   const id = (D.currentScript?.dataset.game) || location.pathname.replace(/index\.html$|\/$/g, '').split('/').filter(Boolean).pop() || 'home';
@@ -139,7 +158,7 @@ html.padon,html.padon *{cursor:none!important}
   const curve = (x, y) => { const l = hyp(x, y); if (l < .16) return [0, 0]; const k = Math.min(1, (l - .16) / .8) / l; return [x * k, y * k]; };
   const cursor = () => { const c = cfg(), q = typeof c.cursor === 'function' ? c.cursor() : c.cursor; return !!q && !(c.hop && any(c.hop)); };
   const frame = () => {
-    requestAnimationFrame(frame); const t = now(), dt = Math.min(.05, (t - t0) / 1000); t0 = t; const l = list(), g = l.find(q => q.index === last); if (!g) return; if (!P.on) { if (busy(g)) wake(); else return; }
+    requestAnimationFrame(frame); const t = now(), dt = Math.min(.05, (t - t0) / 1000); t0 = t; const l = list(), g = l.find(q => q.index === pads.last()); if (!g) return; if (!P.on) { if (busy(g)) wake(); else return; }
     const c = cfg(), b = {}; g.buttons.forEach((q, i) => { if (NAMES[i]) b[NAMES[i]] = q.pressed || q.value > .35; }); if (b.tp) b.cr = true; const hit = n => b[n] && !was[n];
     const [lx, ly] = curve(g.axes[0] || 0, g.axes[1] || 0), [rx, ry] = curve(g.axes[2] || 0, g.axes[3] || 0);
     if (t > mounted) { mounted = t + 200; mount(); } if (document.hidden || !D.hasFocus() && !window.__padtest) { letGo(); was = b; return; }
@@ -175,6 +194,6 @@ html.padon,html.padon *{cursor:none!important}
   };
   const me = $('script[src^="fullscreen.js"]')?.dataset.show; // the full screen button already knows which screens are menus
   P.tap = s => { const e = typeof s === 'string' ? $(s) : s; if (e) tap(e); }; P.key = tapKey; P.any = any; P.wheel = (x, y, d) => { const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: d, clientX: x, clientY: y }); (D.elementFromPoint(x, y) || D.body).dispatchEvent(e); };
-  P.rumble = (s, w, ms) => { try { const g = [...raw()].find(q => q && q.index === last); if (P.on) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: w }); } catch { } };
+  P.rumble = (s, w, ms) => { try { const g = [...pads.raw()].find(q => q && q.index === pads.last()); if (P.on) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: w }); } catch { } };
   requestAnimationFrame(frame);
 })();

@@ -1,4 +1,5 @@
 // Keyboard, touch and gamepad, all turned into the same few moves.
+import {gamepads} from './gamepads.js';
 export const I={x:0,up:0,down:0,jump:0,dev:'key',on:{},P:{jump:0,throw:0,plant:0,pause:0,ok:0,back:0,nx:0,ny:0}};
 const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d',Space:'jump',KeyZ:'jump',KeyK:'jump',KeyX:'throw',KeyJ:'throw',KeyC:'plant',KeyL:'plant',KeyE:'plant',Escape:'pause',KeyP:'pause',Enter:'ok'};
 const k={},pad={},t={x:0,y:0,jump:0};let last={};
@@ -9,12 +10,12 @@ addEventListener('keyup',e=>{const a=K[e.code];if(a)k[a]=0});addEventListener('b
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch')set('touch');else if(I.dev==='touch'&&e.pointerType==='mouse')set('key')},true);
 // PlayStation layout: Cross jumps, Square throws, Circle plants, Options pauses
 const B={0:'jump',2:'throw',1:'plant',9:'pause',3:'throw',7:'throw',12:'u',13:'d',14:'l',15:'r'};
-export function poll(){const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(q=>q&&q.connected&&q.buttons.length>=10);let gx=0,gy=0,gj=0;
+export function poll(){const g=gamepads().find(q=>q.buttons.length>=10);let gx=0,gy=0,gj=0;
   if(g){for(const i in B){const d=!!(g.buttons[i]&&g.buttons[i].pressed);if(d&&!last[i]){set('pad');I.padName=/xbox|xinput|045e/i.test(g.id)?'xb':'ps';press(B[i])}last[i]=d;if(d){const a=B[i];if(a==='l')gx=-1;if(a==='r')gx=1;if(a==='u')gy=-1;if(a==='d')gy=1;if(a==='jump')gj=1}}
     const x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)>.3)gx=x;if(Math.abs(y)>.55)gy=y;if(Math.abs(x)>.5||Math.abs(y)>.55)set('pad');const sx=Math.abs(x)>.6?Math.sign(x):0,sy=Math.abs(y)>.6?Math.sign(y):0;if(sx&&sx!==last.sx)I.P.nx=sx;if(sy&&sy!==last.sy)I.P.ny=sy;last.sx=sx;last.sy=sy}
   I.x=(k.r?1:0)-(k.l?1:0)||gx||t.x;I.up=k.u||gy<-.5||t.y<-.55;I.down=k.d||gy>.5||t.y>.6;I.jump=!!(k.jump||gj||t.jump);return I}
 export const take=a=>{const v=I.P[a];I.P[a]=0;return v};export const clear=()=>{for(const a in I.P)I.P[a]=0};
-export function rumble(s,w,ms){if(I.dev!=='pad')return;try{const g=[...navigator.getGamepads()].find(q=>q);g&&g.vibrationActuator&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:s,weakMagnitude:w}).catch(()=>{})}catch(e){}}
+export function rumble(s,w,ms){if(I.dev!=='pad')return;try{const g=gamepads()[0];g&&g.vibrationActuator&&g.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:s,weakMagnitude:w}).catch(()=>{})}catch(e){}}
 export function touch(root){const st=root.querySelector('#stick'),nb=st.firstElementChild;let id=null,r;
   const mv=e=>{const R=r.width/2,dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-r.height/2)/R,l=Math.hypot(dx,dy)||1,c=Math.min(1,l);t.x=Math.abs(dx)>.18?Math.max(-1,Math.min(1,dx*1.7)):0;t.y=Math.abs(dy)>Math.abs(dx)*.8?dy:0;nb.style.transform=`translate(${dx/l*c*R*.55}px,${dy/l*c*R*.55}px)`};
   const zone=root.querySelector('#zone');zone.addEventListener('pointerdown',e=>{if(id!==null)return;e.preventDefault();id=e.pointerId;r=st.getBoundingClientRect();try{zone.setPointerCapture(id)}catch(q){}mv(e)});zone.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
