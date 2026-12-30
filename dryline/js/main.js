@@ -81,7 +81,7 @@ function radar(cv,span,px,full){const s=S,st=s.st,tr=s.tr,x=cv.getContext('2d');
 const el={view:$('#view'),cash:$('#cash'),mph:$('#mph'),wnd:$('#wnd'),wb:$('#wnd b'),hp:$('#hp i'),wh:$('#where'),ws:$('#where span'),wa:$('#where svg'),say:$('#say'),tip:$('#tip'),rec:$('#rec'),rb:$('#rec b'),sh:$('#shot i'),st:$('#shot span'),wheel:$('#wheel'),hurt:$('#hurt')};let hudT=0,rT=0,shown=0;
 // ten seconds without getting closer (the storm coming to you while parked doesn't count): point to the tornado or the storm, or ring the button that earns from it
 const nh=nextHint({root:$('#hud'),z:9,near:60}),nhf=closer(60),nhl={},nhc=(k,d)=>nhl[k]&&Math.abs(S.tr.v||0)<2?nhl[k]:(nhl[k]=nhf(k,d)),onG=T=>T.k>.15;
-function nextUp(s){const T=s.w?.near,q=s.st.tors.some(T=>T.on&&!T.rep);if(q)return{key:'rep',target:$('#bR')};if(s.film)return null;
+function nextUp(s){if(s.spk||s.tr.fly)return null;const T=s.w?.near,q=s.st.tors.some(T=>T.on&&!T.rep);if(q)return{key:'rep',target:$('#bR')};if(s.film)return null;
  if(T){const d=Math.hypot(T.x-s.tr.x,T.z-s.tr.z);if(d<900)return{key:'film',target:$('#bF')};return{key:nhc('tor',d),target:[T.x,60,T.z]}}
  const d=Math.hypot(s.st.mx-s.tr.x,s.st.mz-s.tr.z);return d<700?null:{key:nhc('storm',d),target:[s.st.mx,90,s.st.mz]}}
 function hud(dt){const s=S,c=s.c,tr=s.tr;{const g=s.tut>=0&&!$('#tip').hidden||c.done?null:nextUp(s);nh.see(dt,cam,{pause:!g||!$('#big').hidden,...g,from:[tr.x,tr.y,tr.z]})}hudT+=dt;rT+=dt;el.wheel.style.transform=`rotate(${(inp.steer||s.ks||0)*170}deg)`;const lost=c.dmg-(s.ld??c.dmg);s.ld=c.dmg;s.hv=Math.max(0,(s.hv||0)-dt*1.2)+lost*.12;el.hurt.style.opacity=Math.min(.75,s.hv);
