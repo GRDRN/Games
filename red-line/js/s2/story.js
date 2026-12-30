@@ -18,6 +18,12 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got)return '';switch(S.step){
  case'house':return ['Set the stand on the brass plate, up on the stage','Screw in the bulb','Lay out the cord and plug it in','Turn on the lamp'][f.hs||0];
  case'row':return S.row?.ph==='done'?'':'Get off the stage and out of the aisle';
  case'leave':return f.two?'Leave by the stage door':'Read the note on the stage door';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f;if(f.trip===1)return hAt(3);switch(S.step){case'note':return hAt(1);case'power':return f.in?hAt(3):hAt(2);case'office':return !f.sw?hAt(5):f.log?hAt(14):W.doors.mgr.to<.5&&zone(P.x,P.z)!=='office'?hAt(11):hAt(13);
+ case'parts':return nrOf([['stand',15],['bulb',16],['cord',17]].filter(q=>!f[q[0]]).map(q=>hAt(q[1])));case'six':return f.open?[4.5,1.2,-22.4]:hAt(18);case'house':return hAt(19+Math.min(3,f.hs||0));case'row':return S.row?.ph==='done'?null:[8,1,-27.4];case'leave':return hAt(23);}return null;}
+export const under=(x,z)=>P.y||0;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='lyric'?s:null;};const save=()=>store.set('save',{at:'lyric',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

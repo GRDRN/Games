@@ -22,6 +22,12 @@ function goal(){const f=S.f,z=S.z;if(S.mode!=='play'||S.got)return '';if(S.V&&S.
  case'hide':return 'Listen for her';
  case'stairs':case'row':return S.hold||S.sat?(S.sat?'Stay with her':'Go where she leads you'):'Take her hand';
  case'out':return z==='fac'?'Go back to the truck':'';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f,z=S.z,l=P.l,sx=P.x>0?4.62:-4.62,UP=[sx,1.4,11.2],DN=[sx,hgt(sx,12.6,1)+.8,12.9],SB=[-8.9,.9,-28.4],SU=[-8.9,.2,-29.2],IN_=[0,1.4,19.8];const lv=(t,x)=>l===t?x:l===1?DN:l===2?SU:t===1?UP:SB;if(S.V&&S.V.on)return null;
+ switch(S.step){case'note':return hAt(0);case'lobby':case'seat':return z==='fac'?IN_:lv(1,hAt(f.sold?2:1));case'box':return lv(0,hAt(4));case'under':return f.half?null:lv(2,hAt(5));case'organ':return lv(2,hAt(6));case'lamp':return lv(B.l,hAt(7));case'walk':case'hide':case'stairs':case'row':return S.sat||!B.vis?null:lv(B.l,hAt(7));case'out':return z==='fac'?hAt(9):lv(0,[0,1.4,21.6]);}return null;}
+export const under=(x,z)=>hgt(x,z,P.l);
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='orpheum'?s:null;};const save=()=>store.set('save',{at:'orpheum',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

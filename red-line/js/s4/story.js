@@ -20,6 +20,12 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got)return '';if(S.rd&&S.rd.st
  case'bed':return S.pull?'':f.p3?'Go back to the ferry':'Pull the last stake';
  case'home':return S.onF?'':'Go back to the ferry';
  case'truck':return f.four?'Walk to the truck':'Go back to the truck';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f;if(S.rd&&S.rd.st!=='done'&&S.rd.on)return null;switch(S.step){case'note':return hAt(1);case'house':return isIn(P.x,P.z)?hAt(4):hAt(W.sd.to<.5?2:W.door.to<.5?3:4);case'st1':return !f.pul?hAt(5):S.pull?null:hAt(6);case'ferry':return S.onF?null:hAt(9);
+ case'st2':return S.pull?null:f.p2?[BED[0],1,BED[1]]:hAt(7);case'bed':return S.pull?null:f.p3?hAt(10):hAt(8);case'home':return S.onF?null:hAt(10);case'truck':return f.four?[TRUCK[0],1,TRUCK[1]]:hAt(13);}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='fouke'?s:null;};const save=()=>store.set('save',{at:'fouke',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

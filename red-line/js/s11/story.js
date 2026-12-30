@@ -26,6 +26,12 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got||S.sit)return '';
  case'pull':return 'Pull the string on the keg, at the far mouth';
  case'truck':return 'Go back to the truck';
  case'leave':return f.fs?'':'Turn the key';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i];if(h.c)return inTruck(h.c,new THREE.Vector3()).toArray();const p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f;switch(S.step){case'drive':return S.dr>=1?hAt(1):null;case'stall':return f.k1?hAt(2):hAt(1);case'note':return hAt(3);case'far':return[FAR[0],1.2,FAR[1]];case'keg':return hAt(4);case'house':return[HOU[0]+2.2,HF+1,-32.95];case'three':{const c=f.c;if(c)return c==='mbox'&&W.lid>.35?null:hAt({bell:12,mbox:13,cradle:14}[c]);const n=nHome();if((f.p||0)<n||n===3&&f.p<4)return hAt(15+Math.min(3,f.p||0));if(n===3)return null;return nrOf([['bell',8],['mbox',9],['cradle',10]].filter(q=>!f.h?.[q[0]]).map(q=>hAt(q[1])));}
+ case'pull':return S.pull?null:hAt(4);case'truck':return hAt(20);case'leave':return f.fs?null:hAt(1);}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='tunnel'?s:null;};const save=()=>store.set('save',{at:'tunnel',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers
@@ -163,7 +169,7 @@ export function tick(dt){if(S.mode==='off')return;S.t+=dt;if(S.reading){if(IN.us
  if(S.mode==='play'){if(IN.light){if(!S.sit||S.fl){torch.on=!torch.on;snd.play('click',{v:.6});}IN.light=0;}pick();if(IN.use){IN.use=0;if(hot)hot.act();}}else IN.use=IN.light=0;
  if(S.sit){P.vx=P.vz=P.sp=0;P.tr=P.turn;if(S.step==='drive')driveTick(dt);leaveTick(dt);const d=Math.atan2(Math.sin(P.yaw-S.hd),Math.cos(P.yaw-S.hd));P.yaw=S.hd+clamp(d,-1.9,1.9);P.turn=0;}else walk(dt);
  trains(dt);events(dt);hunt(dt);gotTick(dt);pullTick(dt);peekTick(dt);carryTick(dt);sides(dt);cam0(dt);common(dt);hud();}
-function hud(){const g=goal(),o=$('obj');if(o.textContent!==g)o.textContent=g;const p=$('prompt'),h=S.mode==='play'&&hot&&!S.got?hot:null,l=h?h.L:'';if(p.textContent!==l)p.textContent=l;p.classList.toggle('on',!!l);const u=$('bUse');u.classList.toggle('on',!!l);$('bLight').classList.toggle('lit',torch.on);}
+function hud(){const g=goal(),o=$('obj');if(o.textContent!==g)o.textContent=g;const p=$('prompt'),h=S.mode==='play'&&hot&&!S.got?hot:null,l=h?h.L:'';if(p.textContent!==l)p.textContent=l;p.classList.toggle('on',!!l);if($('useT').textContent!==l)$('useT').textContent=l;const u=$('bUse');u.classList.toggle('on',!!l);$('bLight').classList.toggle('lit',torch.on);}
 function events(dt){here();const f=S.f,s=o4[0],b=inBore();
  if(S.step==='far'){if(S.cry>0&&!f.cs&&(S.cry-=dt)<=0){S.cry=rnd(9,13);if(s<TL-7)pl('cry11',[FAR[0],1.2,FAR[1]],store.get('cry',1)?.75:0,{ref:9});}
   if(!f.pk&&b&&s>TRUCKS+5.5){f.pk=1;A.m='peel';A.t=0;M.sqT=0;A.rm=0;A.ts=s-1;A.sp=1.25;pl('peel11',[M.x,1.8,M.z],1,{ref:4});}

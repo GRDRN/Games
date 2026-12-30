@@ -72,7 +72,7 @@
     $('#sb').replaceChildren($('template', g).content.cloneNode(true));
     const from = $('.play', g), play = $('.play', sheet);
     play.href = from.href; play.target = from.target; play.rel = from.rel;
-    sheet.showModal();
+    sheet.showModal(); sheet.scrollTop = 0;
   }));
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('.how')) sheet.close(); });
 })();
