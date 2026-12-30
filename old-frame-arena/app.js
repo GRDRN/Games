@@ -213,7 +213,7 @@
   // ---------- playing a friend ----------
   // Both devices play the whole match from the same shuffle and tell each other only the answers they give. Each page keeps the other hand face down.
   // pal: the live connection. heard: the friend's answers by their place in the game. S.friend: what a match needs to find its way back.
-  let pal = null, stuck = false; const LOST = {}, VER = '1.45', HOME = document.documentElement.dataset.home || '', ANSWERS = 3000;
+  let pal = null, stuck = false; const LOST = {}, VER = '1.46', HOME = document.documentElement.dataset.home || '', ANSWERS = 3000;
   let chat = null; const chatBtn = cls => PM.talk.on() ? `<button class="sayb ${cls}" data-a="chat" aria-label="Chat${PM.talk.unread() ? `, ${PM.talk.unread()} new` : ''}">${PM.talk.ICON}${cls ? 'Chat' : ''}<em${PM.talk.unread() ? '' : ' hidden'}>${PM.talk.unread()}</em></button>` : '', chatBtns = () => { for (const b of document.querySelectorAll('.sayb')) { const e = b.querySelector('em'), n = PM.talk.unread(); e.textContent = n; e.hidden = !n; b.setAttribute('aria-label', n ? `Chat, ${n} new` : 'Chat'); } };
   const say = m => { if (pal && pal.link) pal.link.send(m); }, answered = () => pal && !pal.broken && pal.heard.has(M.answers.length);
   // Far behind the friend, as after a reload: go through what happened without the pauses.
@@ -599,15 +599,21 @@
     <h2>Your ${FORMATS[format].title} decks</h2>${build.shelf(format)}
     <h2>${FORMATS[format].title} deck guides</h2><p>Every deck has its own page with how it plays, its list, good and bad matchups, sideboard plans and its cover picture.</p>
     <div class="decks guides">${kin().map(k => pageTile(k, `<span class="soft">${standing(k)}</span>`)).join('')}</div>
-    <p class="soft">Version 1.45. ${HOME ? 'A fan-made practice tool, free, with no ads. The paintings and frames were made for it, and no official card pictures or logos are used.' : 'A private practice tool with its own card paintings and frame.'} Deck pictures are read on your device by Tesseract (Apache License 2.0). Card names and rules text belong to Wizards of the Coast, which has nothing to do with this game.</p></section></div>`;
+    <p class="soft">Version 1.46. ${HOME ? 'A fan-made practice tool, free, with no ads. The paintings and frames were made for it, and no official card pictures or logos are used.' : 'A private practice tool with its own card paintings and frame.'} Deck pictures are read on your device by Tesseract (Apache License 2.0). Card names and rules text belong to Wizards of the Coast, which has nothing to do with this game.</p></section></div>`;
     drawSheet();
   }
   function siding() { leaveTable();
     if (S.friend && S.friend.sides && S.friend.sides[ME]) return held();
-    const l = S.lists[ME], ok = count(l.main) >= 60 && count(l.side) <= 15, row = (x, a, t) => x[1] ? `<div data-card="${esc(x[0])}">${x[1]}<span>${esc(x[0])}</span>${B(`peek:${x[0]}`, 'Read', 'quiet')}${B(`${a}:${x[0]}`, t)}</div>` : '';
-    app.innerHTML = `<div class="front" style="grid-template-rows:auto"><section style="margin:auto"><h1 style="font-size:40px">Sideboard for game ${S.score[0] + S.score[1] + 1}</h1><p>You ${S.score[ME]}, ${foeIn()} ${S.score[AI]}. ${S.first === ME ? 'You play first.' : foe() + ' plays first.'} ${S.friend ? 'They are sideboarding too.' : 'It has sideboarded too.'}</p><div class="go"><button class="main" data-a="game" ${ok ? '' : 'disabled'}>Start game</button>${B('plan', 'Use a suggested plan')}${B('unplan', 'Back to the original 60')}${chatBtn('wide')}</div>${ok ? '' : '<p>You need at least 60 main deck cards and at most 15 in the sideboard.</p>'}
-    ${PM.written(S.decks[ME], S.decks[AI]) ? `<p>${esc(PM.written(S.decks[ME], S.decks[AI]).why)}</p>` : ''}
-    <div class="cols"><div><h2>Main deck, ${count(l.main)}</h2><div class="rowlist">${l.main.map(x => row(x, 'out', 'Out')).join('')}</div></div><div><h2>Sideboard, ${count(l.side)}</h2><div class="rowlist">${l.side.map(x => row(x, 'in', 'In')).join('')}</div></div></div></section></div>`;
+    // Every card of the 75 keeps its place in one list, with how many are in the deck for the next game.
+    const l = S.lists[ME], D = DECKS[S.decks[ME]], num = (L, n) => (L.find(x => x[0] === n) || [0, 0])[1], m = count(l.main), ok = m >= 60 && count(l.side) <= 15, all = [...new Set([...D.main, ...D.side, ...l.main, ...l.side].map(x => x[0]))].filter(n => num(l.main, n) + num(l.side, n)), order = L => L.sort((a, b) => kind(a) - kind(b) || CARDS[a].mv - CARDS[b].mv || a.localeCompare(b));
+    const row = n => { const q = num(l.main, n), left = num(l.side, n), d = q - num(D.main, n); return `<div class="br sr${d ? d > 0 ? ' up' : ' dn' : ''}" data-card="${esc(n)}"><button class="bn" data-a="peek:${esc(n)}"><i style="background-image:${PM.url(`art/${CARDS[n].art}.webp`)}"></i><span>${esc(n)}</span></button><small>${d ? (d > 0 ? '+' : '−') + Math.abs(d) : ''}</small><div class="bs"><button data-a="out:${esc(n)}" aria-label="One ${esc(n)} less in the deck" ${q ? '' : 'disabled'}>−</button><b aria-label="${q} of ${q + left} in the deck">${q}</b><button data-a="in:${esc(n)}" aria-label="One more ${esc(n)} in the deck" ${left ? '' : 'disabled'}>+</button></div></div>`; };
+    const need = ok ? m > 60 ? `${m} cards, ready` : '60 cards, ready' : m < 60 ? `${m} cards, add ${60 - m}` : `${m} cards, sideboard over 15`, was = document.activeElement && document.activeElement.dataset.a, why = PM.written(S.decks[ME], S.decks[AI]), group = (t, L) => `<div><h2>${t}</h2>${order(L).map(row).join('')}</div>`;
+    app.innerHTML = `<div class="front" style="grid-template-rows:auto"><section class="siding"><h1>Sideboard for game ${S.score[0] + S.score[1] + 1}</h1><p>You ${S.score[ME]}, ${foeIn()} ${S.score[AI]}. ${S.first === ME ? 'You play first.' : foe() + ' plays first.'} ${S.friend ? 'They are sideboarding too.' : 'It has sideboarded too.'}</p>${why ? `<p>${esc(why.why)}</p>` : ''}
+    <div class="go">${B('plan', 'Use a suggested plan')}${B('unplan', 'Back to the original 60')}${chatBtn('wide')}</div>
+    <div class="sbar"><b class="${ok ? '' : 'no'}" aria-live="polite">${need}</b><button class="main" data-a="game" ${ok ? '' : 'disabled'}>Start game</button></div>
+    <p class="soft">The number is how many are in your deck for this game.</p>
+    <div class="cols">${group('Main deck', all.filter(n => num(D.main, n)))}${group('Sideboard', all.filter(n => !num(D.main, n)))}</div></section></div>`;
+    if (was) { const e = [...app.querySelectorAll('[data-a]')].find(x => x.dataset.a === was); if (e) (e.disabled ? e.parentNode.querySelector('button:not([disabled])') || e : e).focus({ preventScroll: true }); }
     drawSheet();
   }
   function result() { leaveTable();
