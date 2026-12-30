@@ -8,6 +8,7 @@ addEventListener('keyup',e=>{K[e.code]=0;upd();});export const clear=()=>{for(co
 export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.catch?.(()=>{});}catch{}}export const release=()=>{try{document.exitPointerLock?.();}catch{}};
 document.addEventListener('pointerlockchange',()=>{const w=locked;locked=document.pointerLockElement===cv;if(w&&!locked){H.delete('m');upd();if(G.on&&!G.paused)hooks.pause();}});
 addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0022,e.movementY*.0020);});
+addEventListener('padlook',e=>{if(G.on&&!G.paused)look(e.dx*.0022,e.dy*.002);});
 function look(x,y){if(E.lock)return;const k=[.7,1,1.5][opt.look];E.yaw=wrap(E.yaw-x*k);E.pitch=clamp(E.pitch-y*k,-1.1,1.0);E.turn+=Math.abs(x*k)+Math.abs(y*k);}
 let L=null;const setTouch=()=>{G.touch=true;document.body.classList.add('touch');};if(PHONE)setTouch();
 const start=e=>({id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()});

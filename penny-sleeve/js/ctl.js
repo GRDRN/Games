@@ -9,6 +9,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=1;
 addEventListener('keyup',e=>{K[e.code]=0;if(['KeyE','Enter','Space'].includes(e.code))IN.hold=0;});
 export const clear=()=>{for(const k in K)K[k]=0;T.s=T.l=null;IN.mx=IN.mz=IN.run=IN.hold=IN.use=IN.alt=IN.third=0;knob(0,0);};addEventListener('blur',()=>clear());addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(G.touch||!G.on||!(locked||e.buttons&1&&e.target===cv))return;if(!locked)moved+=Math.abs(e.movementX)+Math.abs(e.movementY);look(e.movementX*.0022,e.movementY*.0020);});let moved=0;
+addEventListener('padlook',e=>{if(G.on)look(e.dx*.0022,e.dy*.002);});
 function look(x,y){const k=[.65,1,1.5][opt.look]*(G.till?.4:1);P.yaw-=x*k;P.pitch=clamp(P.pitch-y*k,-1.3,1.3);P.look+=Math.abs(x)+Math.abs(y);}
 const T={s:null,l:null},stick=$('stick'),knob=(x,y)=>{$('knob').style.transform=`translate(${x}px,${y}px)`;};
 export const setTouch=()=>{G.touch=true;document.body.classList.add('touch');};if(PHONE)setTouch();
@@ -23,4 +24,4 @@ const up=e=>{if(T.s?.id===e.pointerId){T.s=null;IN.mx=IN.mz=IN.run=0;knob(0,0);}
 // a button works the moment it is pressed; a drag that starts on it also turns the view
 for(const[id,k]of[['bUse','use'],['bAlt','alt'],['bThird','third']]){const b=$(id);let o=null;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.pointerType!=='mouse')setTouch();if(!G.on)return;IN[k]=1;if(k==='use')IN.hold=1;b.classList.add('dn');try{b.setPointerCapture(e.pointerId);}catch{}o={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};});
   b.addEventListener('pointermove',e=>{if(o?.id===e.pointerId&&e.pointerType!=='mouse')sw(o,e);});const off=e=>{if(o?.id===e.pointerId){o=null;b.classList.remove('dn');if(k==='use')IN.hold=0;}};for(const q of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(q,off);}
-export const axes=()=>{let x=IN.mx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),z=IN.mz+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(x,z);if(l>1){x/=l;z/=l;}return[x,z,(IN.run||K.ShiftLeft||K.ShiftRight)&&l>.6];};
+export const axes=()=>{let x=IN.mx+(window.PAD?.x||0)+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),z=IN.mz+(window.PAD?.y||0)+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(x,z);if(l>1){x/=l;z/=l;}return[x,z,(IN.run||K.ShiftLeft||K.ShiftRight)&&l>.6];};

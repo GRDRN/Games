@@ -7,6 +7,7 @@ addEventListener('keyup',e=>K[e.code]=0);const clear=()=>{for(const k in K)K[k]=
 export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.catch?.(()=>{});}catch{}}export const release=()=>{try{document.exitPointerLock?.();}catch{}};
 document.addEventListener('pointerlockchange',()=>{const w=locked;locked=document.pointerLockElement===cv;if(w&&!locked&&G.on&&!G.paused)hooks.pause();});
 addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0022,e.movementY*.0020);});
+addEventListener('padlook',e=>{if(G.on&&!G.paused)look(e.dx*.0022,e.dy*.002);});
 function look(x,y){if(P.lock)return;const k=[.7,1,1.5][opt.look];P.yaw-=x*k;P.pitch=clamp(P.pitch-y*k,-1.35,1.35);P.turn+=Math.abs(x*k)+Math.abs(y*k);}
 const T={s:null,l:null},stick=$('stick'),knob=(x,y)=>{$('knob').style.transform=`translate(${x}px,${y}px)`;};
 const setTouch=()=>{if(!G.touch){G.touch=true;}document.body.classList.add('touch');};if(PHONE)setTouch();
@@ -22,4 +23,4 @@ export function wire(id,k,hold){const b=$(id);let o=null;b.addEventListener('poi
 wire('bUse','use');wire('bLight','light');
 $('bPause').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();hooks.pause();});
 export const resetCtl=clear;
-export const axes=()=>{let mx=IN.mx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),mz=IN.mz+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l;}return[mx,mz,(IN.run||K.ShiftLeft||K.ShiftRight)&&l>.6];};
+export const axes=()=>{let mx=IN.mx+(window.PAD?.x||0)+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),mz=IN.mz+(window.PAD?.y||0)+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l;}return[mx,mz,(IN.run||K.ShiftLeft||K.ShiftRight)&&l>.6];};

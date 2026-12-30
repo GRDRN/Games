@@ -34,6 +34,7 @@ export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.
 export const release=()=>{try{document.exitPointerLock?.();}catch{}};
 cv.addEventListener('mousedown',e=>{if(G.touch||!G.on||G.paused)return;if(G.cam)return;if(!locked)grab();else if(e.button===0)IN.use=1;else if(e.button===2)IN.light=1;});
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===cv;if(was&&!locked&&G.on&&!G.paused&&!P.lock&&!G.cam)hooks.pause();});
+addEventListener('padlook',e=>{if(G.on&&!G.paused)look(e.dx*.0023,e.dy*.002);});
 addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0023,e.movementY*.002);});
 export function look(x,y){if(P.lock)return;const k=[.7,1,1.5,2.1][opt.look];if(G.cam){G.pan=(G.pan||0)-x*k;return;}P.yaw-=x*k;P.pitch=clamp(P.pitch-y*k,-1.35,1.35);if(P.hide){const h=P.hide;let d=P.yaw-h.y;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw=h.y+clamp(d,-.75,.75);P.pitch=clamp(P.pitch,-.45,.45);}P.looked=(P.looked||0)+Math.abs(x)+Math.abs(y);}
 // the walk stick never moves; a finger anywhere else turns the view, buttons included when dragged
@@ -46,7 +47,7 @@ function bind(el,kind,act){el.addEventListener('pointerdown',e=>{if(!touch(e)){i
   const end=e=>{const o=T.get(e.pointerId);if(!o)return;T.delete(e.pointerId);if(o.kind==='stick'){IN.mx=IN.mz=IN.run=0;stick.classList.remove('run');knob.style.transform='';}if(o.kind==='btn'){el.classList.remove('dn');act(0);}};for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,end);}
 bind(cv,'look');bind(stick,'stick');bind($('bUse'),'btn',d=>{if(d)IN.use=1;IN.hold=d;});bind($('bLight'),'btn',d=>{if(d)IN.light=1;});bind($('bCrouch'),'btn',d=>{if(d)IN.crouch=1;});bind($('bWatch'),'btn',d=>{if(d)IN.watch=1;});
 if(PHONE)document.body.classList.add('touch');
-export const keys=()=>{let x=IN.mx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),z=IN.mz+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(x,z);if(l>1){x/=l;z/=l;}return[x,z,!!(IN.run||K.ShiftLeft||K.ShiftRight)];};
+export const keys=()=>{let x=IN.mx+(window.PAD?.x||0)+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),z=IN.mz+(window.PAD?.y||0)+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(x,z);if(l>1){x/=l;z/=l;}return[x,z,!!(IN.run||K.ShiftLeft||K.ShiftRight)];};
 export const holding=()=>IN.hold||K.Space||K.KeyE;
 
 export class Solid{constructor(){this.b=[];this.c=[];}

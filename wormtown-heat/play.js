@@ -25,6 +25,8 @@ addEventListener('keydown', e => { if (e.repeat) return; K[e.code] = 1; if (!G.o
 addEventListener('keyup', e => K[e.code] = 0); addEventListener('blur', () => { for (const k in K) K[k] = 0; IN.fire = 0; });
 cv.addEventListener('mousedown', e => { if (touch || !G.on || G.paused) return; if (e.button === 2) { IN.aim = 1; return; } if (!locked && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); r?.catch?.(() => { }); } catch { } } IN.fire = 1; }); addEventListener('mouseup', e => { if (e.button === 2) IN.aim = 0; else if (!touch) IN.fire = 0; });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; });
+addEventListener('padlook',e=>{if(G.on&&!G.paused)look(e.dx*.0026,e.dy*.0022);});
+addEventListener('padact',e=>{const{k,v}=e.detail;if(k==='fire'){IN.fire=v&&G.on&&!G.paused?1:0;if(IN.fire)G.tap=.15;}if(k==='aim')IN.aim=v&&G.on&&!G.paused?1:0;});
 addEventListener('mousemove', e => { if (touch || !G.on || G.paused || !(locked || e.buttons)) return; look(e.movementX * .0026, e.movementY * .0022); });
 function look(dx, dy) { const q = FP.on ? 1 - FP.ads * .55 : 1; G.camY -= dx * q; G.camP = clamp(G.camP + dy * q, FP.on ? -1.3 : -.35, FP.on ? 1.3 : 1.1); G.camHold = 1.6; }
 const T = { stick: null, look: null, lt: 0, sens: store.get('worc-look', 1) };
@@ -178,13 +180,13 @@ function stepPed(p, dt, wx, wz) {   // wanted velocity, walls, surface
   p.sp = hyp(p.vx, p.vz); p.ph += p.sp * dt * (p.sp > 3 ? 2.35 : 3.3); if (p.sp > .4 && !p.aim) p.h += angd(p.h, Math.atan2(p.vx, p.vz)) * Math.min(1, dt * 11);
 }
 function playerFoot(dt) {
-  let x = IN.mx + (K.KeyD || K.ArrowRight || 0) - (K.KeyA || K.ArrowLeft || 0), z = IN.mz + (K.KeyS || K.ArrowDown || 0) - (K.KeyW || K.ArrowUp || 0); const l = hyp(x, z); if (l > 1) { x /= l; z /= l; } const m = Math.min(1, l); if (G.talk) x = z = 0; const run = K.ShiftLeft || IN.run, sp = (P.aim ? 2.6 : run ? 7.6 : m > .85 && touch ? 5 : touch ? 2.6 : 4.4) * (m > .12 ? 1 : 0) * (inWater(P.x, P.z) && P.y < waterAt(P.x, P.z) ? .45 : 1), a = G.camY, s = Math.sin(a), c = Math.cos(a), f = -z / (m || 1), r = x / (m || 1);
+  let x = IN.mx + (window.PAD?.x || 0) + (K.KeyD || K.ArrowRight || 0) - (K.KeyA || K.ArrowLeft || 0), z = IN.mz + (window.PAD?.y || 0) + (K.KeyS || K.ArrowDown || 0) - (K.KeyW || K.ArrowUp || 0); const l = hyp(x, z); if (l > 1) { x /= l; z /= l; } const m = Math.min(1, l); if (G.talk) x = z = 0; const run = K.ShiftLeft || IN.run, sp = (P.aim ? 2.6 : run ? 7.6 : m > .85 && touch ? 5 : touch ? 2.6 : 4.4) * (m > .12 ? 1 : 0) * (inWater(P.x, P.z) && P.y < waterAt(P.x, P.z) ? .45 : 1), a = G.camY, s = Math.sin(a), c = Math.cos(a), f = -z / (m || 1), r = x / (m || 1);
   if ((K.Space || IN.jump) && P.y <= ground(P.x, P.z, P.y) + .03 && !P.down) { P.vy = 6.6; P.y += .04; } stepPed(P, dt, (s * f - c * r) * sp, (c * f + s * r) * sp); P.x = clamp(P.x, X0 + 3, X0 + META.w - 3); P.z = clamp(P.z, Z0 + 3, Z0 + META.h - 3); if (P.sp > 1 && (P.ph / PI | 0) !== P.lst) { P.lst = P.ph / PI | 0; snd.step(); }
   if (FP.on) { if (!P.down) P.h = G.camY; return; }
   if (touch && P.sp > 1.5 && G.camHold <= 0 && !P.aim) G.camY += angd(G.camY, P.h) * dt * .9 * (Math.abs(angd(G.camY, P.h)) < 2.2 ? 1 : 0);
 }
 function playerDrive(dt) {
-  const v = P.car; let st = IN.mx + (K.KeyD || K.ArrowRight || 0) - (K.KeyA || K.ArrowLeft || 0); st = clamp(st, -1, 1); st = Math.sign(st) * Math.pow(Math.abs(st), 1.35); v.st += clamp(st - v.st, -dt * 6.5, dt * 6.5); const g = IN.gas || K.KeyW || K.ArrowUp ? 1 : 0, b = IN.brk || K.KeyS || K.ArrowDown ? 1 : 0; v.thr = g ? 1 : b ? -1 : 0; v.brk = g && b ? 1 : 0; v.hand = IN.hand || K.Space ? 1 : 0; if (G.over) { v.thr = 0; v.brk = 1; }
+  const v = P.car; let st = IN.mx + (window.PAD?.x || 0) + (K.KeyD || K.ArrowRight || 0) - (K.KeyA || K.ArrowLeft || 0); st = clamp(st, -1, 1); st = Math.sign(st) * Math.pow(Math.abs(st), 1.35); v.st += clamp(st - v.st, -dt * 6.5, dt * 6.5); const pg = window.PAD?.r2 > .12 ? PAD.r2 : 0, g = IN.gas || pg || K.KeyW || K.ArrowUp ? 1 : 0, b = IN.brk || window.PAD?.l2 > .12 || K.KeyS || K.ArrowDown ? 1 : 0; v.thr = g ? pg || 1 : b ? -1 : 0; v.brk = g && b ? 1 : 0; v.hand = IN.hand || K.Space ? 1 : 0; if (G.over) { v.thr = 0; v.brk = 1; }
   P.x = v.x; P.z = v.z; P.y = v.y; P.h = v.h; if ((v.slip || 0) > 3.4 && v.y < v.gy + .1 && (G.t * 30 | 0) % 2) { addSkid(v); if (Math.random() < .5) smoke(v.x - Math.sin(v.h) * 2, v.y + .3, v.z - Math.cos(v.h) * 2, .8, .7); } if (v.off && Math.abs(v.vf) > 9 && Math.random() < .5) dust(v.x - Math.sin(v.h) * 2, v.y + .3, v.z - Math.cos(v.h) * 2);
 }
 
