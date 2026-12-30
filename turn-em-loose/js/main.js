@@ -1,23 +1,23 @@
 // Turn 'Em Loose: the hunter's side. Clubhouse, tailgate, stand, shotgun, truck, and calling the dogs home.
-import {Spray} from './film.js?v=25';
+import {Spray} from './film.js?v=26';
 import * as THREE from '../lib/three.min.js?v=1';
-import {Wild} from './wild.js?v=25';
-import {lane,at as laneAt,LANES,PUD} from './terrain.js?v=25';
-import {moveTo,peek,EXITS,rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,park,RADIOS,TITLE,LABELS,NOFORD,ATLINE,PENS,CLUB,HOLES,posted,DRIVE,DRIVES,DRIVEKEY} from './block.js?v=25';
-import {World,WX,TRUNK} from './world.js?v=25';
-import {Tracks} from './tracks.js?v=25';import {Blood,HIT} from './blood.js?v=25';
-import {loadBigfoot,Bigfoot} from './bigfoot.js?v=25';
-import {loadDeer,loadElk,Deer,score} from './deer.js?v=25';
-import {loadHound,Hound} from './hound.js?v=25';
-import {loadProps,put} from './props.js?v=25';
-import {Person,loadPeople} from './people.js?v=25';
-import {Country,BRIDGE,onBridge} from './country.js?v=25';
-import {Truck} from './truck.js?v=25';import {RIGS,OPEN} from './rigs.js?v=25';import {loadOffroad} from './offroad.js?v=25';import {seatEye} from './seat.js?v=25';
-import {buildRifle} from './rifle.js?v=25';
-import {Race,regroup,CROSS,DRAW,wrap,bearing} from './race.js?v=25';
-import {Sound} from './audio.js?v=25';
-import {hello,once,box as tellBox} from './trial.js?v=25';
-import {buck,GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=25';
+import {Wild} from './wild.js?v=26';
+import {lane,at as laneAt,LANES,PUD} from './terrain.js?v=26';
+import {moveTo,peek,EXITS,rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,park,RADIOS,TITLE,LABELS,NOFORD,ATLINE,PENS,CLUB,HOLES,posted,DRIVE,DRIVES,DRIVEKEY} from './block.js?v=26';
+import {World,WX,TRUNK} from './world.js?v=26';
+import {Tracks} from './tracks.js?v=26';import {Blood,HIT} from './blood.js?v=26';
+import {loadBigfoot,Bigfoot} from './bigfoot.js?v=26';
+import {loadDeer,loadElk,Deer,score} from './deer.js?v=26';
+import {loadHound,Hound} from './hound.js?v=26';
+import {loadProps,put} from './props.js?v=26';
+import {Person,loadPeople} from './people.js?v=26';
+import {Country,BRIDGE,onBridge} from './country.js?v=26';
+import {Truck} from './truck.js?v=26';import {RIGS,OPEN} from './rigs.js?v=26';import {loadOffroad} from './offroad.js?v=26';import {seatEye} from './seat.js?v=26';
+import {buildRifle} from './rifle.js?v=26';
+import {Race,regroup,CROSS,DRAW,wrap,bearing} from './race.js?v=26';
+import {Sound} from './audio.js?v=26';
+import {hello,once,box as tellBox} from './trial.js?v=26';
+import {buck,GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=26';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,R2D=57.29578,YD=.9144,usd=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US'),pick=a=>a[Math.random()*a.length|0],on=(e,v)=>e.classList.toggle('on',v);
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{phone:1,hair:9000,shadow:1536,shadow2:1024,shR:38,aniso:4,msaa:4,dpr:1.4,ao:6,vol:9,dof:0,near:15,mid:46,brush:30,fine:44,reach:190,dens:.72,leaves:300,leafR:12,leafN:16,cube:128,cubeR:19,brushSh:15}:{hair:22000,shadow:2560,shadow2:1536,shR:52,aniso:8,msaa:4,dpr:1.5,ao:10,vol:14,dof:1,near:24,mid:68,brush:42,fine:62,reach:210,dens:1,leaves:620,leafR:19,leafN:30,cube:256,cubeR:34,brushSh:26};
@@ -526,12 +526,17 @@ $('truck').onclick=()=>{if(mode!=='hunt')return;if(truckAt()>8){H.pin=t+9;say('Y
 {let f=null,x0=0,y0=0;const z=$('walkz'),r=$('ring'),b=r.firstElementChild,rest=()=>{f=null;FT.sx=FT.sy=0;b.style.transform=''};z.addEventListener('pointerdown',e=>{if(f!==null)return;e.preventDefault();S.start();f=e.pointerId;z.setPointerCapture(f);const q=r.getBoundingClientRect();x0=q.left+q.width/2;y0=q.top+q.height/2;mv(e)});
  const mv=e=>{let x=(e.clientX-x0)/52,y=(e.clientY-y0)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}FT.sx=l<.12?0:x;FT.sy=l<.12?0:-y;b.style.transform=`translate(${x*40}px,${y*40}px)`};z.addEventListener('pointermove',e=>{if(e.pointerId===f)mv(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(n,e=>{if(e.pointerId===f)rest()})}
 // left thumb anywhere low on the left turns the wheel; right thumb has the pedals
-for(const[id,k]of[['gas','gas'],['brk','brake']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();b.setPointerCapture(e.pointerId);DR[k]=1;if(k==='gas')DR.out=0;on(b,1)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{DR[k]=0;on(b,0)})}
+// a phone can lose the moment a thumb lifts (a call, a notification, the home swipe). With no thumb left on the glass, everything lets go
+const LET=[],letAll=()=>{for(const f of LET)f()},hold=(b,id)=>{try{b.setPointerCapture(id)}catch{}};for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)letAll()},{capture:true,passive:true});addEventListener('blur',()=>{letAll();for(const k in keys)keys[k]=0});document.addEventListener('visibilitychange',()=>{if(document.hidden)letAll()});
+for(const[id,k]of[['gas','gas'],['brk','brake']]){const b=$(id);LET.push(()=>{DR[k]=0;on(b,0)});b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();hold(b,e.pointerId);DR[k]=1;if(k==='gas')DR.out=0;on(b,1)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{DR[k]=0;on(b,0)})}
 // two ways to turn it: slide the thumb sideways, or take hold of the rim and carry it round. It goes 200 degrees each way
-{let f=null,px=0,py=0,w=0,rim=false;const b=$('steer'),R=()=>{const q=$('wheel').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2,$('wheel').clientWidth/2]};
- b.addEventListener('pointerdown',e=>{if(f!==null)return;e.preventDefault();S.start();f=e.pointerId;px=e.clientX;py=e.clientY;w=0;const[cx,cy,r]=R();rim=py<cy+r*.35&&Math.hypot(px-cx,py-cy)<r*1.4;b.setPointerCapture(f)});
- b.addEventListener('pointermove',e=>{if(e.pointerId!==f)return;const dx=e.clientX-px,dy=e.clientY-py,d=Math.hypot(dx,dy);if(!d)return;const[cx,cy,r]=R(),x=px+dx/2-cx,y=py+dy/2-cy,q=Math.hypot(x,y),c=x*dy-y*dx,side=dx/82,turn=c/Math.max(q*q,r*r*.3)*57.3/200;px=e.clientX;py=e.clientY;
-  w=clamp(w+(rim&&q>r*.5&&Math.abs(c)>.8*q*d&&(y>0||Math.abs(turn)>Math.abs(side))?turn:side),-1,1);DR.steer=Math.sign(w)*Math.pow(Math.abs(w),1.25)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===f){f=null;w=0;DR.steer=0}})}
+// Slide a thumb sideways to steer, or take the rim and turn it. Round the bottom of the rim those two disagree, so the thumb's own path decides:
+// it keeps turning only while it follows the rim, and a straight drag back always unwinds the wheel. The newest thumb has the wheel
+{let f=null,px=0,py=0,w=0,rim=false,off=0,slid=false;const b=$('steer'),R=()=>{const q=$('wheel').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2,$('wheel').clientWidth/2]},free=()=>{f=null;w=0;DR.steer=0};LET.push(free);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();f=e.pointerId;px=e.clientX;py=e.clientY;w=off=DR.steer=0;slid=false;const[cx,cy,r]=R();rim=py<cy+r*.35&&Math.hypot(px-cx,py-cy)<r*1.4;hold(b,f)});
+ b.addEventListener('pointermove',e=>{if(e.pointerId!==f)return;const dx=e.clientX-px,dy=e.clientY-py,d=Math.hypot(dx,dy);if(!d)return;const[cx,cy,r]=R(),x=px+dx/2-cx,y=py+dy/2-cy,q=Math.hypot(x,y),c=x*dy-y*dx,side=dx/82,turn=c/Math.max(q*q,r*r*.3)*57.3/200,on=rim&&q>r*.5&&Math.abs(c)>.8*q*d;px=e.clientX;py=e.clientY;
+  let k=on&&(y>0||Math.abs(turn)>Math.abs(side))?turn:side;if(turn*side<0&&Math.abs(dx)>Math.abs(dy)*.5){if(on&&q<r*1.5&&Math.abs(c)>.88*q*d)off=0;else if((off+=d)>10)slid=true;if(slid)k=side}
+  w=clamp(w+k,-1,1);DR.steer=Math.sign(w)*Math.pow(Math.abs(w),1.25)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===f)free()})}
 $('ff').onclick=()=>{ff=!ff;on($('ff'),ff)};let quitT=0;$('leave').onclick=()=>{if(mode!=='hunt')return;if(performance.now()-quitT<3000)H.mines?.length?recover():finish('quit');else{quitT=performance.now();say(H.free?'Tap again to go back to camp.':H.mines?.length?'Tap again to let the dogs find him and go home.':'Tap again to call off this race.',3)}};
 $('bmap').addEventListener('pointerdown',e=>{if(!H)return;const[[s,d]]=mapHit($('bmap'),e);if(d<110){bigSel=s.id;bigInfo();bigDraw()}});
 // the first time, Go hunting skips the clubhouse: straight to the dogs, with the shortest drive on the club

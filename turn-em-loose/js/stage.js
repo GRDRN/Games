@@ -1,7 +1,7 @@
 // The camera and light for the polished stretch: sun with two shadow pictures (woods and truck), a live picture of the woods that paint and
 // water reflect, soft dark in the corners (half size), sunlight hanging in the air (quarter size), and the film pass.
 import * as THREE from '../lib/three.min.js?v=1';
-import {FILM_PARS,FILM_BODY,filmUniforms,filmFrame} from './film.js?v=25';
+import {FILM_PARS,FILM_BODY,filmUniforms,filmFrame} from './film.js?v=26';
 const V3=THREE.Vector3;
 // ---- patches to three's own shaders, made once, before any material is built
 {const C=THREE.ShaderChunk;

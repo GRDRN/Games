@@ -1,11 +1,11 @@
 // The woods of one hunting area. Every tree, bush, fern, log and rock is a model: near ones drawn in full, farther ones lighter, and the deep
 // woods as pictures taken of the same models. Trees are placed once; what grows under them is worked out square by square as you come near.
-import {markWater} from './film.js?v=25';
+import {markWater} from './film.js?v=26';
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,noise,fbm,ss,lerp,clamp} from './util.js?v=25';
-import {HALF,creekD,PENS,pineSize,inPines} from './valley.js?v=25';
-import {LANES,lane,ground,cov,open,level,bankAt,PUD,puds,pud,RUT,RUTG,lay,waterStrip} from './terrain.js?v=25';
-import {AIR} from './stage.js?v=25';
+import {rnd,noise,fbm,ss,lerp,clamp} from './util.js?v=26';
+import {HALF,creekD,PENS,pineSize,inPines} from './valley.js?v=26';
+import {LANES,lane,ground,cov,open,level,bankAt,PUD,puds,pud,RUT,RUTG,lay,waterStrip} from './terrain.js?v=26';
+import {AIR} from './stage.js?v=26';
 const V3=THREE.Vector3,CS=16,TREE={whiteoak:'oak',redoak:'oak',sweetgum:'oak',pine:'pine',beech:'smooth',maple:'smooth',holly:'smooth',cedar:'pine'},SMALL=['fern','grass','sedge','cane','limb'];
 const hue=`float ihash=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);`;
 

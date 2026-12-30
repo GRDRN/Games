@@ -1,6 +1,6 @@
 // The ground of one hunting area, worked out once and then quick to ask about: the real hills, the banks beside every lane, ruts and puddles.
-import {WAYS,CREEKLINES,HALF,DECKS,PENS,STANDS,height as hills,cover,creekD} from './valley.js?v=25';
-import {rnd,noise,fbm,ss,lerp,clamp} from './util.js?v=25';
+import {WAYS,CREEKLINES,HALF,DECKS,PENS,STANDS,height as hills,cover,creekD} from './valley.js?v=26';
+import {rnd,noise,fbm,ss,lerp,clamp} from './util.js?v=26';
 // ---- lanes. d is metres right (+) or left of the middle, s metres along it, a how far out, e the same counted from the edge of a two-track
 const CG=8,near=new Map();export let LANES;const lanes=()=>{near.clear();LANES=WAYS.map((w,i)=>{let s=0;const P=w.P.map((p,k)=>{if(k)s+=Math.hypot(p[0]-w.P[k-1][0],p[1]-w.P[k-1][1]);return[p[0],p[1],s]});return{P,len:s,kind:w.kind,name:w.name,i}});
 for(const w of LANES)for(let i=0;i<w.P.length-1;i++){const a=w.P[i],b=w.P[i+1];for(let x=Math.floor((Math.min(a[0],b[0])-28)/CG);x<=Math.floor((Math.max(a[0],b[0])+28)/CG);x++)for(let z=Math.floor((Math.min(a[1],b[1])-28)/CG);z<=Math.floor((Math.max(a[1],b[1])+28)/CG);z++){const k=x*4096+z;(near.get(k)||near.set(k,[]).get(k)).push(a[0],a[1],b[0]-a[0],b[1]-a[1],a[2],b[2]-a[2],w.i)}}};

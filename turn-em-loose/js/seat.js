@@ -1,7 +1,7 @@
 // What you see from the saddle: bars, levers, working gauge, hand guards, and your own gloved hands. Shared with Turn 'Em Loose.
 // Drawn only in the seat view. The bars sit about the middle of their clamp and a hand about the middle of its grip, so one set fits any machine.
 import * as THREE from '../lib/three.min.js?v=1';
-import {geom} from './pickup.js?v=25';
+import {geom} from './pickup.js?v=26';
 const V3=THREE.Vector3,G={},MUD={value:.55};let J,W0,make;
 // where the clamp goes on each machine, how the bars are coloured, and the elbow in the machine's own metres
 export const FIT={atv:{clamp:[.432,1.09,0],paint:[.060,.115,.050],elbow:[.06,1.05,.52]},bike:{clamp:[.317,1.133,0],paint:[.50,.27,.030],elbow:[-.06,1.10,.50]}};
