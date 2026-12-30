@@ -163,7 +163,7 @@
     'Gavony Township': [{ label: '+1/+1 counter on each of your creatures', mana: '2GW', skipSelf: true, ...tap, *resolve(G, it) { creatures(G, it.ctrl).forEach(c => grow(G, c)); log(G, `${P$(G, it.ctrl)}'s creatures each get a +1/+1 counter.`, it.ctrl); } }],
     "Minamo, School at Water's Edge": [{ label: 'Untap a legendary permanent', mana: 'U', skipSelf: true, target: 'legend', ...tap, *resolve(G, it) { find(G, it.target).tapped = false; } }],
     'Oboro, Palace in the Clouds': [{ label: "Return it to its owner's hand", mana: '1', ...free, *resolve(G, it) { bounce(G, find(G, it.oid)); } }],
-    'Tectonic Edge': [{ label: 'Sacrifice: destroy a nonbasic land', mana: '1', skipSelf: true, ...tapSac, ok: (G, p, c) => !c.tapped && mine(G, other(p), isLand).length >= 4, ...wreck('nonbasic') }],
+    'Tectonic Edge': [{ label: 'Sacrifice: destroy a nonbasic land', mana: '1', skipSelf: true, ...tapSac, ok: (G, p, c) => R.able(G, c) && mine(G, other(p), isLand).length >= 4, ...wreck('nonbasic') }],
   });
   ATTACKS['Raging Ravine'] = (G, p, c) => { const oid = c.oid; trigger(G, p, c, 'Put a +1/+1 counter on it', { *resolve() { grow(G, find(G, oid)); } }); };
 
