@@ -44,11 +44,17 @@
   try { info = JSON.parse(read(localStorage, KEEP)) || {}; } catch { /* none yet */ }
   const of = g => info[g.id] || [0, 0, 0], day = t => new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(new Date(t * 1000).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
   games.forEach(g => { const p = document.createElement('p'); p.className = 'stat'; $('h2', g).after(p); });
+  // The badge on a thumbnail: New for two days after a game is added, Updated for two days after it changes. The counter leaves the dates
+  // alone when most of the games change at once, so upkeep across the site puts no badge on anything
+  const DAYS = 2, fresh = t => t && Date.now() / 1000 - t < DAYS * 86400;
+  games.forEach(g => { const b = document.createElement('span'); b.className = 'badge'; b.hidden = true; $('.cover', g).append(b); });
   function show(order) {
     games.forEach(g => {
       const [n, updated, added] = of(g), bits = [];
       if (n) bits.push(`<b>${n.toLocaleString('en-US')}</b> ${n === 1 ? 'play' : 'plays'}`);
       if (updated) bits.push(`${updated - added > 86400 ? 'Updated' : 'Added'} ${day(updated)}`);
+      const badge = $('.badge', g), is = fresh(added) ? 'New' : fresh(updated) ? 'Updated' : '';
+      badge.hidden = !is; badge.textContent = is; badge.classList.toggle('new', is === 'New');
       $('.stat', g).innerHTML = bits.map(b => `<span>${b}</span>`).join('');
     });
     sorts.forEach(b => b.setAttribute('aria-pressed', b.dataset.s === by));

@@ -1,0 +1,13 @@
+// The big number files are sent squeezed: {"z":"..."} is the same JSON, deflated and written in base64. This opens them wherever they are asked for
+const F=window.fetch.bind(window),bytes=s=>{const b=atob(s),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);return a;};
+// for browsers without a decompressor of their own
+export function inflate(d){let p=2,hold=0,nb=0,out=new Uint8Array(d.length*4),o=0;const bits=n=>{while(nb<n){hold|=d[p++]<<nb;nb+=8;}const v=hold&((1<<n)-1);hold>>>=n;nb-=n;return v;},room=n=>{if(o+n>out.length){const q=new Uint8Array(Math.max(out.length*2,o+n));q.set(out);out=q;}},
+ tree=L=>{const c=new Uint16Array(16),f=new Uint16Array(16),s=new Uint16Array(L.length);for(const l of L)c[l]++;c[0]=0;for(let i=1;i<16;i++)f[i]=f[i-1]+c[i-1];for(let i=0;i<L.length;i++)if(L[i])s[f[L[i]]++]=i;return{c,s};},
+ sym=t=>{let code=0,first=0,idx=0;for(let l=1;l<16;l++){code|=bits(1);const n=t.c[l];if(code-n<first)return t.s[idx+code-first];idx+=n;first=first+n<<1;code<<=1;}throw new Error('bad pack');};
+ const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+ for(let last=0;!last;){last=bits(1);const k=bits(2);if(!k){hold=nb=0;const n=d[p]|d[p+1]<<8;p+=4;room(n);out.set(d.subarray(p,p+n),o);o+=n;p+=n;continue;}let lt,dt;if(k===1){lt=tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));dt=tree(new Array(30).fill(5));}
+  else{const a=bits(5)+257,b=bits(5)+1,c=bits(4)+4,q=new Array(19).fill(0);for(let i=0;i<c;i++)q[OR[i]]=bits(3);const t=tree(q),L=[];while(L.length<a+b){const s=sym(t);if(s<16)L.push(s);else{const v=s===16?L[L.length-1]:0;let n=s===16?3+bits(2):s===17?3+bits(3):11+bits(7);while(n--)L.push(v);}}lt=tree(L.slice(0,a));dt=tree(L.slice(a));}
+  for(;;){const s=sym(lt);if(s<256){room(1);out[o++]=s;}else if(s===256)break;else{const n=LB[s-257]+bits(LX[s-257]),e=sym(dt),D=DB[e]+bits(e<4?0:(e>>1)-1);room(n);for(let i=0;i<n;i++,o++)out[o]=out[o-D];}}}
+ return out.subarray(0,o);}
+const open=async s=>{const b=bytes(s);if(window.DecompressionStream&&!window.__nozip)try{return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).json();}catch(e){}return JSON.parse(new TextDecoder().decode(inflate(b)));};
+window.fetch=(u,...r)=>{const q=F(u,...r);if(!/\.json(\?|$)/.test(typeof u==='string'?u:u?.url||''))return q;return q.then(a=>{const j=a.json.bind(a);a.json=async()=>{const o=await j();return o&&typeof o.z==='string'&&Object.keys(o).length===1?open(o.z):o;};return a;});};

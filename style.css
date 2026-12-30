@@ -74,8 +74,11 @@ main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:26px calc(20px + v
 .card{background:var(--card);border:1px solid var(--line)}
 .g{--sc:var(--blue);display:flex;flex-direction:column;border-top:3px solid var(--sc)}
 [data-genre=racing]{--sc:#1f6bff}[data-genre=sports]{--sc:#d4a63f}[data-genre=action]{--sc:#ff4d5a}[data-genre=hunting]{--sc:#3fdc8a}[data-genre=rpg]{--sc:#c77dff}[data-genre=farming]{--sc:#b5dd4c}[data-genre=horror]{--sc:#d9dee8}[data-genre=cards]{--sc:#35d0d6}[data-genre=mystery]{--sc:#ff9ec4}[data-genre=care]{--sc:#ff8a3d}
-.cover{display:block;background:#000;overflow:hidden}
+.cover{position:relative;display:block;background:#000;overflow:hidden}
 .cover img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.badge{position:absolute;top:12px;left:16px;padding:7px 13px 6px;font:900 18px/1 var(--H);letter-spacing:1.4px;text-transform:uppercase;color:#fff;isolation:isolate;filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
+.badge[hidden]{display:none}.badge::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-12deg);background:#1f5fe8;border:2px solid #fff}
+.badge.new{color:#10131a}.badge.new::before{background:#ffc94a;border-color:#10131a}
 .bd{flex:1;display:flex;flex-direction:column;padding:16px 20px 20px}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .chip{font:800 13px/1 var(--H);letter-spacing:1.6px;text-transform:uppercase;padding:5px 9px 4px;border-left:3px solid var(--sc);background:rgba(255,255,255,.05);color:#fff}
@@ -89,6 +92,7 @@ h2{font:800 italic 40px/1 var(--H);text-transform:uppercase;color:#fff;margin:12
 .play:hover{filter:brightness(1.18)}.act .how:hover{border-color:var(--gold);color:#fff}
 @media(max-width:719px){
   main{gap:10px;padding:14px calc(10px + var(--r)) 40px calc(10px + var(--l))}
+  .badge{top:7px;left:9px;padding:5px 8px 4px;font-size:13px;letter-spacing:.8px}.badge::before{border-width:1.5px}
   .bd{padding:10px 10px 4px}.blurb{font-size:14px;line-height:1.4;margin-bottom:12px}
   .meta{gap:4px 8px}.chip{font-size:12px;letter-spacing:1px;padding:4px 7px 3px}.size{font-size:12px}
   h2{font-size:24px;margin:8px 0 10px}
