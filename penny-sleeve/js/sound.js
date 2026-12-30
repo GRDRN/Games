@@ -17,3 +17,9 @@ function loop(){ // four slow jazz chords, brushed drums, a wandering melody
     const sc=[72,74,76,79,81,83,84];let p=Math.floor(Math.random()*7);if(bar%2)for(let i=0;i<4;i++)if(Math.random()<.6){p=Math.max(0,Math.min(6,p+Math.floor(Math.random()*3)-1));key(sc[p],t+B*(i+(Math.random()<.5?.62:0)),1.1,.055);}
     t+=B*4;bar++;}setTimeout(go,500);};go();
 }
+
+// recorded sounds, and the ones only the shop simulator needs
+const REC={},URLS={lift:'take',drop:'drop',bin:'tin',paper:'paper',print:'printer',step:'st_tile1',rip:'shuffle',drag:'drag1',ding:'bell'};
+export function preload(){for(const k in URLS)fetch('a/'+URLS[k]+'.mp3').then(r=>r.arrayBuffer()).then(b=>REC[k]=b).catch(()=>{});}
+export async function rec(k,g=1,rate=1){if(!A||!on.sfx||!REC[k])return;try{if(REC[k]instanceof ArrayBuffer){const b=REC[k];REC[k]=null;REC[k]=await A.decodeAudioData(b);}const s=A.createBufferSource(),v=A.createGain();s.buffer=REC[k];s.playbackRate.value=rate;v.gain.value=g*on.sfx;s.connect(v).connect(out);s.start();}catch{}}
+Object.assign(S,{beep(t,g){tone(1870,t,.09,.10*g,'square');},put(t,g){noise(t,.05,.22*g,700+Math.random()*300,1);tone(180,t,.05,.10*g);},bolt(t,g){for(let i=0;i<5;i++)noise(t+i*.05,.025,.22*g,3200,3);tone(240,t+.27,.06,.14*g,'triangle');},built(t,g){noise(t,.08,.3*g,500,1);[392,523,659].forEach((f,i)=>tone(f,t+.1+i*.09,.4,.10*g,'triangle'));},horn(t,g){for(const f of[392,494])tone(f,t,.28,.07*g,'sawtooth'),tone(f,t+.38,.4,.07*g,'sawtooth');},level(t,g){[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*.08,.7,.10*g,'triangle'));},coin(t,g){for(let i=0;i<3;i++)tone(2600+Math.random()*1500,t+i*.05,.14,.06*g,'triangle');},key(t,g){tone(1200,t,.03,.06*g,'square');},rare(t,g){[784,988,1175,1568,1976].forEach((f,i)=>tone(f,t+i*.07,1.1,.08*g));}});

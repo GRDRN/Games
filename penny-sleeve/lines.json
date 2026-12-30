@@ -1,0 +1,146 @@
+{
+ "intro": "Aunt Penny left you her card shop. She sold off the shelves, kept the till, and wrote you some notes. By the door hangs an empty brass frame. “For a Black Lotus,” says the back. “Not yet. P.”",
+ "notes": {
+  "shelf": "Start with a shelf. Open the long flat box and stand it by the wall. The spare screw is normal.",
+  "stock": "Carry a box to the shelf and fill it. Fronts facing out. Nobody ever bought the back of something.",
+  "price": "Put a price on every shelf. Look at what it cost you, then be fair to both of you.",
+  "open": "Turn the sign on the door to Open. Then look busy. It brings them in.",
+  "till": "Somebody’s at the till. Ring up each thing, take the money, and count the change twice.",
+  "bin": "Empty boxes go in the green bin by the door. I broke a toe on one in 1998.",
+  "order": "Order more on the computer before the shelf is bare. An empty shelf sells nothing, and I’ve tried.",
+  "close": "It’s late. Turn the sign to Closed and do the books. Then go home. The cards will keep.",
+  "licence": "Buy a licence on the computer to stock something new. It’s only paper, but so is everything in here.",
+  "second_shelf": "You need a second shelf. Leave room between them for two people and one very large backpack.",
+  "rack": "Put a storage rack in the back room and keep spare boxes on it. Shins heal slowly. Ask me how I know.",
+  "pack": "Open a pack. Just one. It’s called research. I did thirty years of research.",
+  "case": "Set up the glass case where you can see it from the till. Lock it. Then check you locked it.",
+  "singles": "Put your best single cards in the glass case and price each one. Good cards like to be looked at.",
+  "table": "Set up a play table. They’ll stay for hours, buy one soda, and come back for twenty years.",
+  "clerk": "Hire a clerk for the till. You can’t be in two places. I tried, and the soup burned.",
+  "expand": "Knock through and make the shop bigger. I always meant to. The wall was only ever holding up a calendar.",
+  "cooler": "Put a drinks cooler near the tables. Cold drinks, warm people. Keep them both off the cards.",
+  "stocker": "Hire somebody to fill the shelves. Your back is not a piece of shop equipment. Mine thought it was.",
+  "lotus": "Now find a Black Lotus for the frame by the door. A real one. Take your time. I took mine."
+ },
+ "ending": "You hang it a little crooked, and straighten it. The shop goes quiet, the way it does for a good card.\n\nBehind the frame, where only the person hanging it would look, is one last note.\n\n“There. Now it’s your shop. Don’t sell it. Well, not for less than it’s worth. P.”",
+ "customers": {
+  "hello": [
+   "Hey! You kept the bell.",
+   "Just looking. I’m always just looking.",
+   "It smells like new packs in here.",
+   "Oh good, you’re open.",
+   "I told myself five minutes.",
+   "Penny’s place! It looks nice.",
+   "Anything new since yesterday?",
+   "Don’t mind me. Pretend I have a budget."
+  ],
+  "too_dear": [
+   "For that? I’d have to skip lunch until spring.",
+   "Ooh. No. My wallet just flinched.",
+   "Is that the price or the phone number?",
+   "I’ll visit it. I won’t be buying it.",
+   "A bit steep for me.",
+   "I’ve seen it cheaper, and I wasn’t even looking.",
+   "Maybe when I’m rich. Or you’re sorry."
+  ],
+  "not_stocked": [
+   "The shelf’s empty. Was it something I said?",
+   "All gone? I walked here and everything.",
+   "You’re out of the one thing I came for.",
+   "I’ll take the shelf, then. No? Okay.",
+   "Will you get more in?",
+   "Somebody beat me to it. Good for them. Mostly.",
+   "I’ll try again tomorrow."
+  ],
+  "slow_queue": [
+   "No rush. I only have the one life.",
+   "Is this the line, or are we a club now?",
+   "I’ve read this whole candy wrapper. Twice.",
+   "Hello? Is anybody on the till?",
+   "I came in here a younger person.",
+   "I might just put this back.",
+   "My ice cream is in the car."
+  ],
+  "bargain": [
+   "Wait, is that price right? Don’t check.",
+   "At that price I’ll take two.",
+   "I’m buying this before you wake up.",
+   "That’s a good deal. I’m telling everyone.",
+   "Oh, that’s more than fair.",
+   "My lucky day. Quick, ring it up.",
+   "You’re too kind. Please don’t stop."
+  ],
+  "thanks": [
+   "Thanks! See you tomorrow, probably.",
+   "Perfect. No bag, I’m opening it now.",
+   "Penny would be proud of this place.",
+   "That’s my week made.",
+   "Keep the shop warm for me.",
+   "Good shop, this.",
+   "Thank you! Wish me luck.",
+   "Bye! I was never here. Ask anyone."
+  ],
+  "wrong_change": [
+   "Hang on. I think that’s not quite right.",
+   "Could you count that again for me?",
+   "You’ve given me the wrong change.",
+   "This doesn’t add up, and I counted on my fingers.",
+   "Close! But no.",
+   "Easy mistake. Try it once more?"
+  ],
+  "great_pull": [
+   "Oh. Oh! Nobody breathe on it.",
+   "LOOK. Look at it. Look!",
+   "Sleeve! Somebody get me a sleeve!",
+   "I need to sit down.",
+   "I’m never opening another one. Okay, one more.",
+   "That’s the one! That’s actually the one!",
+   "My hands are shaking. Is that normal?"
+  ],
+  "wants_to_play": [
+   "Anybody free for a game?",
+   "Best of three? Loser buys the sodas.",
+   "I brought my deck. I always bring my deck.",
+   "Is that seat taken?",
+   "One quick game. It’s never quick.",
+   "I’ll go easy on you. I won’t, really.",
+   "Who wants to lose to me today?"
+  ]
+ },
+ "days": [
+  "First day done. The sign is off, the lights are off, and you still have both thumbs.",
+  "The till is shut. The bell over the door gets the last word.",
+  "You sweep up. It’s mostly wrappers, and a bit of hope.",
+  "Somebody left a dice bag. You put it in the drawer with the other nine.",
+  "You straighten one box on the way out. Then the one next to it.",
+  "The street is dark, and yours was the last window lit.",
+  "Your feet hurt. Aunt Penny’s notes don’t mention feet.",
+  "You count the till twice. It’s right both times, which is suspicious.",
+  "Nobody knocked anything over today. You write that down.",
+  "Tomorrow’s delivery is ordered. Tomorrow you can lift it.",
+  "You say good night to the shop. Everybody does it once.",
+  "The empty frame catches the light as you lock up. Not yet."
+ ],
+ "hires": [
+  {
+   "name": "Nell",
+   "role": "clerk",
+   "intro": "Nell ran a bank counter for twenty years, and says you people are more polite.",
+   "lines": [
+    "Next, please. Lovely sleeves.",
+    "The till balances. It wouldn’t dare not to.",
+    "I’ve had my tea. Send them over."
+   ]
+  },
+  {
+   "name": "Gus",
+   "role": "stocker",
+   "intro": "Gus drove a delivery truck, and would like to see where the boxes went.",
+   "lines": [
+    "Shelf’s full. Fronts out, like the note says.",
+    "Heavy one. What’s in here, cards? Oh. Right.",
+    "We’re low on something. I’d order before lunch."
+   ]
+  }
+ ]
+}
