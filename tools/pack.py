@@ -75,7 +75,7 @@ def share_engine(G):
             open(f'{g}/lib/{f}','w').write(f"// three.js, MIT license, Copyright 2010-2026 three.js authors. One copy for all games, put here by tools/pack.py\nexport * from '../../{d}/{f}';\n")
 def tidy():
     used={target(g,p) for g in games() for p in read(g).values()}
-    for f in glob.glob('shared/*.gz')+glob.glob('*/**/*.json.gz',recursive=True):
+    for f in glob.glob('*/**/*.json.gz',recursive=True):
         if os.path.normpath(f) not in used:os.remove(f)
 if __name__=='__main__':
     a=sys.argv[1:]
