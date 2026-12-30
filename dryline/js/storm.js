@@ -1,5 +1,5 @@
 // The storm as numbers only: no drawing here, so bots can chase it in Node.
-import {TUNE} from './days.js?v=2';
+import {TUNE} from './days.js?v=3';
 export const YD=1.0936;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},hyp=Math.hypot;
 export {clamp,ss};
@@ -8,7 +8,7 @@ export class Storm{
   this.tors=day.tor.map((q,i)=>({q,i,x:0,z:0,vx:0,vz:0,r:0,k:0,cond:0,deb:0,v:0,tx:0,tz:0,spin:i*2,on:false,done:false,ph:i*1.7+day.seed}));this.gone=[];this.step(0)}
  meso(t=this.t){return[this.d.storm.x+this.vx*t,this.d.storm.z+this.vz*t]}
  // where a tornado's foot is at time t, whether or not it is down yet
- foot(q,ph,t){const[mx,mz]=this.meso(t),u=t-q.t0,jig=q.multi?70:38,w=.045;return[mx+q.off[0]+Math.sin(u*w+ph)*jig+Math.sin(u*w*2.7+ph*2)*jig*.35-ss(q.dur*.8,q.dur,u)*260,mz+q.off[1]+Math.cos(u*w*.83+ph)*jig+Math.sin(u*w*3.1+ph)*jig*.3+ss(q.dur*.8,q.dur,u)*180]}
+ foot(q,ph,t){if(q.sat){const m=this.tors?.[0]||this.lead,[a,b]=this.foot(m.q,m.ph,t),k=q.sat.a+(t-q.t0)*q.sat.w,r=m.r+q.sat.r+Math.sin(t*.21)*45;return[a+Math.cos(k)*r,b-Math.sin(k)*r]}const[mx,mz]=this.meso(t),u=t-q.t0,jig=q.multi?70:38,w=.045;return[mx+q.off[0]+Math.sin(u*w+ph)*jig+Math.sin(u*w*2.7+ph*2)*jig*.35-ss(q.dur*.8,q.dur,u)*260,mz+q.off[1]+Math.cos(u*w*.83+ph)*jig+Math.sin(u*w*3.1+ph)*jig*.3+ss(q.dur*.8,q.dur,u)*180]}
  step(dt){this.t+=dt;const t=this.t;[this.mx,this.mz]=this.meso();this.wall=ss(5,30,t);
   for(const T of this.tors){const q=T.q,u=t-q.t0,[x,z]=this.foot(q,T.ph,t),[x2,z2]=this.foot(q,T.ph,t+.5);T.x=x;T.z=z;T.vx=(x2-x)*2;T.vz=(z2-z)*2;
    const grow=ss(-2,q.grow||26,u),die=ss(q.dur*.74,q.dur,u);T.k=ss(0,8,u)*(1-ss(q.dur-6,q.dur+2,u));T.r=q.w*(.32+.68*grow)*(1-.78*die);T.cond=(ss(-22,3,u)*q.cond)*(1-ss(q.dur-4,q.dur+12,u));
@@ -16,8 +16,8 @@ export class Storm{
    const s=hyp(this.vx,this.vz)||1;T.tx=(this.vx/s*260-90)*b+Math.sin(t*.13+T.ph)*35*(1+b);T.tz=(this.vz/s*200-110)*b+Math.cos(t*.11+T.ph)*35*(1+b);T.spin+=dt*(q.multi?1.1:clamp(105/(T.r+22),.5,2.6));
    const was=T.on;T.on=u>0&&u<q.dur;if(T.on&&!was)this.ev?.('down',T);if(was&&!T.on){T.done=true;this.ev?.('up',T)}}}
  // wind at a point: how fast (m/s) and which way
- wind(x,z,o={}){let wx=-5-this.vx*.2,wz=-5,top=null,best=1e9;const dm=hyp(x-this.mx,z-this.mz),inf=9*Math.exp(-Math.pow((dm-900)/1800,2));wx+=(this.mx-x)/(dm+1)*inf;wz+=(this.mz-z)/(dm+1)*inf;
-  for(const T of this.tors){const dx=x-T.x,dz=z-T.z,r=hyp(dx,dz)+.01;if(r<best&&T.k>.01){best=r;top=T}if(T.k<.01)continue;const R=T.r*1.05+6;let v=T.v*(r<R?Math.pow(r/R,.8):Math.pow(R/r,.86));
+ wind(x,z,o={}){let wx=-5-this.vx*.2,wz=-5,top=null,best=1e9,edge=1e9;const dm=hyp(x-this.mx,z-this.mz),inf=9*Math.exp(-Math.pow((dm-900)/1800,2));wx+=(this.mx-x)/(dm+1)*inf;wz+=(this.mz-z)/(dm+1)*inf;
+  for(const T of this.tors){const dx=x-T.x,dz=z-T.z,r=hyp(dx,dz)+.01;if(r-T.r<edge&&T.k>.01){edge=r-T.r;best=r;top=T}if(T.k<.01)continue;const R=T.r*1.05+6;let v=T.v*(r<R?Math.pow(r/R,.8):Math.pow(R/r,T.q.fall||.86));
    if(T.q.multi&&r<R*1.9){for(let i=0;i<3;i++){const[ox,oz]=this.sub(T,i),q=hyp(dx-ox,dz-oz);v+=T.v*.32*Math.exp(-q*q/(R*R*.09))}}
    // counterclockwise seen from above: x east, z south
    const tx=dz/r,tz=-dx/r,inn=r>R?.42:.1;wx+=v*(tx*.92-dx/r*inn)+T.vx*.5*Math.min(1,R/r);wz+=v*(tz*.92-dz/r*inn)+T.vz*.5*Math.min(1,R/r)}
@@ -34,7 +34,7 @@ export class Storm{
 }
 // ---- one chase: money, footage, probes and damage
 export class Chase{
- constructor(day,gear){this.day=day;this.g=gear;this.s=new Storm(day);this.film=0;this.filmPay=0;this.dataPay=0;this.repPay=0;this.bonus=[];this.dmg=0;this.probes=[];this.left=[1,2,3,5][gear.probes||0];this.close=1e9;this.reported=null;this.view=120;this.peakV=120;this.q=0;this.both=0;this.inside=0;this.shot={};this.wreck=false;this.top=0;this.ev=()=>{};this.s.ev=(k,T)=>{if(k==='down'){T.down=this.s.t}this.ev(k,T)};this.W={}}
+ constructor(day,gear){this.day=day;this.g=gear;this.s=new Storm(day);this.film=0;this.filmPay=0;this.dataPay=0;this.repPay=0;this.bonus=[];this.dmg=0;this.probes=[];this.left=[1,2,3,5][gear.probes||0];this.close=1e9;this.reported=null;this.view=120;this.peakV=120;this.q=0;this.both=0;this.inside=0;this.shot={};this.wreck=false;this.top=0;this.rate=0;this.ev=()=>{};this.s.ev=(k,T)=>{if(k==='down'){T.down=this.s.t}this.ev(k,T)};this.W={}}
  resist(sp){return TUNE.roll+TUNE.armorRoll*(this.g.armor||0)+(sp?TUNE.spikes:0)}
  // cam: {on,x,z,ax,ay (aim error in half screens),size (share of picture height),steady 0..1}
  step(dt,tr,cam){const s=this.s;s.step(dt);const w=s.wind(tr.x,tr.z,this.W);this.top=Math.max(this.top,w.v);
@@ -44,8 +44,8 @@ export class Chase{
   if(w.v>this.resist(tr.spikes)){this.lift=(this.lift||0)+dt;if(this.lift>.45)this.end('rolled')}else this.lift=Math.max(0,(this.lift||0)-dt*2);
   // footage
   this.q=0;let seen=0;if(cam?.on)for(const T of s.tors){if(T.k<.15)continue;const a=cam.see(T);if(!a)continue;const d=hyp(T.x-tr.x,T.z-tr.z),clear=Math.exp(-s.veil(tr.x,tr.z,T.x,T.z)*1.15)*(this.day.light==='night'?.55+.45*(cam.flash||0):1),aim=clamp(1.35-hyp(a.x*.9,a.y*.8),0,1),size=ss(.10,.42,a.size)*(1-.5*ss(1.6,3,a.size)),q=clear*aim*size*(cam.steady??1);if(q>.12)seen++;if(q>this.q){this.q=q;this.qd=d;this.qT=T;this.clear=clear;this.aim=aim;this.size=size}}
-  if(this.q>.12){this.film+=dt;this.close=Math.min(this.close,this.qd*YD);const near=1+2.6*ss(1100,120,this.qd-this.qT.r),pay=TUNE.film*this.q*near*(1+.3*(this.g.lens||0))*(1+this.qT.v/160);this.filmPay+=pay*dt;this.view+=dt*(this.view*.012+30)*this.q*near;
-   for(const[k,y,n,p]of[['a',800,'Inside 800 yards',120],['b',400,'Inside 400 yards',260],['c',200,'Inside 200 yards',600]])if(this.qd*YD<y&&this.q>.3&&!this.shot[k]){this.shot[k]=1;this.add(n,p)}
+  if(this.q>.12){this.film+=dt;const qe=this.qT.q.f5?Math.max(0,this.qd-this.qT.r):this.qd;this.close=Math.min(this.close,qe*YD);this.rate=Math.max(this.rate,this.qT.v);const near=1+2.6*ss(1100,120,this.qd-this.qT.r),pay=TUNE.film*this.q*near*(1+.3*(this.g.lens||0))*(1+this.qT.v/160);this.filmPay+=pay*dt;this.view+=dt*(this.view*.012+30)*this.q*near;
+   for(const[k,y,n,p]of[['a',800,'Inside 800 yards',120],['b',400,'Inside 400 yards',260],['c',200,'Inside 200 yards',600]])if(qe*YD<y&&this.q>.3&&!this.shot[k]){this.shot[k]=1;this.add(n,p)}
    if(seen>1){this.both+=dt;if(this.both>2&&!this.shot.two){this.shot.two=1;this.add('Two in one shot',700)}}}
   else this.view+=(60-this.view)*dt*.01;this.peakV=Math.max(this.peakV,this.view);
   // probes on the ground
