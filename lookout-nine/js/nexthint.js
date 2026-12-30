@@ -24,3 +24,7 @@ export function hintSeg(opt){const l=[...document.querySelectorAll('.seg')].at(-
  const h=window.__hint,set=v=>{h.on=v;opt.pointway=v;for(const b of g.children){const y=b.dataset.v===String(v);b.classList.toggle('on',y);b.classList.toggle('sel',y);b.setAttribute('aria-pressed',y);}};
  for(const[t,v]of[['On',true],['Off',false]]){const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.v=v;b.onclick=()=>set(v);g.append(b);}
  r.append(s,g);row.after(r);set(h.on);}
+// the same switch as one button, dressed like a button the menu already has and put after it
+export function hintToggle(like,after=like){if(!like)return;const b=like.cloneNode(false),h=window.__hint,t=()=>{b.textContent='Point the way: '+(h.on?'on':'off');};b.removeAttribute('id');for(const k of Object.keys(b.dataset))delete b.dataset[k];b.disabled=false;b.hidden=false;b.type='button';b.onclick=e=>{e.preventDefault();e.stopPropagation();h.on=!h.on;t();};t();after.after(b);return b;}
+// walking toward it counts as getting somewhere: a number that changes each time the player gets `step` closer than ever before
+export function closer(step=10){let id=null,best=1e9;return(k,d)=>{if(k!==id){id=k;best=1e9;}if(d<best-step||best===1e9)best=d;return k+'@'+Math.round(best);};}

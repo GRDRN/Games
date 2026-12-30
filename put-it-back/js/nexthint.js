@@ -18,3 +18,13 @@ export function nextHint(o={}){
 export const near=(l,x,z)=>{let b=null,d=1e9;for(const p of l){if(!p)continue;const k=(p[0]-x)**2+(p[2]-z)**2;if(k<d){d=k;b=p;}}return b;};
 // the on/off button for a game's own settings list
 export function hintButton(){const b=document.createElement('button');b.type='button';b.textContent=window.__hint?.label()??'On';b.onclick=e=>{e.preventDefault();const h=window.__hint;if(!h)return;h.on=!h.on;b.textContent=h.label();};return b;}
+// the same switch for the games whose settings are rows of <div class="seg"> buttons; opt is the game's own options object
+export function hintSeg(opt){const l=[...document.querySelectorAll('.seg')].at(-1),row=l?.parentElement;if(!row||document.querySelector('[data-o=pointway]'))return;
+ const r=row.cloneNode(false),s=document.createElement('span'),g=l.cloneNode(false);r.removeAttribute('id');g.removeAttribute('id');g.dataset.o='pointway';s.textContent='Point the way after 10 seconds';s.className=row.firstElementChild!==l?row.firstElementChild.className:'';
+ const h=window.__hint,set=v=>{h.on=v;opt.pointway=v;for(const b of g.children){const y=b.dataset.v===String(v);b.classList.toggle('on',y);b.classList.toggle('sel',y);b.setAttribute('aria-pressed',y);}};
+ for(const[t,v]of[['On',true],['Off',false]]){const b=document.createElement('button');b.type='button';b.textContent=t;b.dataset.v=v;b.onclick=()=>set(v);g.append(b);}
+ r.append(s,g);row.after(r);set(h.on);}
+// the same switch as one button, dressed like a button the menu already has and put after it
+export function hintToggle(like,after=like){if(!like)return;const b=like.cloneNode(false),h=window.__hint,t=()=>{b.textContent='Point the way: '+(h.on?'on':'off');};b.removeAttribute('id');for(const k of Object.keys(b.dataset))delete b.dataset[k];b.disabled=false;b.hidden=false;b.type='button';b.onclick=e=>{e.preventDefault();e.stopPropagation();h.on=!h.on;t();};t();after.after(b);return b;}
+// walking toward it counts as getting somewhere: a number that changes each time the player gets `step` closer than ever before
+export function closer(step=10){let id=null,best=1e9;return(k,d)=>{if(k!==id){id=k;best=1e9;}if(d<best-step||best===1e9)best=d;return k+'@'+Math.round(best);};}

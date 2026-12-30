@@ -1,6 +1,6 @@
 // Turn 'Em Loose: the hunter's side. Clubhouse, tailgate, stand, shotgun, truck, and calling the dogs home.
 import {Spray} from './film.js?v=26';
-import * as THREE from '../lib/three.min.js?v=1';
+import * as THREE from '../lib/three.min.js?v=1';import {nextHint,hintToggle} from '../nexthint.js';
 import {Wild} from './wild.js?v=26';
 import {lane,at as laneAt,LANES,PUD} from './terrain.js?v=26';
 import {moveTo,peek,EXITS,rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,park,RADIOS,TITLE,LABELS,NOFORD,ATLINE,PENS,CLUB,HOLES,posted,DRIVE,DRIVES,DRIVEKEY} from './block.js?v=26';
@@ -576,7 +576,10 @@ gl.addEventListener('webglcontextlost',e=>{e.preventDefault();mode='load';save()
 document.addEventListener('visibilitychange',()=>{if(S.c)document.hidden?S.c.suspend():S.c.resume();last=performance.now()});
 const _R={};const RIDE=q=>{_R.root=q.root;_R.x=q.K.half[0]-.1;_R.y=q.K.two||q.K.wb<2?1.05:1.2;_R.z=Math.max(.6,q.K.half[1]-.25);return _R};
 let last=0,slow=0,frames=0;
-function tick(dt){frame++;for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t);if(p.t>1){p.m.removeFromParent();p.m.geometry.dispose();p.dead=1}}dust=dust.filter(p=>!p.dead);
+// ten seconds with a thing to press and it isn't pressed: ring the button
+const nh=nextHint({z:3}),seen=b=>b&&b.style.display!=='none'&&b.offsetWidth>0,nextBtn=()=>mode==='release'?!H.rel?.go&&$('loose'):mode==='hunt'?seen($('walk'))&&$('walk'):mode==='drive'?Math.abs(H?.tr?.v||0)<4&&['out','cast'].map($).find(b=>b.classList.contains('go')&&seen(b)):null;
+hintToggle($('snd'));
+function tick(dt){frame++;{const b=!bigOn&&nextBtn();nh.tick(dt,{key:b&&mode+b.id,pause:!b,target:b})}for(const p of dust){p.t+=dt;const a=p.m.geometry.attributes.position;p.v.forEach((v,i)=>{a.setXYZ(i,a.getX(i)+v[0]*dt,a.getY(i)+v[1]*dt,a.getZ(i)+v[2]*dt);v[1]-=5*dt});a.needsUpdate=true;p.m.material.opacity=.8*(1-p.t);if(p.t>1){p.m.removeFromParent();p.m.geometry.dispose();p.dead=1}}dust=dust.filter(p=>!p.dead);
  if(sayT>0&&(sayT-=dt)<=0)$('say').style.opacity=0;if(radT>0&&(radT-=dt)<=0){$('radio').style.display='none';radP=0}
  coach(dt);W.u.uWind.value.set(.10,.06);if(mode==='hunt')hunt(dt);else if(mode==='drive')driveTick(dt);else if(mode==='release')release(dt);else if(mode==='title'){ROY?.pose(dt);for(const d of titleDogs){d.t0=(d.t0||0)+dt;d.lookY=Math.sin(d.t0*.31+d.ph0)*.7;d.wag=.55+.4*Math.sin(d.t0*.2+d.ph0);d.pose(dt)}}
  if(H){S.yaw=mode==='hunt'?yaw:H.tr?DR.cy+DR.ox:0;if((H.at=(H.at||0)-dt)<0&&mode!=='card'){H.at=.2;S.ambient(H.mph,H.race,H.race.deer.filter(d=>d.st==='run'||d.st==='hit'),mode==='drive')}}
