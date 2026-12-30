@@ -1,0 +1,9 @@
+let ac,mg,fg,cur=null,curN='',want='',buf={},crowdSrc,crowdG;export const V={music:.6,fx:.9};
+const N='jab hit big body block whoosh down bell cheer ooh move ok no good great cash tell step puff crowd win lose v_round v_box v_ko v_tko v_down v_newchamp v_win'.split(' ').concat([...Array(12)].map((_,i)=>'n'+(i+1)));
+export function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();mg=ac.createGain();fg=ac.createGain();mg.connect(ac.destination);fg.connect(ac.destination);vol();N.forEach(n=>fetchB(n));if(want)music(want)}if(ac.state!=='running')ac.resume().catch(()=>{})}
+const fetchB=n=>buf[n]||(buf[n]=fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>new Promise((y,x)=>ac.decodeAudioData(b,y,x))).then(b=>(buf[n].b=b)).catch(()=>{delete buf[n]}));
+export function vol(){if(ac){mg.gain.value=V.music*.5;fg.gain.value=V.fx}}
+export function sfx(n,v=1,r=1){if(!ac||!buf[n]||!buf[n].b||document.hidden)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[n].b;s.playbackRate.value=r;g.gain.value=v;s.connect(g);g.connect(fg);s.start()}
+export function music(n){want=n;if(!ac||curN===n)return;curN=n;if(cur){try{cur.stop()}catch(e){}cur=null}if(!n)return;const p=fetchB(n);p&&p.then(()=>{if(curN!==n||!buf[n]||!buf[n].b)return;cur=ac.createBufferSource();cur.buffer=buf[n].b;cur.loop=true;cur.connect(mg);cur.start()})}
+export function crowd(v){if(!ac)return;if(!crowdSrc&&buf.crowd&&buf.crowd.b&&v>0){crowdSrc=ac.createBufferSource();crowdSrc.buffer=buf.crowd.b;crowdSrc.loop=true;crowdG=ac.createGain();crowdG.gain.value=0;crowdSrc.connect(crowdG);crowdG.connect(fg);crowdSrc.start()}if(crowdG)crowdG.gain.setTargetAtTime(v,ac.currentTime,.25)}
+export function hush(h){if(ac)h?ac.suspend().catch(()=>{}):ac.resume().catch(()=>{})}

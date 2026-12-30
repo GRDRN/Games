@@ -23,4 +23,4 @@ Free browser games at https://grdrn.github.io/Games/ (the address is case-sensit
     <script src="../pads.js" defer></script>
     <script src="../pad.js" defer></script>
 
-Leave them out of a game that reads the controller by itself and handles its own menus (Fair Day Arcade), or presses count twice. A game that reads it only in play sets `own: true`.
+Leave them out of a game that reads the controller by itself and handles its own menus (Fair Day Arcade, Standing Eight), or presses count twice. A game that reads it only in play sets `own: true`.
