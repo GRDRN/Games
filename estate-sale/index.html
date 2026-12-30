@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Estate Sale</title>
+<meta name="description" content="Five snowy days in a dead mail carrier's study, putting prices on everything he left behind. Look close enough and each piece leads to an obituary. Cozy, then not. Three endings.">
+<meta property="og:type" content="website"><meta property="og:title" content="Estate Sale">
+<meta property="og:description" content="Eight lots. Seven on the sheet. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/estate-sale.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#101312">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="c"></canvas><div id="vig"></div>
+<div id="hud" hidden>
+ <div id="goal" role="status"></div>
+ <div id="topr"><button id="bNote" aria-label="Notebook"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 3v18M12 8h4M12 12h4"/></svg></button><button id="bMenu" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
+ <div id="ring"></div><button id="edge" aria-label="Turn towards it"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+ <button id="bMine" class="pill" hidden>Your loupe</button><button id="bClose" class="pill" hidden>Close up for the night</button>
+ <div id="lot" hidden><div id="lname"></div><div id="ldots"></div><div id="glints"></div>
+  <div id="lbtn"><button id="bUV" class="rb" aria-label="Blacklight"><svg viewBox="0 0 24 24"><path d="M8 3h8v5l-2 3v9h-4v-9L8 8zM8 8h8"/></svg><i>Blacklight</i></button><button id="bLoupe" class="rb" aria-label="Loupe"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/></svg><i>Loupe</i></button></div>
+  <div id="lbar"><button id="bBack" class="pill">Put it back</button><button id="bAct" class="pill"></button><button id="bPrice" class="pill gold">Price it</button></div></div>
+ <div id="say" hidden><b></b><span></span></div>
+ <div id="pick" hidden></div>
+</div>
+<div id="fade"></div>
+<div id="panel" hidden><div id="pin"></div><button id="pX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<section id="day" hidden><div><h2 id="dn"></h2><p id="ds"></p></div></section>
+<section id="title"><div class="in"><h1>Estate Sale</h1><p>Eight lots. Seven on the sheet.<br>Every one of them belonged to somebody.</p><nav><button id="go" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="days" class="s" hidden>Choose a day</button><button id="set" class="s">Settings</button></nav><small>Five days and a caller. Best with sound. Deals with death; nothing gory.</small></div></section>
+<section id="pause" hidden><div class="in"><h2>Paused</h2><nav><button id="res">Back to work</button><button id="set2" class="s">Settings</button><button id="quit" class="s">Title screen</button></nav></div></section>
+<section id="pickday" hidden><div class="in"><h2>Choose a day</h2><nav id="dl"></nav><nav><button id="dx" class="s">Back</button></nav></div></section>
+<section id="opts" hidden><div class="in"><h2>Settings</h2><div id="ol"></div><nav><button id="od">Done</button><button id="cr" class="s">Credits</button></nav></div></section>
+<section id="end" hidden><div class="in"><small id="es"></small><h2 id="eh"></h2><div id="ep"></div><nav><button id="again">Back to the knock</button><button id="home" class="s">Title screen</button></nav></div></section>
+<script src="packed.js"></script>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#opts,#pickday,#hud,#end"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>

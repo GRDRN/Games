@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Nobody Locks Their Doors</title>
+<meta name="description" content="You run a small true crime podcast, and a cold case in a lake town won't let you go. Read the old police papers, interview three locals, pull red string across the corkboard and record the episode. Everyone in it is made up. Episode one.">
+<meta property="og:type" content="website"><meta property="og:title" content="Nobody Locks Their Doors">
+<meta property="og:description" content="A true crime podcast about a town that isn't real. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/nobody-locks.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0a0b">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c" aria-label="The room"></canvas>
+<div id="spots"></div>
+<div id="hud" hidden><button id="goal" title="A nudge"><span></span><i>?</i></button><button id="gear" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div id="hint" role="status"></div>
+<div id="bar"></div>
+<section id="dlg" hidden><header><b></b><canvas width="240" height="36"></canvas><em></em></header><p></p><div class="opts"></div><span class="more" aria-hidden="true"></span></section>
+<section id="tray" hidden><header>Show them something<button class="x">Close</button></header><div></div></section>
+<section id="doc" hidden><div class="pan"><div class="sheet"><img alt=""><div class="marks"></div></div></div><footer><p></p><div class="btns"></div></footer></section>
+<section id="hand" hidden><h2>Whose writing is it?</h2><p class="sub"></p><div class="two"><figure><canvas></canvas><figcaption>Ferry log, Saturday 6:10 AM</figcaption></figure><figure><canvas></canvas><figcaption>Birthday card, two months earlier</figcaption></figure></div><div class="slots"></div><canvas class="loupe" width="360" height="360"></canvas></section>
+<section id="title"><div class="t"><h1>Nobody<br>Locks Their<br>Doors</h1><p>A true crime podcast about a town that isn't real.</p><div class="btns"></div></div></section>
+<section id="menu" hidden><div class="box"><h2>Paused</h2><label class="row"><span>Sound</span><input type="checkbox" id="son"></label><label class="row"><span>Music</span><input type="range" id="vm" min="0" max="1" step=".05"></label><label class="row"><span>Effects</span><input type="range" id="vf" min="0" max="1" step=".05"></label><label class="row"><span>Show words at once</span><input type="checkbox" id="fast"></label><label class="row"><span>Lighter picture</span><input type="checkbox" id="lite"></label><button id="resume" class="main">Back to it</button><button id="again">Start the episode over</button></div></section>
+<section id="card" hidden></section>
+<div id="veil"><span></span></div>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#hud,#title" ></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>

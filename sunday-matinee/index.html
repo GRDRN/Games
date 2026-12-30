@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Sunday Matinee</title>
+<meta name="description" content="Last day at the Marlow, 1961. You're in the booth, threading the film and changing over the reels, and there's a man on the screen who was never in the picture. Six reels, two endings.">
+<meta property="og:type" content="website"><meta property="og:title" content="Sunday Matinee">
+<meta property="og:description" content="There is a man in the picture who was never in the picture. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/sunday-matinee.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070707">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"><script src="packed.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="dot"></div><svg id="ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" pathLength="1"/></svg>
+ <div id="mark"><b id="arr"></b></div>
+ <div id="obj" role="status"></div><div id="say" role="status"></div><div id="prompt"></div>
+ <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+ <div id="stick"><div id="knob"></div></div>
+ <button id="bUse"><span id="useT">Use</span></button>
+ <button id="bLight" aria-label="Flashlight" hidden><svg viewBox="0 0 24 24"><path d="M8 3h8v3l-2 4v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg></button>
+ <button id="bList" aria-label="Notes"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></button>
+</div>
+<div id="paper" hidden><div id="sheet"></div></div>
+<section id="title"><div class="in"><h1>Sunday Matinee</h1><p>Last day at the Marlow, 1961. You run the projectors. There is a man in the picture who was never in the picture.</p>
+ <nav><button id="go" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="reels" class="s" hidden>Reels</button><button id="set" class="s">Settings</button></nav><small id="keys">Headphones on, lights off. Contains sudden scares, flashing light and a man dying in a cinema seat.</small></div></section>
+<section id="pick" hidden><div class="in"><h2>Reels</h2><nav id="pl"></nav><nav><button id="pd" class="s">Back</button></nav></div></section>
+<section id="pause" hidden><div class="in"><h2>Paused</h2><p id="ptext"></p><nav><button id="res">Keep going</button><button id="set2" class="s">Settings</button><button id="quit" class="s">Back to title</button></nav></div></section>
+<section id="opts" hidden><div class="in"><h2>Settings</h2><div id="ol"></div><nav><button id="od">Done</button></nav></div></section>
+<section id="end" hidden><div class="in"><h2 id="eh"></h2><p id="ep"></p><nav><button id="again">Back to title</button><button id="last" class="s">Last reel again</button></nav><small id="es"></small></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#opts,#end,#pick"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>

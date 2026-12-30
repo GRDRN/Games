@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Little Smolder</title>
+<meta name="description" content="A chubby baby dragon that grows as you look after yourself. Tick off small daily things like making the bed or going to the gym, earn embers, and spend them on snacks, hats and a cozier cave. The more you keep going, the bigger its fire.">
+<meta property="og:type" content="website"><meta property="og:title" content="Little Smolder">
+<meta property="og:description" content="A baby dragon that grows as you look after yourself. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/little-smolder.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3a2752">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css?v=1"></head><body>
+<main id="app">
+<section id="stage" aria-label="Your dragon"><canvas id="c"></canvas>
+<div id="top"><button id="who"><b id="nm"></b><span id="stg"></span></button><div class="sp"></div><button id="emb" aria-label="Embers"></button><button id="snd" aria-label="Sound"></button></div>
+<button id="breathe"></button><div id="say" role="status"></div><div id="load"><div><i id="bar"></i></div><p>Warming the egg</p></div></section>
+<section id="sheet"><div id="view"></div><nav id="tabs"></nav></section>
+</main><div id="over" hidden></div>
+<noscript>This page needs JavaScript.</noscript>
+<script src="packed.js"></script>
+<script type="module" src="js/app.js?v=1"></script>
+<style>@media(orientation:portrait){html{--fs-top:60px}}@media(orientation:landscape){#view .stats{margin-right:0}#view:has(.stats) .head{padding-right:60px}}</style>
+<script src="fullscreen.js" data-show="#view .stats"></script>
+<script src="../plays.js" defer></script>
+</body></html>
