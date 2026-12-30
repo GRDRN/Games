@@ -142,6 +142,7 @@
     if (G.v >= 7 && c.zone === 'bf' && (c.ghost && zone !== 'exile' || c.ash && zone === 'gy')) { zone = 'exile'; where = undefined; }
     const from = c.zone, by = c.ctrl, was = c.name, had = c.known, died = from === 'bf' && zone === 'gy' && isCreature(G, c), quiet = c.faceDown || from === 'bf' && humble(G, c), old = died && { oid: c.oid, name: was, pt: pt(G, c), subs: subsOf(G, c), colors: colorsOf(G, c), bled: c.bled, plus: c.plus, brand: c.brand, haunt: c.haunt, link: c.link, kw: G.cl ? kwOf(G, c) : [] };
     if (from === 'bf' && (c.ghost && zone !== 'exile' || c.ash && zone === 'gy')) { zone = 'exile'; where = undefined; } // an unearthed creature
+    if (from === 'bf') for (const it of [...G.trig, ...G.stack]) if (it.eye === c.oid) it.pow = pt(G, c)[0]; // its power as it left, for a trigger that waits
     leave(G, c);
     if (from === 'bf' && G.combat) quit(G, c);
     if (c.token) { c.zone = 'gone'; if (died) onDeath(G, c, by, old, quiet); return c; }
@@ -212,7 +213,8 @@
   };
   // What an Aura may be put on; every other Aura here goes on a land.
   const AURA = {};
-  const hosts = (G, n, p) => (AURA[n] || (G => G.bf.filter(isLand)))(G, p);
+  // put: an Aura put onto the battlefield targets nothing, so shroud doesn't stop it. Protection still does.
+  const hosts = (G, n, p, put) => { if (!put || G.v < 8) return (AURA[n] || (G => G.bf.filter(isLand)))(G, p); G.untold = true; try { return (AURA[n] || (G => G.bf.filter(isLand)))(G, p); } finally { delete G.untold; } };
   // Grafdigger's Cage: creature cards stay in graveyards and libraries.
   const caged = (G, c) => !!G.cl && (c.zone === 'gy' || c.zone === 'lib') && CARDS[c.name].types.includes('Creature') && onBf(G, "Grafdigger's Cage").length > 0;
   function* enter(G, c, ctrl, { faceDown, tapped, on, kicked, x, haste } = {}) {
@@ -222,7 +224,7 @@
     const dull = G.v >= 7 && !faceDown && (blank(G, c) || humble(G, { ...c, ...CLEAN, zone: 'bf', ctrl }));
     if (!faceDown && !dull && ENTERS[c.name]) { const a = yield* ENTERS[c.name](G, c, ctrl, tapped); if (a === false) { if (c.zone !== 'gy') move(G, c, 'gy'); return; } set = a || {}; }
     if (!faceDown && data.subs.includes('Aura') && !on) {
-      const l = hosts(G, c.name, ctrl); if (!l.length) { if (c.zone !== 'gy') move(G, c, 'gy'); return; }
+      const l = hosts(G, c.name, ctrl, true); if (!l.length) { if (c.zone !== 'gy') move(G, c, 'gy'); return; }
       on = l.length === 1 ? l[0].oid : (yield { kind: 'choose', p: ctrl, from: l.map(x => x.oid), min: 1, max: 1, prompt: `Choose ${l[0].zone === 'gy' ? 'a creature card' : isLand(l[0]) ? 'a land' : 'a creature'} for ${c.name}`, src: c.name, why: 'aura' })[0];
     }
     const wasGy = c.zone === 'gy', wasCast = c.zone === 'stack' && c.from; c.from = null; leave(G, c);
@@ -524,7 +526,7 @@
   const BLANK = {};
   const legal = (G, spec, p, src) => TARGETS[spec](G, p).filter(t => {
     if (t === 'p0' || t === 'p1') return !confined(G, +t[1]) && !(G.cl && +t[1] !== p && onBf(G, 'Leyline of Sanctity').some(c => c.ctrl === +t[1])) && !onBf(G, 'True Believer').some(c => c.ctrl === +t[1]) && !onBf(G, 'Ivory Mask').some(c => c.ctrl === +t[1]); if (typeof t !== 'number' || inGy(spec)) return true;
-    const c = find(G, t), k = kwOf(G, c); return !k.includes('shroud') && !(c.ctrl !== p && k.includes('hexproof')) && !(c.safe && c.safe !== p + 1) && !(src && CARDS[src] && (protects(G, c, tintsOf(src)) || BLANK[c.name] && !humble(G, c) && BLANK[c.name](CARDS[src])));
+    const c = find(G, t), k = G.untold ? [] : kwOf(G, c); return !k.includes('shroud') && !(c.ctrl !== p && k.includes('hexproof')) && !(c.safe && c.safe !== p + 1 && !G.untold) && !(src && CARDS[src] && (protects(G, c, tintsOf(src)) || BLANK[c.name] && !humble(G, c) && BLANK[c.name](CARDS[src])));
   });
   const card = (G, oid) => { for (const P of G.p) for (const z of ['hand', 'gy', 'exile', 'lib', 'side']) { const c = P[z].find(x => x.oid === oid); if (c) return c; } return find(G, oid) || (G.stack.find(s => s.card && s.card.oid === oid) || {}).card; };
   const nameOf = (G, t) => t === 'p0' || t === 'p1' ? G.names[+t[1]] : String(t)[0] === 's' ? (G.stack.find(s => s.sid === t) || { name: 'a spell' }).name : ref(card(G, t) || { name: 'something' });
@@ -728,12 +730,13 @@
   }
   // Who controls each permanent, where Control Magic, a tapped Preacher and the like say so: the newest one counts.
   function steer(G) {
-    for (const o of G.bf) if (o.hold && !o.tapped) o.hold = 0;
+    for (const o of G.bf) if (o.hold && !o.tapped) o.hold = 0; let turned = false;
     for (const c of G.bf) {
       let want = c.got ?? c.owner, at = c.gotAt || 0; for (const o of G.bf) { if ((o.name === 'Control Magic' || o.name === 'Threads of Disloyalty' || o.name === 'Confiscate') && o.on === c.oid && o.oid > at) { want = o.ctrl; at = o.oid; } if (o.grip === c.oid && o.gripAt > at) { want = o.gripBy; at = o.gripAt; } if (o.grips) for (const g of o.grips) if (g.oid === c.oid && g.at > at) { want = o.ctrl; at = g.at; } if (o.hold === c.oid && o.holdAt > at) { want = o.ctrl; at = o.holdAt; } }
       if (c.borrow) want = c.borrow - 1;
-      if (want !== c.ctrl) { c.ctrl = want; c.sick = true; if (G.combat) quit(G, c); log(G, `${G.names[want]} controls ${ref(c)} now.`, want); }
+      if (want !== c.ctrl) { turned = true; c.ctrl = want; c.sick = true; if (G.combat) quit(G, c); log(G, `${G.names[want]} controls ${ref(c)} now.`, want); }
     }
+    if (turned && G.v >= 8) steer(G); // a Confiscate on a Confiscate
   }
   function* settle(G) {
     for (;;) {
@@ -1311,14 +1314,14 @@
     if (setup.sides) G.p.forEach((P, p) => { P.side = cards(setup.sides[p], p, 'side'); });
     const M = { G, req: null, answers: [] }; let gen;
     if (prep) { prep(G); gen = (function* () { yield* play(G, prep.run || turn); })(); } else gen = game(G);
-    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
+    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } if (M.answers.length > setup.up8) G.v = 8; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
     M.req = gen.next().value || null;
     return M;
   }
   function replay(setup, answers) { const M = start(setup); for (const a of answers) M.answer(a); return M; }
 
   // Everything the card rules in rules.js build on.
-  const RULES = { SPELL, ETB, ABIL, ALT, LORD, SIZE, BONUS, WEAR, LEAVE, DIES, MOURN, GONE, ENTERS, AURA, SEES, START, DRAWS, HITS, HURT, PER, MAKES, TARGETS, STATE, CASTS, TAX, CYCLE, CYCLED, FACEUP, HALT, STAY, DODGE, MUST, SACKED, able, TOSSED, DUSK, ATTACKS, MARCH, BLOCKS, FREE, GAINS, WEARS, UPKEEP, EACH, GRAVE, MAIN, ENDS, STUCK, DAWN, DRAWN, WARD, GUARD, MILLED, WAKES, JOINS, CARRIES, BANS, LENDS, SECOND, DORMANT, BURIED, HAUNTED, SHELL, BLANK, SELF, GRANTS, SWELLS, EMBLEM, FRAY, grow, walks, symbols, shrink, poison, clone, seen, sheltered, steel, tints, quash, mark, reachLib, restart, rodded, stripped, drain, slot, delayed,
+  const RULES = { SPELL, ETB, ABIL, ALT, LORD, SIZE, BONUS, WEAR, LEAVE, DIES, MOURN, GONE, ENTERS, AURA, hosts, SEES, START, DRAWS, HITS, HURT, PER, MAKES, TARGETS, STATE, CASTS, TAX, CYCLE, CYCLED, FACEUP, HALT, STAY, DODGE, MUST, SACKED, able, TOSSED, DUSK, ATTACKS, MARCH, BLOCKS, FREE, GAINS, WEARS, UPKEEP, EACH, GRAVE, MAIN, ENDS, STUCK, DAWN, DRAWN, WARD, GUARD, MILLED, WAKES, JOINS, CARRIES, BANS, LENDS, SECOND, DORMANT, BURIED, HAUNTED, SHELL, BLANK, SELF, GRANTS, SWELLS, EMBLEM, FRAY, grow, walks, symbols, shrink, poison, clone, seen, sheltered, steel, tints, quash, mark, reachLib, restart, rodded, stripped, drain, slot, delayed,
     is, log, ref, cap, move, enter, trigger, token, sacrifice, destroy, destroyAll, draw, mill, lose, gain, damage, discard, toss, shuffle, search, toHand, toTop, showHand, pickCreature, counter, counterTax, copySpell, later, rise, chooseX, tapIt, addCost, pay, payOrSac, discardOrSac, backOnTop, landSubs, controls, colored, abilities, wreck, wipe, burn, sac, tap, tapSac, braces, alive, humble, protects, sorcerySpeed, quit, mimic, isSpell, colorBf, colorSp, total, inPlay, isPerm, PM_TYPES, reach, outside, wished };
   Object.assign(root.PM, { RULES, arabian: n => !!ARABIAN[n], barred, sorcerySpeed, subsOf, isGoblin, colorsOf, kwOf, threshold, ready, muted, confined, makes, spellCost, landDrops, grass, card, types: PM_TYPES, token, setUp, CLEAN, start, replay, find, base, pt, isCreature, isLand, isBasic, creatures, actions, legal, nameOf, reach, plan, cost, canBlock, canAttack, onBf, mountains, spells, SPELL, ABIL, abilsOf, other, COLORS, trial, divide, fair, _t: { priority, turn, enter, move, settle, perform } });
 })(typeof window !== 'undefined' ? window : globalThis);
