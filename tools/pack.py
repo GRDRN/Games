@@ -8,6 +8,9 @@ For each game: x.json becomes x.json.gz (or one copy in shared/ when two games h
 game gets packed.js, which lists them and makes fetch('x.json') return the unpacked text. index.html must load
 packed.js before the game's own scripts; this tool adds that line. Nothing in a game's code changes.
 
+It also keeps one copy of the three.js engine files that several games use: shared/three-<hash>/. The game's own
+lib/three*.js becomes one line that re-exports the shared copy, so its imports stay the same.
+
 UPDATING A GAME: copy the plain files in, then run this tool. A plain x.json that lies beside its old packed copy
 is NOT used until then.
 """
@@ -42,6 +45,23 @@ def big(g):
             p=f'{r}/{f}'
             if f.endswith('.json') and os.path.getsize(p)>=MIN:yield p
 def h(b):return hashlib.sha1(b).hexdigest()[:10]
+def engine(g):
+    # the modules import ./three.core.js, so files that belong together share a folder
+    fs=[f for f in('three.module.js','three.core.js','three.min.js') if os.path.isfile(f'{g}/lib/{f}') and os.path.getsize(f'{g}/lib/{f}')>200_000]
+    if fs:
+        k=h(b''.join(open(f'{g}/lib/{f}','rb').read() for f in fs));return k,fs
+def share_engine(G):
+    use={g:engine(g) for g in games()};n={}
+    for v in use.values():
+        if v:n[v[0]]=n.get(v[0],0)+1
+    for g in G:
+        if not use[g]:continue
+        k,fs=use[g];d=f'shared/three-{k}'
+        if n[k]<2 and not os.path.isdir(d):continue
+        os.makedirs(d,exist_ok=True)
+        for f in fs:
+            os.replace(f'{g}/lib/{f}',f'{d}/{f}')
+            open(f'{g}/lib/{f}','w').write(f"// three.js, MIT license, Copyright 2010-2026 three.js authors. One copy for all games, put here by tools/pack.py\nexport * from '../../{d}/{f}';\n")
 def tidy():
     used={target(g,p) for g in games() for p in read(g).values()}
     for f in glob.glob('shared/*.gz')+glob.glob('*/**/*.json.gz',recursive=True):
@@ -50,6 +70,10 @@ if __name__=='__main__':
     a=sys.argv[1:]
     if a[:1]==['--unpack']:
         for g in a[1:]:
+            for f in glob.glob(g+'/lib/three*.js'):
+                m=re.search(r"export \* from '\.\./\.\./(shared/[^']+)';",open(f).read(400))
+                if m:open(f,'wb').write(open(m[1],'rb').read())
+            if not os.path.exists(g+'/packed.js'):continue
             unpack(g);os.remove(g+'/packed.js')
             for q in glob.glob(g+'/*.html'):
                 s=open(q).read();open(q,'w').write(s.replace('<script src="packed.js"></script>\n',''))
@@ -69,6 +93,7 @@ if __name__=='__main__':
             if not share:open(p+'.gz','wb').write(z)
             M[g][f]=f'../shared/{k}.json.gz' if share else f'{f}.gz?{k}'
             os.remove(p)
+    share_engine(G)
     for g in G:
         if not M[g]:continue
         open(g+'/packed.js','w').write(JS%json.dumps(M[g],sort_keys=True,separators=(',',':')))
