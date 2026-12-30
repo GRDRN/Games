@@ -2,7 +2,7 @@
 import {$,clamp,lerp,damp,rnd,ss,hyp,store,opt} from '../util.js';
 import {THREE,cam,U,FX,torch,torchPose,draw,LOOSE,scene,BASE} from './gfx.js';
 import {W,DOOR,SPOT,put,reset,hgt,surf,flood,build as wbuild,tick as wtick} from './world.js';import {TX,TZ,TF,GEN,GF,SHOP,SHF,SCOPES,TRUCK,NOTE,CAMP,KEPT,KNIFE,BOX3,PANEL,PANEL2,LAMPW,DESK,GATE,FF,ST,STL,stairAt,cabPush,deck,roomAt,segd,PATH,PATHT} from './place.js';import {yardTick,resetYard} from './yard.js';
-import {hand,handTick} from './extras.js';import {SQ,FAR,loadSeek,seekTick,place,clear,go,climb,face,closest,setThru,setTrees,setRise,seen,BARE} from './seek.js';import {push,gate,ground,path} from '../nav.js';import {snd} from '../sound.js';import {IN,K,P,G,axes} from '../ctl.js';import {found} from '../pencil.js';
+import {hand,handTick} from './extras.js';import {SQ,FAR,loadSeek,seekTick,place,clear,go,climb,face,closest,setThru,setTrees,setRise,seen,BARE} from './seek.js';import {push,gate,ground,path} from '../nav.js';import {snd} from '../sound.js';import {IN,K,P,G,axes,grab} from '../ctl.js';import {found} from '../pencil.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);export const on={end(){}};
 export const TUNE={walk:1.9,run:3.2,stair:1.7,eye:1.60,adapt:11,see:36,come:1.95,catch:1.05,still:.95,move:1.95,run_:3.0,feel:1.5};
 export const S={mode:'off',step:'note',f:{},t:0,time:0,q:[],reading:null,exp:1,caught:0};
@@ -64,7 +64,7 @@ let elS,elR,elO;function ui(){const mk=(id,h)=>{const d=document.createElement('
 #brm{position:absolute;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);width:min(440px,calc(100% - 32px));display:grid;gap:9px;z-index:6;text-align:center}#brm[hidden],#scp[hidden],#tck[hidden]{display:none}#brm p{margin:0 0 2px;font-size:18px;text-shadow:0 1px 6px #000}#hud #brm button{position:static;width:auto;height:50px;border-radius:10px;font:17px Georgia,serif;pointer-events:auto;background:#0c0b0acc}
 #hud:has(#brm:not([hidden])) #stick,#hud:has(#brm:not([hidden])) #bUse,#hud:has(#brm:not([hidden])) #bLight,#hud:has(#brm:not([hidden])) #say{display:none!important}@media(max-aspect-ratio:3/4){#tck{left:calc(14px + var(--l,0px));right:calc(64px + var(--r));top:calc(46px + var(--t));columns:2;column-gap:10px;white-space:nowrap;font-size:17px;line-height:1.25;padding:8px 14px;transform:rotate(.5deg)}}@media(max-height:420px){#tck{font-size:16px;top:calc(12px + var(--t));right:calc(112px + var(--r));padding:8px 14px}}#sheet.map{width:auto;padding:16px}`;document.head.append(st);
  const im=new Image();im.onload=()=>AT_=im;im.src='s10/print.webp';}
-function offer(v){if(!S.of)return;S.of=0;elO.hidden=true;P.lock=0;W.lift=v;store.set('lift',v);S.f.of=1;throwIt();}
+function offer(v){if(!S.of)return;S.of=0;elO.hidden=true;P.lock=0;grab();W.lift=v;store.set('lift',v);S.f.of=1;throwIt();}
 function tcks(){const f=S.f,n=f.tk||0;elR.innerHTML=NAMES.map((a,i)=>`<div><b>${i<4+n?'&#10003;':''}</b> ${a}</div>`).join('');}
 // ---- the breakers
 function throwIt(){W.lev=1;pl('brk10',PANEL,1);after(.12,()=>{W.ab=0;snd.play('off10',{v:1});});snd.stop('buzz',.4);step('eyes');torch.on=false;W.ad=0;S.f.nt=0;after(1.2,()=>say('Half the mountain goes out.',4));after(5.6,()=>{if(!torch.on)say('Nothing. Wait.',4);});party('far');}
