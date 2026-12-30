@@ -88,7 +88,7 @@ function result(s,pl,was){const g=cur,n=Math.max(was,A.starsFor(g,s)),all=GAMES.
 // ---------- moving about with a stick, a pad or keys ----------
 let foc=null;function focus(e,q){document.querySelectorAll('.f').forEach(x=>x.classList.remove('f'));foc=e;if(!e)return;if(last.kind!=='touch'){e.classList.add('f');}e.focus({preventScroll:true});if(!q)sfx('tick');}
 const root=()=>!sheet.hidden?box:view==='cab'?cab:lobby;
-const items=()=>[...root().querySelectorAll('button,input')].filter(e=>e.offsetParent!==null);
+const items=()=>[...root().querySelectorAll('a,button,input')].filter(e=>e.offsetParent!==null);
 function move(d){const l=items();if(!l.length)return;if(!foc||!l.includes(foc)){let e=l[0];if(root()===lobby)e=$('.c')||e;focus(e);e.scrollIntoView({block:'nearest'});if(e.dataset.id)look(e);return;}
  if(foc.type==='range'&&(d==='left'||d==='right')){foc.value=+foc.value+(d==='left'?-.05:.05);foc.dispatchEvent(new Event('input',{bubbles:true}));return;}
  const r=foc.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,v=d==='up'||d==='down',s=d==='up'||d==='left'?-1:1;let b=null,m=1e9;for(const e of l){if(e===foc)continue;const q=e.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2,a=(v?y-cy:x-cx)*s,o=Math.abs(v?x-cx:y-cy);if(a<6||(!v&&o>Math.max(r.height,q.height)*.6))continue;const k=a+o*(v?.35:2)+(v&&a<r.height*.4?500:0);if(k<m){m=k;b=e;}}
