@@ -1,7 +1,7 @@
 // What June says on the radio. The spoken files are snd/v_<id>.mp3, machine-made from this text.
 export const LINES={
- d1:'Morning, chaser. June here, on the radar desk. One lonely storm, west of you. Let it come to you.',
- d2:'Sun is going down and this one is loaded. Stay south east of it and you will have the light.',
+ d1:'Morning, chaser. June here, on the radar desk. One lonely storm out there. Let it come to you.',
+ d2:'Sun is going down and this one is loaded. Keep it between you and the sun and you will have the light.',
  d3:'I have got three or four circulations inside one couplet. That is a multi vortex. They jump. Do not get cute.',
  d4:'You are not going to see this one until it is close. Watch your radar, not your windshield.',
  d5:'Two hooks on one storm. I have never liked that. Keep both of them where you can see them.',
@@ -23,8 +23,8 @@ export const LINES={
  film2:'Keep rolling. The whole country is watching this.',
  close1:'You are getting close, chaser.',
  close2:'That is too close. Have you got a way out?',
- path:'It is coming right at you. Turn around and go south!',
- north:'You are on the wrong side. Hail and rain up there. Get south.',
+ path:'It is coming right at you. Get out of its way, now!',
+ north:'You are on the wrong side. Hail and rain in there. Get to the clear side.',
  hail:'Big hail on you. Get out of it before you lose the glass.',
  probe1:'Probe is down and talking. Now get out of there!',
  hit1:'Direct hit! I have pressure numbers nobody has ever seen!',

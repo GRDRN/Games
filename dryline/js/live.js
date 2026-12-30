@@ -1,5 +1,5 @@
 // People, cattle and horses: they stand about, run from a tornado, get thrown by it, and get up again. Models: assets/live.json
-import * as THREE from '../lib/three.min.js';import{atm}from'./scene.js?v=5';
+import * as THREE from '../lib/three.min.js';import{atm}from'./scene.js?v=6';
 const q=Math.random,D={cow:{run:6.5,fear:170,lift:44,rad:1.5,spin:3,up:.85,big:1,n:'cow'},horse:{run:12,fear:260,lift:46,rad:1.5,spin:3,up:.85,big:1,n:'horse'},man:{run:5,fear:300,lift:38,rad:.7,spin:4,up:1},hat:{run:4.6,fear:300,lift:38,rad:.7,spin:4,up:1},woman:{run:5.2,fear:300,lift:38,rad:.7,spin:4,up:1}},FOLK=['man','hat','woman'];
 let K=null;const wait=fetch('assets/live.json').then(r=>r.json()).then(j=>{K=j}).catch(()=>{});export const ready=()=>wait;
 const dec=(b,A)=>new A(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);

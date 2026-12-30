@@ -23,11 +23,11 @@ const LIGHT={
 // tor: f5 the strongest class (scours the ground, nothing survives inside), fall how fast the wind drops off outside, sat circles the first tornado; t0 touchdown second, dur seconds on the ground, w core radius (m), v peak wind (m/s), rope bend, multi subvortices, cond how far the funnel shows, wrap rain around it, off from the storm's center
 export const DAYS=[
  {id:'d1',name:'First of May',place:'Mercy Switch, Oklahoma',risk:'Slight risk',riskN:1,light:'white',seed:11,storm:{x:-4300,z:900,dir:72,v:8.5},start:{x:-2000,z:1600,yaw:180},len:330,
-  brief:'A lone storm west of town. Skinny, slow and in full sun. A good one to learn on.',
+  brief:'A lone storm. Skinny, slow and in full sun. A good one to learn on.',
   tor:[{t0:38,dur:225,w:16,v:52,bend:1.55,cond:1,dust:.55,off:[120,420]}],rain:.6,hail:.35,
   goals:[['film',30,'Film the tornado for 30 seconds'],['close',500,'Film it from inside 500 yards'],['dmg',30,'Get home under 30% damage']]},
  {id:'d2',name:'Red Dirt Stovepipe',place:'Old Perch, Oklahoma',risk:'Enhanced risk',riskN:3,light:'gold',seed:23,storm:{x:-5000,z:1500,dir:66,v:12},start:{x:-2400,z:1600,yaw:180},len:320,
-  brief:'Classic setup at sundown. It will chew up red dirt and cross the highway.',
+  brief:'Classic setup at sundown. It will chew up red dirt and anything else in its way.',
   tor:[{t0:34,dur:230,w:48,v:70,bend:.35,cond:1,dust:1,off:[80,450]}],rain:.8,hail:.6,
   goals:[['film',45,'Film the tornado for 45 seconds'],['probe',1,'Land a probe in the core'],['report',12,'Call in the touchdown within 12 seconds']]},
  {id:'d3',name:'Dancing Partners',place:'Harlan Flats, Kansas',risk:'Enhanced risk',riskN:3,light:'green',seed:37,storm:{x:-5200,z:300,dir:84,v:13},start:{x:-2400,z:800,yaw:180},len:320,
@@ -47,11 +47,11 @@ export const DAYS=[
   tor:[{t0:34,dur:235,w:60,v:75,bend:.3,cond:1,dust:.8,off:[60,440]}],rain:.9,hail:.7,bolts:3,
   goals:[['film',30,'Film the tornado for 30 seconds'],['report',15,'Call in the touchdown within 15 seconds'],['dmg',50,'Get home under 50% damage']]},
  {id:'d7',name:'High Risk',place:'Dunmore County, Oklahoma',risk:'High risk',riskN:5,light:'gold',seed:83,storm:{x:-5600,z:1300,dir:68,v:14.5},start:{x:-2400,z:1600,yaw:180},len:330,
-  brief:'The one every chaser talks about. Half a mile wide. Do not get north of it.',
+  brief:'The one every chaser talks about. Half a mile wide. Do not get on its rain side.',
   tor:[{t0:30,dur:270,w:290,v:96,bend:0,cond:1,dust:1,off:[0,430],grow:45}],rain:1,hail:1,bolts:2,
   goals:[['film',70,'Film the wedge for 70 seconds'],['probe',1,'Land a probe in the core'],['inside',1,'Ride it out inside, anchored down']]},
  {id:'d8',name:'F5',f5:1,place:'Cutter Ridge, Oklahoma',risk:'High risk',riskN:6,light:'slate',seed:97,storm:{x:-6000,z:1600,dir:76,v:14},start:{x:-2400,z:2400,yaw:180},len:345,
-  brief:'As strong as they come. Two thirds of a mile wide, winds near 300 mph. Only an F5 rated shell survives inside it. Get the probe down early, then run south.',
+  brief:'As strong as they come. Two thirds of a mile wide, winds near 300 mph. Only an F5 rated shell survives inside it. Get the probe down early, then run.',
   tor:[{t0:26,dur:290,w:520,v:134,bend:0,cond:1,dust:.42,off:[0,430],grow:55,fall:2.8,f5:1},{t0:165,dur:75,w:20,v:58,bend:.7,cond:1,dust:.6,off:[0,0],grow:10,sat:{r:430,a:2.6,w:.021}}],rain:1.05,hail:.9,bolts:2.4,
   goals:[['film',75,'Film the F5 for 75 seconds'],['probe',1,'Land a probe in the core'],['live',1,'Bring the truck home']]},
 ];
