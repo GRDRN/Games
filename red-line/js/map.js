@@ -13,7 +13,7 @@ export const STOPS=[
  {id:'orpheum',n:'Admit One',s:'She always takes the same seat.',d:[-26,-30],al:'right',open:1},
  {id:'cross',n:'Somebody Showed Me',s:'Two gravel roads. One man paid, and another one signed.',d:[-24,-30],al:'right',open:1},
  {id:'rougarou',n:'One Day Short',s:'Do not say you saw it. Not for a year and a day.',open:1,d:[-30,-24],al:'right'},
- {id:'boohag',n:'The Boo Hag',s:'Paint the door blue. Leave a broom out.',d:[-30,-22],al:'right'},
+ {id:'boohag',n:'Don\u2019t You Know Me',s:'Paint the door blue. Hold your breath.',d:[-30,-22],al:'right',open:1},
  {id:'brown',n:'The mountain lights',s:'They come up off the ridge on clear nights.',d:[30,14]},
  {id:'tunnel',n:'The tunnel',s:'Turn off your engine halfway.',d:[24,-24]},
  {id:'knox',n:'The old theatre',s:'It was a hospital first.',d:[-30,-14],al:'right'},
