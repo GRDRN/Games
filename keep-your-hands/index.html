@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Keep Your Hands in the Boat</title>
+<meta name="description" content="The last night of an old amusement park boat ride. Thirty-six singing creatures, one song, two times around. The first lap is cheerful. Then the lights go, and you have to crank the boat home in the dark.">
+<meta property="og:type" content="website"><meta property="og:title" content="Keep Your Hands in the Boat">
+<meta property="og:description" content="Thirty-six singing creatures, one song, two times around. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/keep-your-hands.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#08070a">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"><script src="packed.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="found" aria-label="Quiet creatures found"></div><div id="hands">Hands in the boat</div><div id="say" role="status"></div>
+ <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+ <button id="bWind" hidden aria-label="Hold to wind the crank"><b id="ring"></b><span>WIND</span></button>
+</div>
+<section id="title"><div class="in"><h1>Keep Your Hands in the Boat</h1><p>The last night of an old boat ride. Thirty-six singing creatures, one song, two times around.</p>
+ <nav><button id="go" disabled>Loading</button><button id="cont" hidden>Back to the dark</button><button id="set" class="s">Settings</button></nav><small id="keys">Drag to look around. Headphones on. Contains animatronics, darkness, sudden scares and flickering lamps.</small></div></section>
+<section id="pause" hidden><div class="in"><h2>Paused</h2><nav><button id="res">Keep riding</button><button id="set2" class="s">Settings</button><button id="quit" class="s">Back to title</button></nav></div></section>
+<section id="opts" hidden><div class="in"><h2>Settings</h2><div id="ol"></div><nav><button id="od">Done</button></nav></div></section>
+<section id="end" hidden><div class="in"><h2 id="eh"></h2><p id="ep"></p><nav><button id="re">Try the dark again</button><button id="again">Title</button></nav><small id="es"></small></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#opts,#end"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>

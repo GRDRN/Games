@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Call Him In</title>
+<meta name="description" content="Late November, one lamp lit, and Papaw's old hound is still out in the woods. You call, and something comes in. Act natural, tell it to stay, and work out which dog at the door is really yours. Two nights, three endings.">
+<meta property="og:type" content="website"><meta property="og:title" content="Call Him In">
+<meta property="og:description" content="That old hound at the door is not a hound. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/call-him-in.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0705">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"><script src="packed.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="dot"></div><div id="goal"></div><div id="say" role="status"></div><div id="prompt"></div>
+ <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+ <div id="sus" hidden aria-label="How much it suspects"><svg viewBox="0 0 24 24"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+ <div id="stick"><div id="knob"></div></div>
+ <button id="bUse"><span id="useT">Use</span></button>
+ <button id="bStay" class="cd" hidden>Stay</button><button id="bGood" class="cd" hidden>Good<br>boy</button>
+ <button id="bLight" hidden aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 3h8v3l-2 4v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg></button>
+ <button id="bList" hidden aria-label="Papaw's notebook"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></button>
+</div>
+<div id="paper" hidden><div id="sheet"></div></div>
+<section id="title"><div class="in"><h1>Call Him In</h1><p>Late November, up a holler with one lamp lit. Papaw is in town, you're minding the cabin, and his old hound is still out in the woods.</p>
+ <nav><button id="go" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="set" class="s">Settings</button></nav><small id="keys">Headphones on, lights off. Contains sudden scares.</small></div></section>
+<section id="pause" hidden><div class="in"><h2>Paused</h2><nav><button id="res">Keep going</button><button id="set2" class="s">Settings</button><button id="quit" class="s">Back to title</button></nav></div></section>
+<section id="opts" hidden><div class="in"><h2>Settings</h2><div id="ol"></div><nav><button id="od">Done</button></nav></div></section>
+<section id="end" hidden><div class="in"><h2 id="eh"></h2><p id="ep"></p><nav><button id="again">Play again</button></nav><small id="es"></small></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#opts,#end"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>

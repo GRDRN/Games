@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Home by Nine</title>
+<meta name="description" content="A short first person horror game set in one hallway that never ends: go through the last door and you're back at the first. Eight laps, each one worse, and somebody has waited up for you.">
+<meta property="og:type" content="website"><meta property="og:title" content="Home by Nine">
+<meta property="og:description" content="One hallway. The last door opens on the first. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/home-by-nine.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080706">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"><script src="packed.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="say" role="status"></div>
+ <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+ <div id="stick"><div id="knob"></div></div>
+ <button id="bZoom" aria-label="Look closer"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></svg></button>
+</div>
+<section id="title"><div class="in"><h1>Home by Nine</h1><p>One hallway. The last door opens on the first. Somebody has waited up for you.</p>
+ <nav><button id="go" disabled>Loading</button><button id="cont" hidden>Continue</button><button id="set" class="s">Settings</button></nav><small id="keys">Headphones on, lights off. Contains sudden scares and flashing light.</small></div></section>
+<section id="pause" hidden><div class="in"><h2>Paused</h2><nav><button id="res">Keep going</button><button id="set2" class="s">Settings</button><button id="quit" class="s">Back to title</button></nav></div></section>
+<section id="opts" hidden><div class="in"><h2>Settings</h2><div id="ol"></div><nav><button id="od">Done</button></nav></div></section>
+<section id="end" hidden><div class="in"><h2 id="eh"></h2><p id="ep"></p><nav><button id="again">Play again</button></nav><small id="es"></small></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#opts,#end"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>

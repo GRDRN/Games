@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Near Mint</title>
+<meta name="description" content="Night shift at a small-town card shop. Check the cards, count the posters, pack the orders, and don't turn your back on the cardboard man. The paintings change when nobody's looking. Uses the cards of Maybury. Five hours, two endings.">
+<meta property="og:type" content="website"><meta property="og:title" content="Near Mint">
+<meta property="og:description" content="Night shift at Marlow's card shop. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/near-mint.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0810">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css"><script src="packed.js"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="task" role="status"></div><div id="dot"></div><div id="say" role="status"></div><div id="prompt"></div>
+ <button id="bPause" aria-label="Pause"><i></i><i></i></button>
+ <div id="stick"><div id="knob"></div></div>
+ <button id="bUse"><span id="useT">Use</span></button>
+ <button id="bLight" aria-label="Flashlight" hidden><svg viewBox="0 0 24 24"><path d="M8 3h8v3l-2 4v10a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6z"/><path d="M8 6h8M12 13v2"/></svg></button>
+ <button id="bList" hidden><span>Photo</span></button>
+ <div id="bar"></div>
+ <div id="frame" hidden></div>
+</div>
+<div id="hour" hidden><b id="hourT"></b><span id="hourN"></span></div>
+<div id="paper" hidden><div id="sheet"></div></div>
+<section id="title"><div class="in"><h1>Near Mint</h1><p>The night shift at Marlow's card shop. Check the cards, count the posters, pack the orders. Do not turn your back on the cardboard man.</p>
+ <nav><button id="cont" hidden>Continue</button><button id="go" disabled>Loading</button><button id="hrs" class="s" hidden>Hours</button><button id="set" class="s">Settings</button></nav><small id="keys">Headphones on, lights off. Contains sudden scares and flashing light.</small></div></section>
+<section id="hours" hidden><div class="in"><h2>Pick an hour</h2><div id="hl"></div><nav><button id="hb" class="s">Back</button></nav></div></section>
+<section id="pause" hidden><div class="in"><h2>Paused</h2><nav><button id="res">Keep going</button><button id="set2" class="s">Settings</button><button id="quit" class="s">Back to title</button></nav></div></section>
+<section id="opts" hidden><div class="in"><h2>Settings</h2><div id="ol"></div><nav><button id="od">Done</button></nav></div></section>
+<section id="end" hidden><div class="in"><h2 id="eh"></h2><p id="ep"></p><nav><button id="again">Back to title</button></nav><small id="es"></small></div></section>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#opts,#end,#hours"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>
