@@ -89,7 +89,7 @@ h2{font:800 italic 40px/1 var(--H);text-transform:uppercase;color:#fff;margin:12
 .play:hover{filter:brightness(1.18)}.act .how:hover{border-color:var(--gold);color:#fff}
 @media(max-width:719px){
   main{gap:10px;padding:14px calc(10px + var(--r)) 40px calc(10px + var(--l))}
-  .bd{padding:10px 10px 4px}.blurb{display:none}
+  .bd{padding:10px 10px 4px}.blurb{font-size:14px;line-height:1.4;margin-bottom:12px}
   .meta{gap:4px 8px}.chip{font-size:12px;letter-spacing:1px;padding:4px 7px 3px}.size{font-size:12px}
   h2{font-size:24px;margin:8px 0 10px}
   .g .act{flex-direction:column;gap:6px}
@@ -131,7 +131,7 @@ h2{font:800 italic 40px/1 var(--H);text-transform:uppercase;color:#fff;margin:12
 dialog{margin:auto;width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line2);border-top:3px solid var(--gold);padding:20px}
 dialog::backdrop{background:rgba(0,0,0,.75)}
 dialog h2{font-size:34px;margin:0 0 10px}
-dialog p,dialog dd{line-height:1.6;color:#d4dae5}
+dialog p,dialog dd{line-height:1.6;color:#d4dae5}dialog p+p{margin-top:12px}
 dl{margin:14px 0 20px}dt{color:#fff;font-weight:600}dd{margin-bottom:10px}
 
 footer{border-top:1px solid var(--line2);background:#03050a;text-align:center;color:var(--mut);font-size:13px}
