@@ -1,6 +1,6 @@
 // Stop ten, a ridge top: six banks of floodlights, a thin moon and one sunrise worked out ahead of time, a flashlight that throws real shadows, and other people's lanterns
 import * as THREE from 'three';
-import {$,clamp,lerp,PHONE,opt,store} from '../util.js';import {roomAt,LAMP} from './place.js';
+import {ground as GRD} from '../nav.js';import {$,clamp,lerp,PHONE,opt,store} from '../util.js';import {roomAt,LAMP} from './place.js';
 export {THREE};
 const cv=$('c');export const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
 R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;R.autoClear=true;R.setClearColor(0,1);
@@ -146,7 +146,7 @@ export function torchPose(pos,quat,dt,yaw=0){torch.q.slerp(quat,1-Math.exp(-12*d
  if(T){f=46;n=1.2;r=130;c.position.copy(T.p);p3.copy(T.to);}else if(torch.mode){f=138;n=.09;r=30;c.position.copy(torch.lp);p3.set(-Math.sin(yaw),-.42,-Math.cos(yaw)).add(c.position);}else{f=60;n=.12;r=26;d3.set(.17,-.16,-.18).applyQuaternion(quat);c.position.copy(pos).add(d3);p3.set(0,0,-4).applyQuaternion(torch.q).add(pos);}
  if(c.fov!==f||c.near!==n){c.fov=f;c.near=n;c.far=r;c.updateProjectionMatrix();}c.up.set(0,1,0);c.lookAt(p3);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();U.tP.value.copy(c.position);c.getWorldDirection(U.tD.value);U.tM.value.copy(BIAS).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
  const P=U.tP.value,D=U.tD.value;if(T){U.tI.value=T.k;U.tC.value.copy(TN);U.bC.value.set(0,0,0);return;}if(torch.mode){U.tI.value=torch.lit*6.5;U.tC.value.copy(LN);U.bC.value.set(0,0,0);return;}
- let t=6;if(D.y<-.02)t=Math.min(t,(-.2-P.y)/D.y);if(isIn(P.x,P.z))t=Math.min(t,2.2);U.tC.value.copy(FL);U.bP.value.copy(P).addScaledVector(D,Math.max(.1,t-.35));const k=torch.k*torch.pow*.05/(1+t*.25);U.bC.value.set(k,k*.84,k*.62);U.tI.value=torch.k*torch.pow;}
+ let t=6;if(D.y<-.02)t=Math.min(t,(Math.min(P.y-.4,GRD(P.x,P.z)+.1)-P.y)/D.y);if(isIn(P.x,P.z))t=Math.min(t,2.2);U.tC.value.copy(FL);U.bP.value.copy(P).addScaledVector(D,Math.max(.1,t-.35));const k=torch.k*torch.pow*.05/(1+t*.25);U.bC.value.set(k,k*.84,k*.62);U.tI.value=torch.k*torch.pow;}
 export function drawTorch(){if(U.tI.value<=.001)return;const h=[];scene.traverse(o=>{if(o.visible&&o.userData.nosh){o.visible=false;h.push(o);}});scene.overrideMaterial=null;const g=[];scene.traverse(o=>{if(o.visible&&o.isMesh){g.push([o,o.material]);o.material=o.userData.depth||depthM;}});R.setRenderTarget(shRT);R.clear();R.render(scene,torch.cam);for(const[o,m]of g)o.material=m;for(const o of h)o.visible=true;R.setRenderTarget(null);}
 // ---- film
 const VQ='precision highp float;in vec3 position;in vec2 uv;out vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',rt=(s,d)=>new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:s,depthBuffer:d});
