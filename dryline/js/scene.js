@@ -1,6 +1,6 @@
 // Draws the prairie: ground, roads, grass, trees, farms, wires, debris, rain, hail and lightning.
 import * as THREE from '../lib/three.min.js';
-import{U}from'./sky.js?v=5';import{make,tree,bush,leafTex,Kit}from'./kit.js?v=5';import{houseHi,barnHi,bits as yard}from'./farm.js?v=5';import{CELL,N,HALF,GR,GN,Q,WID}from'./land.js?v=5';
+import{U}from'./sky.js?v=6';import{make,tree,bush,leafTex,Kit}from'./kit.js?v=6';import{houseHi,barnHi,bits as yard}from'./farm.js?v=6';import{CELL,N,HALF,GR,GN,Q,WID}from'./land.js?v=6';
 const V3=THREE.Vector3,clamp=(x,a,b)=>x<a?a:x>b?b:x;
 export const G={uLand:{value:null},uFld:{value:null},uRds:{value:null},uYrd:{value:null},uTown:{value:new THREE.Vector2()},uN:{value:null},uTor:{value:[new THREE.Vector4(1e6,0,1,0),new THREE.Vector4(1e6,0,1,0)]},uSoil:{value:new V3(.2,.09,.05)},uCamP:{value:new V3()},uScr:{value:null},uFlashA:{value:0}};
 const LANDGL=`uniform highp sampler2D uLand,uFld,uRds,uYrd;uniform vec2 uTown;uniform mediump sampler2D uScr;uniform mediump sampler3D uN;

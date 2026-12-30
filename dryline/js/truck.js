@@ -1,6 +1,6 @@
 // The chase truck: how it drives, how the wind pushes it, and the gear bolted to it.
 import * as THREE from '../lib/three.min.js';
-import{atm}from'./scene.js?v=5';import*as PK from'./pickup.js?v=5';import{Kit,make}from'./kit.js?v=5';import{TUNE}from'./days.js?v=5';
+import{atm}from'./scene.js?v=6';import*as PK from'./pickup.js?v=6';import{Kit,make}from'./kit.js?v=6';import{TUNE}from'./days.js?v=6';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const HARD={house0:7,house1:6.5,house2:7.5,barn0:8,barn1:10,shop0:9,shop1:9,church:6,water:2,elev:14,bin:3.4,silo:2.8,shed:2.6,mill:1.2,turb:2.3,pole:.35,tree0:.5,tree1:.5,cedar:.8,jack:2,pivot:.6,bale:1,stop:.1,sign:.3,shield:.1,fence:0,fbay:0,tank:1.2,mbox:.12,bush:0,rubble:0,stump:.4,car:1.6};
 let uTex;const under=()=>{if(uTex)return uTex;const c=document.createElement('canvas');c.width=128;c.height=70;const x=c.getContext('2d');x.filter='blur(7px)';x.fillStyle='rgba(0,0,0,.8)';x.fillRect(16,19,96,32);x.filter='blur(3px)';x.fillStyle='rgba(0,0,0,.75)';for(const u of[93.8,36])for(const v of[19,51])x.fillRect(u-7,v-4,14,8);return uTex=new THREE.CanvasTexture(c)};
