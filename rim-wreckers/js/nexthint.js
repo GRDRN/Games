@@ -9,11 +9,19 @@ export function nextHint(o={}){
  H.tick=(dt,q)=>{at=performance.now();if(H.el.style.visibility)H.el.style.visibility='';tick(dt,q);};
  // a game's own rules for svg drawings must not repaint it
  for(const e of H.el.querySelectorAll('*'))for(const k of['fill','stroke','stroke-width','stroke-opacity','stroke-linecap','stroke-linejoin','stroke-dasharray','paint-order','font-size','font-family','font-weight','text-anchor'])e.style.setProperty(k,e.getAttribute(k)??(k==='stroke'?'none':''));
+ // getting nearer to the thing is getting somewhere: the clock starts over, and a ring you are already walking toward goes away (a side arrow stays)
+ const step=(o.step||2.5)/(o.scale||1);let bk=null,bd=1e9,bt=0;
+ const nearer=(dt,q)=>{if((bt-=dt)>0||q.pause||!q.key)return;bt=.4;const t=typeof q.target==='function'?q.target():q.target;if(!Array.isArray(t))return;const d=Math.hypot(t[0]-q.from[0],t[1]-q.from[1],t[2]-q.from[2]);
+  if(q.key!==bk){bk=q.key;bd=d;}else if(d<bd-step){bd=d;if(!H.shown||H.mode==='ring')H.progress();}};
+ // is this spot in plain view? For games where a ring on what you can see would only be in the way
+ H.inView=p=>{const w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15],x=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],y=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13];return w>.05&&Math.abs(x/w)<.94&&Math.abs(y/w)<.94;};
  // cam: a three.js camera whose matrices are up to date
- H.see=(dt,cam,q)=>{const a=cam.projectionMatrix.elements,b=cam.matrixWorldInverse.elements,e=cam.matrixWorld.elements;for(let i=0;i<4;i++)for(let j=0;j<4;j++)m[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];H.tick(dt,{matrix:m,from:[e[12],e[13],e[14]],...q});};
+ H.see=(dt,cam,q)=>{const a=cam.projectionMatrix.elements,b=cam.matrixWorldInverse.elements,e=cam.matrixWorld.elements;for(let i=0;i<4;i++)for(let j=0;j<4;j++)m[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];q={matrix:m,from:[e[12],e[13],e[14]],...q};nearer(dt,q);H.tick(dt,q);};
  // a paused game stops calling tick: don't leave the pointer lying over its menu
  setInterval(()=>{if(!window.__manual&&at&&performance.now()-at>350)H.el.style.visibility='hidden';},200);
  window.__hint=H;return H;}
+// the same for a spot on the page: gives it back only when it is off the screen
+export const offPage=p=>p&&p.x>8&&p.x<innerWidth-8&&p.y>8&&p.y<innerHeight-8?null:p;
 // closest of several places to the player: near([[x,y,z],...],x,z)
 export const near=(l,x,z)=>{let b=null,d=1e9;for(const p of l){if(!p)continue;const k=(p[0]-x)**2+(p[2]-z)**2;if(k<d){d=k;b=p;}}return b;};
 // the on/off button for a game's own settings list

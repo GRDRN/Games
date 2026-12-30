@@ -1,5 +1,5 @@
 // Dryline: the game loop, cameras, controls and screens.
-import * as THREE from '../lib/three.min.js';import {nextHint,closer} from './nexthint.js';
+import * as THREE from '../lib/three.min.js';import {nextHint} from './nexthint.js';
 import{Sky,U}from'./sky.js?v=6';import{route}from'./route.js?v=6';import{World,G,BREAK}from'./scene.js?v=6';import{Land,HALF,CELL,N}from'./land.js?v=6';import{Chase,YD}from'./storm.js?v=6';import{DAYS,LIGHT,SHOP,TUNE,wildDay,fscale}from'./days.js?v=6';
 import{Truck,load}from'./truck.js?v=6';import{Live,ready as liveReady}from'./live.js?v=6';import*as PK from'./pickup.js?v=6';const seat=PK.seat;import{Sound}from'./sound.js?v=6';import{LINES}from'./lines.js?v=6';
 const $=q=>document.querySelector(q),clamp=(x,a,b)=>x<a?a:x>b?b:x,mix=(a,b,k)=>a+(b-a)*k,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),money=n=>'$'+Math.round(n).toLocaleString('en-US'),mph=v=>Math.round(v*2.237);
@@ -108,11 +108,11 @@ function track(){const s=S,st=s.st,tr=s.tr,w=s.w?.near,T=w&&w.on?w:null,up=st.to
  if(in_&&T){o.b='You are inside it';o.hot=true}else if(d<r+25&&al>0){o.b='Hits you in '+clock(Math.max(0,(al-Math.sqrt(Math.max(0,r*r-d*d)))/sp));o.hot=true}else if(al<0)o.b='Moving away from you';else{const y=Math.round((d-r)*YD/10)*10;o.b=y>1500?'Will miss you by far':'Passes '+y+' yards '+dirOf(-sx,-sz)+' of you in '+clock(al/sp);o.hot=y<150}return o}
 // ---- heads-up display
 const el={trk:$('#trk'),ts:$('#trk b'),tb:$('#trk span'),view:$('#view'),cash:$('#cash'),mph:$('#mph'),wnd:$('#wnd'),wb:$('#wnd b'),hp:$('#hp i'),wh:$('#where'),ws:$('#where span'),wa:$('#where svg'),say:$('#say'),tip:$('#tip'),rec:$('#rec'),rb:$('#rec b'),sh:$('#shot i'),st:$('#shot span'),wheel:$('#wheel'),hurt:$('#hurt')};let hudT=0,rT=0,shown=0;
-// ten seconds without getting closer (the storm coming to you while parked doesn't count): point to the tornado or the storm, or ring the button that earns from it
-const nh=nextHint({root:$('#hud'),z:9,near:60}),nhf=closer(60),nhl={},nhc=(k,d)=>nhl[k]&&Math.abs(S.tr.v||0)<2?nhl[k]:(nhl[k]=nhf(k,d)),onG=T=>T.k>.15;
+// ten seconds: ring the button that earns from the tornado. Never the tornado itself, which nobody can miss; parked with the storm behind you, an arrow says which side it is on
+const nh=nextHint({root:$('#hud'),z:9,near:60,step:1e9}),parked=s=>Math.abs(s.tr.v||0)<2,onG=T=>T.k>.15;
 function nextUp(s){if(s.spk||s.tr.fly)return null;const T=s.w?.near,q=s.st.tors.some(T=>T.on&&!T.rep);if(q)return{key:'rep',target:$('#bR')};if(s.film)return null;
- if(T){const d=Math.hypot(T.x-s.tr.x,T.z-s.tr.z);if(d<900)return{key:'film',target:$('#bF')};return{key:nhc('tor',d),target:[T.x,60,T.z]}}
- const d=Math.hypot(s.st.mx-s.tr.x,s.st.mz-s.tr.z);return d<700?null:{key:nhc('storm',d),target:[s.st.mx,90,s.st.mz]}}
+ if(T){const d=Math.hypot(T.x-s.tr.x,T.z-s.tr.z);return d<900&&parked(s)?{key:'film',target:$('#bF')}:null}
+ const d=Math.hypot(s.st.mx-s.tr.x,s.st.mz-s.tr.z);const p=[s.st.mx,90,s.st.mz];return d<700||!parked(s)?null:{key:'storm',target:()=>nh.inView(p)?null:p}}
 function hud(dt){const s=S,c=s.c,tr=s.tr;{const g=s.tut>=0&&!$('#tip').hidden||c.done?null:nextUp(s);nh.see(dt,cam,{pause:!g||!$('#big').hidden,...g,from:[tr.x,tr.y,tr.z]})}hudT+=dt;rT+=dt;el.wheel.style.transform=`rotate(${(inp.steer||s.ks||0)*170}deg)`;const lost=c.dmg-(s.ld??c.dmg);s.ld=c.dmg;s.hv=Math.max(0,(s.hv||0)-dt*1.2)+lost*.12;s.hv=Math.min(s.hv,.95);el.hurt.style.opacity=Math.min(.75,s.hv);
  if(rT>.1){rT=0;radar($('#radar canvas'),5200,236);if(s.cam==='cab')tr.gauges(tr.speed,s.w?.v||0,0,$('#radar canvas'))}if(!$('#big').hidden)radar($('#big canvas'),6600,900,true);if(hudT<.1)return;hudT=0;
  const v=Math.round(c.view),pay=c.filmPay+c.dataPay+c.repPay;shown+=(pay-shown)*.4;el.view.textContent=v.toLocaleString('en-US');el.cash.textContent=money(shown);$('#live').classList.toggle('on',s.film);el.mph.textContent=mph(tr.speed);const w=s.w?.v||0,lim=c.resist(tr.spikes);el.wb.textContent=mph(w);el.wnd.className=w>lim*(tr.spikes&&save.gear.shell?.98:.8)?'bad':w>TUNE.slide*.85?'warn':'';const hp=100-c.dmg;el.hp.style.setProperty('--p',hp+'%');el.hp.style.setProperty('--c',hp>55?'var(--ok)':hp>25?'var(--echo)':'var(--hot)');

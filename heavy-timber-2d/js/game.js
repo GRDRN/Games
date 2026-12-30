@@ -307,9 +307,9 @@ function step(dt){real+=dt;muzzle-=dt;punch*=Math.exp(-dt*6);white=Math.max(0,wh
   else cam=(SPAN-W)*(.5+.42*Math.sin(t*.06));
   for(const d of deer)think(d,dt);deer=deer.filter(d=>!d.gone);deer.sort((a,b)=>a.y-b.y);if(ST.wild&&wildIn&&(smallT-=dt)<0){smallT=mode==='hunt'?16+R()*18:12+R()*8;if(deer.filter(small).length<4)critter()}if(new Set(deer.filter(d=>!small(d)&&d.st!=='dead').map(d=>wild(d)?d.band:d)).size<(mode==='hunt'?4:1)&&(spawnT-=dt)<0)spawnT=spawn()===false?1:mode==='hunt'?6+R()*9:3+R()*5}
  let w=0,r=0,pan=0;for(const d of deer){if(small(d))continue;if(d.st==='walk')w=Math.max(w,[.12,.3,.5][d.lane]);if(d.st==='flee')r=Math.max(r,[.3,.5,.8][d.lane]);pan=mx(d)/W-.5}if(S.c){S.set('steps',w,pan);S.set('run',r,pan);S.set('woods',mode==='hunt'?.35:.12);S.set('wind',mode==='hunt'?.03+wind.mph*.012:0);S.set('water',!ST.water?0:mode==='hunt'?.12:.06)}}
-// ten seconds without a tap: ring Hunt on the title, or a deer that is standing in the open
+// ten seconds without a tap: ring Hunt on the title. Spotting the deer is the game, so nothing points at them
 idleHint(()=>{const r=cv.getBoundingClientRect(),at=(x,y)=>({x:r.left+x/W*r.width,y:r.top+y/H*r.height});if(mode==='title'){const z=zones.find(z=>z[4]===start);return z&&at(z[0]+z[2]/2,z[1]+z[3]/2)}
- if(mode!=='hunt'||card||ride||bullet||scope>.1||gl>.1)return null;let b=null,q=1e9;for(const d of deer){if(d.st==='dead'||d.st==='flee'||small(d)||mx(d)<12||mx(d)>W-12)continue;const v=Math.abs(mx(d)-W/2);if(v<q){q=v;b=d}}return b&&at(mx(b),b.y-.8*bulk(b)*LANES[b.lane].ppm)});
+ return null});
 function end(){C.record(site,score,bag);mode='over';ride=null;setGlass(false);scoped=false;scope=0;S.music(true);pad();endT=t;endR=real}
 let endT=0,endR=0,last=0;
 function loop(n){watch(n-last);const dt=Math.min(.05,(n-last)/1000||0);last=n;if(mode!=='load'&&mode!=='pause')step(dt);if(mode!=='load')render();requestAnimationFrame(loop)}

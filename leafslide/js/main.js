@@ -161,9 +161,9 @@ const combo=(cls,a='',b='')=>{const e=$('combo');e.className=cls;if(cls){e.child
 const note=t=>{$('note').textContent=t||$('note').textContent;$('note').className=t?'on':'';noteHold=t?1.6:0;};
 let mapPath=null,mp;
 function drawMapBase(){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<T.N;i++){a=Math.min(a,T.x[i]);b=Math.max(b,T.x[i]);c=Math.min(c,T.z[i]);d=Math.max(d,T.z[i]);}const s=Math.min(196/(b-a),166/(d-c));mp=(x,z)=>[12+(x-a)*s,12+(z-c)*s];mapPath=new Path2D();for(let i=0;i<=T.N;i+=4)mapPath[i?'lineTo':'moveTo'](...mp(T.x[i%T.N],T.z[i%T.N]));mapPath.closePath();}
-// ten seconds without getting on down the road: point to the road ahead, or to the gas pedal when the car is standing
+// ten seconds without getting on down the road: an arrow when the road is behind you, or to the gas pedal when the car is standing
 const nh=nextHint({z:3,near:1e9}),nhc=closer(25);hintToggle($('psound'));
-function onward(dt){const me=race.cars[0];nh.see(dt,cam,{key:nhc('r',1e6-me.dist),pause:race.state!==G.race||!!me.finished,target:()=>{if(me.speed<3&&$('pgas').offsetWidth)return $('pgas');const T=W.T||me.T,i=(me.i+30)%T.N;return[T.x[i],(T.y?T.y[i]:me.y)+1,T.z[i]];}});}
+function onward(dt){const me=race.cars[0];nh.see(dt,cam,{key:nhc('r',1e6-me.dist),pause:race.state!==G.race||!!me.finished,target:()=>{if(me.speed<3&&$('pgas').offsetWidth)return $('pgas');const T=W.T||me.T,i=(me.i+30)%T.N;const p=[T.x[i],(T.y?T.y[i]:me.y)+1,T.z[i]];return nh.inView(p)?null:p;}});}
 function hud(dt){
   onward(dt);
   const me=race.cars[0];$('place').firstChild.textContent=me.place;$('place').lastChild.textContent='/'+race.cars.length;$('score').firstChild.textContent=num(me.score);
