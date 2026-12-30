@@ -128,3 +128,4 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.st 
 @media(max-width:480px){.tog{grid-template-columns:repeat(2,1fr)}}
 
 #home{position:absolute;right:calc(20px + var(--sr));top:calc(10px + var(--st));padding:12px;color:#fff;text-decoration:none;text-shadow:0 1px 4px #000}
+#vg{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 78% 78% at 50% 54%,transparent 52%,#020611 122%)}
