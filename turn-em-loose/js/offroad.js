@@ -1,9 +1,9 @@
 // The four-wheeler and the side by side, with you on them. The machines are Heavy Timber's, the rider is built with this game's people.
 // They load when you pick one, so a truck hunt never waits for them.
 import * as THREE from '../lib/three.min.js?v=1';
-import {geom,paint} from './pickup.js?v=25';
-import {loadSeat,seatParts,wheelHands} from './seat.js?v=25';
-import {Person,loadRider,world} from './people.js?v=25';
+import {geom,paint} from './pickup.js?v=26';
+import {loadSeat,seatParts,wheelHands} from './seat.js?v=26';
+import {Person,loadRider,world} from './people.js?v=26';
 const KIND={atv:{file:'atv',col:'.045,.085,.038',seat:0,at:[[.64,.318,.475],[-.64,.318,.465]]},sxs:{file:'utv',col:'.30,.24,.14',seat:-.35,at:[[1.05,.335,.675],[-1.05,.335,.665]]},dirt:{file:'bike',col:'.50,.27,.030',seat:0,two:[.378,.93,.4712],at:[[.74,.345,0],[-.74,.33,0]]}},B={value:0},K={};
 const light=()=>matchMedia('(pointer:coarse)').matches||innerWidth<800;
 export const loadOffroad=k=>KIND[k]?K[k]??=(async()=>{const s=light()?'-m':'',J=await fetch(`assets/${KIND[k].file}${s}.json`).then(r=>{if(!r.ok)throw r.status;return r.json()}),g={};loadRider(k).catch(()=>{});

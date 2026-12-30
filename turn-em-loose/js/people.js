@@ -1,7 +1,7 @@
 // The people in the woods: Royce, Big Wade, Junior and Miss Earline, each with their own body, clothes and gun.
 // A mesh file holds place (16 bit), picture spot (16 bit), direction and how far a point goes with the head.
 import * as THREE from '../lib/three.min.js?v=1';
-import {height} from './block.js?v=25';
+import {height} from './block.js?v=26';
 export const WHOS=['royce','wade','junior','earline'];
 // you, sitting on the four-wheeler, on the dirt bike and at the wheel of the side by side: where the bars pivot and the line they turn about
 const RIDE={atv:{piv:[.5,.79,0],ax:[-.289,.957,0]},sxs:{piv:[.33,1.10,0],ax:[-.581,.814,0]},dirt:{piv:[.378,.93,0],ax:[-.454,.891,0]}};

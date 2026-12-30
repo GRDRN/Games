@@ -1,10 +1,10 @@
 // The camera, the light and the woods of one area, as the rest of the game knows them.
 import * as THREE from '../lib/three.min.js?v=1';
-import {rnd,ss,lerp,clamp} from './util.js?v=25';
-import {Stage} from './stage.js?v=25';
-import {Glade} from './glade.js?v=25';
-import {ground as height} from './terrain.js?v=25';
-import {cover} from './valley.js?v=25';
+import {rnd,ss,lerp,clamp} from './util.js?v=26';
+import {Stage} from './stage.js?v=26';
+import {Glade} from './glade.js?v=26';
+import {ground as height} from './terrain.js?v=26';
+import {cover} from './valley.js?v=26';
 export {rnd,height,cover};
 const V3=THREE.Vector3;
 // sun, sky light, haze [thin air, low mist, wall at the back], haze color and its glow towards the sun

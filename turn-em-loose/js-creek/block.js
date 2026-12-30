@@ -1,9 +1,9 @@
 // Which piece of ground is under the game. Black Creek and Peaceful Valley answer the same questions, and
 // everything that has to know where things are (woods, deer, hounds, map) asks here. The land is picked once, when the page loads.
-import * as creek from './blackcreek.js?v=23';
-import * as valley from './valley.js?v=23';
-export * from './util.js?v=23';
-export {DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=23';
+import * as creek from './blackcreek.js?v=24';
+import * as valley from './valley.js?v=24';
+export * from './util.js?v=24';
+export {DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=24';
 export const LANDKEY='turn-em-loose-land';
 export const LAND='creek';
 export const {LINE,HALF,SPURS,inPines,cover,height,creekD,roadD,CREEKLINES,roadMap,STANDS,COVERS,WILD,PINEBOX,PINEROW,hardwood,park,GATES,BRIDGEAT,NOFORD,LABELS,GLROAD,GLLANES,RADIOS,POLES,TITLE,DRAWS={},PENS=[],CLUB=[],HOLES=[],posted=()=>false,pineSize=()=>1,ATLINE='That’s the line. Posted land past here.'}=LAND==='creek'?creek:valley;

@@ -1,8 +1,8 @@
 // The machine under your hands, truck or four-wheeler: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=1';
-import {clamp,ss,cover,LINE,posted} from './block.js?v=23';
-import {onBridge,BRIDGE} from './country.js?v=23';
-import {RIGS,rigParts} from './rigs.js?v=23';
+import {clamp,ss,cover,LINE,posted} from './block.js?v=24';
+import {onBridge,BRIDGE} from './country.js?v=24';
+import {RIGS,rigParts} from './rigs.js?v=24';
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export class Truck{
  constructor(C,x,z,h,tires,rig='truck'){Object.assign(this,{C,x,z,h,rig,K:RIGS[rig],tires:tires&&rig==='truck',v:0,steer:0,acc:0,yr:0,pitch:0,roll:0,dp:0,dr:0,vy:0,lean:0,air:0,up:0,on:0,y:C.y(x,z),bob:0,bobV:0,spin:0,ev:[],shake:0,surf:'road',brake:0});
@@ -21,10 +21,12 @@ export class Truck{
   if(stop&&this.v<.4&&this.v>=0){this.v=0;a=0}const v0=this.v;this.v=Math.max(-4.5,this.v+a*dt);if(v0>.25&&this.v<0&&brake)this.v=0;this.acc+=((this.v-v0)/dt-this.acc)*Math.min(1,dt*6);
   // the wheel turns fast enough to dodge a tree and tightens up with speed, so it holds the road
   this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*K.turn,dt*K.turn);const sp=Math.abs(this.v),d=this.steer*(K.lock-.54*ss(1,15,sp)-.095*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/K.wb;const lim=(surf==='road'||surf==='bridge'?K.lat[0]:K.lat[1])/Math.max(sp,2);yr=clamp(yr,-lim,lim);if(this.air)yr*=.35;this.yr=yr;if(K.two&&sp>2)this.delta=Math.atan(yr*K.wb/this.v)*1.6;this.h=wrap(this.h+yr*dt);
+  // up against a trunk with the motor pulling: the nose slides off it the way the wheel is turned, or the way it already leans, so a bump never holds you there
+  if(this.pin&&(this.pin.t-=dt)>0){const P=this.pin,go=gas>0?1:brake>0?-1:0;if(go&&go===P.o&&!stop&&sp<3){const k=Math.abs(this.steer)>.12?Math.sign(this.steer)*Math.min(1,.45+Math.abs(this.steer)):P.n>.12?P.s*P.o*.6:0;this.h=wrap(this.h+k*go*dt*K.slip)}}else this.pin=null;
   const[gx,gz]=this.fwd(),ox=this.x,oz=this.z,oh=this.h;this.x+=gx*this.v*dt;this.z+=gz*this.v*dt;this.spin+=this.v*dt/K.wheel;
   // trees: circles down the length of the machine
   const HR=K.hit[0];for(const o of K.hit[1]){const px=this.x+gx*o,pz=this.z+gz*o;for(const t of this.C.close(px,pz,HR)){if(t.small){this.C.flatten(t);this.v*=K.ford?.965:.93;this.ev.push(['brush',.5]);continue}
-    let nx=px-t.x,nz=pz-t.z;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const pen=HR+t.r-l,into=-(nx*gx+nz*gz)*this.v;this.x+=nx*pen;this.z+=nz*pen;this.h=wrap(this.h+clamp((gx*nz-gz*nx)*o*.05,-.05,.05));if(into>0){if(into>1.2)this.ev.push(['hit',into]);const head=into/Math.max(.1,Math.abs(this.v));this.v*=head>.75?-.12:1-head*.5;this.shake=Math.max(this.shake,Math.min(1,into/9))}}}
+    let nx=px-t.x,nz=pz-t.z;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const pen=HR+t.r-l,into=-(nx*gx+nz*gz)*this.v;this.x+=nx*pen;this.z+=nz*pen;this.h=wrap(this.h+clamp((gx*nz-gz*nx)*o*.05,-.05,.05));if(into>0){if(into>1.2)this.ev.push(['hit',into]);const head=into/Math.max(.1,Math.abs(this.v));this.v*=head>.75?-.12:1-head*.5;this.shake=Math.max(this.shake,Math.min(1,into/9));if(o*this.v>=0||head>.75)this.pin={t:.25,o:Math.sign(o),s:Math.sign(gx*nz-gz*nx),n:Math.abs(gx*nz-gz*nx)}}}}
   // the creek is deep except under the bridge, and the rails will hold you
   if(surf==='creek'){if(!this.was){this.was=1;this.ev.push(['ford',Math.abs(this.v)]);this.shake=Math.max(this.shake,Math.min(.5,Math.abs(this.v)/14))}}else this.was=0;
   const wet=o=>{const px=this.x+gx*o,pz=this.z+gz*o;return cover(px,pz).creek>.45&&!onBridge(px,pz,1)};if(!K.ford&&(wet(K.nose)&&this.v>0||wet(-K.nose)&&this.v<0)){this.x=ox-gx*Math.sign(this.v)*.05;this.z=oz-gz*Math.sign(this.v)*.05;if(Math.abs(this.v)>1)this.ev.push(['creek',Math.abs(this.v)]);this.v*=-.1}

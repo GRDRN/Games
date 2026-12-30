@@ -1,20 +1,20 @@
 // Turn 'Em Loose: the hunter's side. Clubhouse, tailgate, stand, shotgun, truck, and calling the dogs home.
 import * as THREE from '../lib/three.min.js?v=1';
-import {Wild} from './wild.js?v=23';
-import {rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,LANDKEY,park,RADIOS,TITLE,LABELS,NOFORD,ATLINE,PENS,CLUB,HOLES,posted,DRIVE,DRIVES,DRIVEKEY} from './block.js?v=23';
-import {World,WX,TRUNK} from './world.js?v=23';
-import {Tracks} from './tracks.js?v=23';import {Blood,HIT} from './blood.js?v=23';
-import {loadBigfoot,Bigfoot} from './bigfoot.js?v=23';
-import {loadDeer,loadElk,Deer,score} from './deer.js?v=23';
-import {loadHound,Hound} from './hound.js?v=23';
-import {loadProps,put} from './props.js?v=23';
-import {Person,loadPeople} from './people.js?v=23';
-import {Country,BRIDGE,onBridge} from './country.js?v=23';
-import {Truck} from './truck.js?v=23';import {RIGS,OPEN} from './rigs.js?v=23';import {loadOffroad} from './offroad.js?v=23';import {seatEye} from './seat.js?v=23';
-import {buildRifle} from './rifle.js?v=23';
-import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=23';
-import {Sound} from './audio.js?v=23';
-import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=23';
+import {Wild} from './wild.js?v=24';
+import {rnd,clamp,lerp,ss,LINE,cover,height,STANDS,standOf,COVERS,LAND,LANDKEY,park,RADIOS,TITLE,LABELS,NOFORD,ATLINE,PENS,CLUB,HOLES,posted,DRIVE,DRIVES,DRIVEKEY} from './block.js?v=24';
+import {World,WX,TRUNK} from './world.js?v=24';
+import {Tracks} from './tracks.js?v=24';import {Blood,HIT} from './blood.js?v=24';
+import {loadBigfoot,Bigfoot} from './bigfoot.js?v=24';
+import {loadDeer,loadElk,Deer,score} from './deer.js?v=24';
+import {loadHound,Hound} from './hound.js?v=24';
+import {loadProps,put} from './props.js?v=24';
+import {Person,loadPeople} from './people.js?v=24';
+import {Country,BRIDGE,onBridge} from './country.js?v=24';
+import {Truck} from './truck.js?v=24';import {RIGS,OPEN} from './rigs.js?v=24';import {loadOffroad} from './offroad.js?v=24';import {seatEye} from './seat.js?v=24';
+import {buildRifle} from './rifle.js?v=24';
+import {Race,CROSS,DRAW,wrap,bearing} from './race.js?v=24';
+import {Sound} from './audio.js?v=24';
+import {GUNS,SCOPES,CHOKES,LOADS,GEAR,DOGS,WHO,POSTS,RADIO,DAYS,EITHER,RACES,newHerd,ageHerd,bedded,ELKS} from './data.js?v=24';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,R2D=57.29578,YD=.9144,usd=n=>(n<0?'−$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US'),pick=a=>a[Math.random()*a.length|0],on=(e,v)=>e.classList.toggle('on',v);
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2200,grass:3400,far:360,grassFar:170,taps:0,msaa:4,dpr:1.35,hair:9000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:200,taps:16,msaa:4,dpr:1.5,hair:22000,brush:.17,brushFar:125};
@@ -470,12 +470,17 @@ $('truck').onclick=()=>{if(mode!=='hunt')return;if(truckAt()>8){H.pin=t+9;say('Y
 {let f=null,x0=0,y0=0;const z=$('walkz'),r=$('ring'),b=r.firstElementChild,rest=()=>{f=null;FT.sx=FT.sy=0;b.style.transform=''};z.addEventListener('pointerdown',e=>{if(f!==null)return;e.preventDefault();S.start();f=e.pointerId;z.setPointerCapture(f);const q=r.getBoundingClientRect();x0=q.left+q.width/2;y0=q.top+q.height/2;mv(e)});
  const mv=e=>{let x=(e.clientX-x0)/52,y=(e.clientY-y0)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}FT.sx=l<.12?0:x;FT.sy=l<.12?0:-y;b.style.transform=`translate(${x*40}px,${y*40}px)`};z.addEventListener('pointermove',e=>{if(e.pointerId===f)mv(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(n,e=>{if(e.pointerId===f)rest()})}
 // left thumb anywhere low on the left turns the wheel; right thumb has the pedals
-for(const[id,k]of[['gas','gas'],['brk','brake']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();b.setPointerCapture(e.pointerId);DR[k]=1;if(k==='gas')DR.out=0;on(b,1)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{DR[k]=0;on(b,0)})}
+// a phone can lose the moment a thumb lifts (a call, a notification, the home swipe). With no thumb left on the glass, everything lets go
+const LET=[],letAll=()=>{for(const f of LET)f()},hold=(b,id)=>{try{b.setPointerCapture(id)}catch{}};for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)letAll()},{capture:true,passive:true});addEventListener('blur',()=>{letAll();for(const k in keys)keys[k]=0});document.addEventListener('visibilitychange',()=>{if(document.hidden)letAll()});
+for(const[id,k]of[['gas','gas'],['brk','brake']]){const b=$(id);LET.push(()=>{DR[k]=0;on(b,0)});b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();hold(b,e.pointerId);DR[k]=1;if(k==='gas')DR.out=0;on(b,1)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{DR[k]=0;on(b,0)})}
 // two ways to turn it: slide the thumb sideways, or take hold of the rim and carry it round. It goes 200 degrees each way
-{let f=null,px=0,py=0,w=0,rim=false;const b=$('steer'),R=()=>{const q=$('wheel').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2,$('wheel').clientWidth/2]};
- b.addEventListener('pointerdown',e=>{if(f!==null)return;e.preventDefault();S.start();f=e.pointerId;px=e.clientX;py=e.clientY;w=0;const[cx,cy,r]=R();rim=py<cy+r*.35&&Math.hypot(px-cx,py-cy)<r*1.4;b.setPointerCapture(f)});
- b.addEventListener('pointermove',e=>{if(e.pointerId!==f)return;const dx=e.clientX-px,dy=e.clientY-py,d=Math.hypot(dx,dy);if(!d)return;const[cx,cy,r]=R(),x=px+dx/2-cx,y=py+dy/2-cy,q=Math.hypot(x,y),c=x*dy-y*dx,side=dx/82,turn=c/Math.max(q*q,r*r*.3)*57.3/200;px=e.clientX;py=e.clientY;
-  w=clamp(w+(rim&&q>r*.5&&Math.abs(c)>.8*q*d&&(y>0||Math.abs(turn)>Math.abs(side))?turn:side),-1,1);DR.steer=Math.sign(w)*Math.pow(Math.abs(w),1.25)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===f){f=null;w=0;DR.steer=0}})}
+// Slide a thumb sideways to steer, or take the rim and turn it. Round the bottom of the rim those two disagree, so the thumb's own path decides:
+// it keeps turning only while it follows the rim, and a straight drag back always unwinds the wheel. The newest thumb has the wheel
+{let f=null,px=0,py=0,w=0,rim=false,off=0,slid=false;const b=$('steer'),R=()=>{const q=$('wheel').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2,$('wheel').clientWidth/2]},free=()=>{f=null;w=0;DR.steer=0};LET.push(free);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();f=e.pointerId;px=e.clientX;py=e.clientY;w=off=DR.steer=0;slid=false;const[cx,cy,r]=R();rim=py<cy+r*.35&&Math.hypot(px-cx,py-cy)<r*1.4;hold(b,f)});
+ b.addEventListener('pointermove',e=>{if(e.pointerId!==f)return;const dx=e.clientX-px,dy=e.clientY-py,d=Math.hypot(dx,dy);if(!d)return;const[cx,cy,r]=R(),x=px+dx/2-cx,y=py+dy/2-cy,q=Math.hypot(x,y),c=x*dy-y*dx,side=dx/82,turn=c/Math.max(q*q,r*r*.3)*57.3/200,on=rim&&q>r*.5&&Math.abs(c)>.8*q*d;px=e.clientX;py=e.clientY;
+  let k=on&&(y>0||Math.abs(turn)>Math.abs(side))?turn:side;if(turn*side<0&&Math.abs(dx)>Math.abs(dy)*.5){if(on&&q<r*1.5&&Math.abs(c)>.88*q*d)off=0;else if((off+=d)>10)slid=true;if(slid)k=side}
+  w=clamp(w+k,-1,1);DR.steer=Math.sign(w)*Math.pow(Math.abs(w),1.25)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===f)free()})}
 $('ff').onclick=()=>{ff=!ff;on($('ff'),ff)};let quitT=0;$('leave').onclick=()=>{if(mode!=='hunt')return;if(performance.now()-quitT<3000)H.mines?.length?recover():finish('quit');else{quitT=performance.now();say(H.mines?.length?'Tap again to let the dogs find him and go home.':'Tap again to call off this race.',3)}};
 $('bmap').addEventListener('pointerdown',e=>{if(!H)return;const[[s,d]]=mapHit($('bmap'),e);if(d<110){bigSel=s.id;bigInfo();bigDraw()}});
 $('start').onclick=()=>{S.start();toCampFirst()};const toCampFirst=()=>{mode='camp';tab='hunt';show('camp');camp()};$('snd').onclick=()=>{S.start();sv.mute=!sv.mute;S.mute(sv.mute);$('snd').textContent=sv.mute?'Sound off':'Sound on';save()};
