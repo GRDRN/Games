@@ -1,4 +1,5 @@
 // Follow the Red Line, stop two: the picture (made from js/gfx.js by b2/mk2.py). Adds a shadow with nobody to throw it. Light worked out for each lamp ahead of time, a real flashlight, night air, film finish.
+import {src} from '../pack.js';
 import * as THREE from 'three';
 import {$,clamp,lerp,PHONE,opt,store} from '../util.js';
 export {THREE};
@@ -121,7 +122,7 @@ void main(){vec3 ng=normalize(vN);vec3 v=normalize(cameraPosition-vP);if(!gl_Fro
  if(heldF.w>0.){float q=heldF.w*exp(-dot(vP-heldF.xyz,vP-heldF.xyz)*45.);float g=max(dot(n,normalize(v+vec3(0.,.55,0.))),0.);df+=q*vec3(1.,.90,.76)*(.10+.62*g);sp+=q*f0*pow(g,24.)*2.2;}
  o=vec4(air(da*df+sp+refl(vP,n,v,r,f0,.8)+alb*emitC,vP),1.);}`;
 // ---- loading
-const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>new Promise((ok,no)=>TL.load((f.includes('/')?'':'a/')+f,t=>{t.flipY=flip;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PHONE?4:8;t.colorSpace=THREE.NoColorSpace;ok(t);},undefined,()=>no(new Error('missing '+f))));
+const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>src(f).then(z=>new Promise((ok,no)=>TL.load((/[/:]/.test(z)?'':'a/')+z,t=>{t.flipY=flip;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PHONE?4:8;t.colorSpace=THREE.NoColorSpace;ok(t);},undefined,()=>no(new Error('missing '+f)))));
 export const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a.buffer;};
 export const TX={};const NAMES=['s2/gal','s2/stuc','s2/brick','s2/tile','s2/ceil','s2/asph','s2/dam','s2/carp','s2/velvet','a/veneer','a/plank','a/woven'];
 export const ENV={in:null,out:null};export const ROOMS={lobby:[[0,0,0],[9,3.3,7],[4.6,1.5,3.6]],hall1:[[3,0,-6.5],[6,2.75,0],[4.5,1.4,-3.2]],hall2:[[3,0,-13],[6,2.75,-6.5],[4.5,1.4,-9.7]],hall3:[[3,0,-19.5],[6,2.75,-13],[4.5,1.4,-16.2]],office:[[0,0,-9.8],[2.86,2.5,-6.9],[1.5,1.4,-8.2]],store:[[6.14,0,-17.1],[8.64,2.5,-14.2],[7.2,1.4,-15.6]],house:[[-2.4,0,-35.6],[11.4,6.5,-19.9],[4.5,2.0,-26.5]],lot:[[-40,-.1,7.1],[50,30,60],[4.5,1.5,11.0]]};const BOX={in:ROOMS.lobby,out:ROOMS.lot};

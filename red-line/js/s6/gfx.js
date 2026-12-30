@@ -1,4 +1,5 @@
 // Follow the Red Line, stop six: the picture (made from js/s5/gfx.js by b6/mk6.py). Adds aisle lamps that follow someone, an usher's torch, and a full house.
+import {src} from '../pack.js';
 import * as THREE from 'three';
 import {$,clamp,lerp,PHONE,opt,store} from '../util.js';
 export {THREE};
@@ -139,7 +140,7 @@ void main(){vec3 ng=normalize(vN);vec3 v=normalize(cameraPosition-vP);if(!gl_Fro
  if(heldF.w>0.){float q=heldF.w*exp(-dot(vP-heldF.xyz,vP-heldF.xyz)*45.);float g=max(dot(n,normalize(v+vec3(0.,.55,0.))),0.);df+=q*vec3(1.,.90,.76)*(.10+.62*g);sp+=q*f0*pow(g,24.)*2.2;}
  o=vec4(air(da*df+sp+refl(vP,n,v,r,f0,.8)+alb*emitC,vP),1.);}`;
 // ---- loading
-const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>new Promise((ok,no)=>TL.load((f.includes('/')?'':'a/')+f,t=>{t.flipY=flip;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PHONE?4:8;t.colorSpace=THREE.NoColorSpace;ok(t);},undefined,()=>no(new Error('missing '+f))));
+const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>src(f).then(z=>new Promise((ok,no)=>TL.load((/[/:]/.test(z)?'':'a/')+z,t=>{t.flipY=flip;if(wrap)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=PHONE?4:8;t.colorSpace=THREE.NoColorSpace;ok(t);},undefined,()=>no(new Error('missing '+f)))));
 export const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a.buffer;};
 export const TX={};const NAMES=['s6/dask','s6/gilt','s6/terz','s6/crug','s5/lime','s2/brick','s2/asph','s2/stuc','s2/velvet','a/veneer','a/plank','a/woven','a/bark'];
 export const ENV={in:null,out:null};export const ROOMS={house:[[-11,-1.4,-20.2],[11,12.6,0],[0,2.2,-9]],stage:[[-11,-.25,-30],[11,13.5,-19.9],[1.5,1.5,-22]],mez:[[-11,3.6,-19.8],[11,12.6,0],[-2,5.6,-7.5]],lob:[[-5.6,0,5.6],[5.6,9.4,20],[0,2.2,14]],foy:[[-11,0,.4],[11,3.6,5.2],[0,1.6,2.8]],mfo:[[-11,4.4,.4],[11,7.6,5.2],[0,6.,2.8]],und:[[-8,-2.9,-27],[8,-.57,-20.1],[.4,-1.5,-23]],fac:[[-40,-.14,20.4],[40,30,60],[0,1.6,27.5]]};const BOX={in:ROOMS.house,out:ROOMS.fac};
