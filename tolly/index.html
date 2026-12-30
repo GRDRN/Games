@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tolly and the Straw King</title>
+<meta name="description" content="Run, jump and throw your lantern head as Tolly, a little tin gravedigger, through 4 painted night stages with 4 bosses, to find out why the Scarecrow King put out every lamp in town. The first game made from the Maybury cards' good guys and bad guys.">
+<meta property="og:type" content="website"><meta property="og:title" content="Tolly and the Straw King">
+<meta property="og:description" content="A 2D platformer with 4 stages and 4 bosses, starring the Maybury cards. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/tolly.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a1018">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+
+<link rel="stylesheet" href="style.css"></head><body data-dev="key">
+<canvas id="c" aria-label="The game"></canvas>
+<div id="hud" hidden><div id="hp" aria-label="Flames"></div><div id="cards" aria-label="Cards to plant"></div><div id="cnt"><span id="lamps"></span><span id="emb"></span><span id="keys"></span></div><button id="pz" aria-label="Pause">II</button></div>
+<div id="boss" hidden><b></b><i><u></u></i></div>
+<div id="say" hidden><img alt=""><p></p><kbd></kbd></div>
+<div id="tch" hidden><div id="zone"><div id="stick"><i></i></div></div><button data-a="jump" class="bj">Jump</button><button data-a="throw" class="bt">Throw</button><button data-a="plant" class="bp">Plant</button></div>
+<div id="fade"></div><div id="ui"></div>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#title,#pause,#cast,.st"></script>
+<style>#allg{display:none;position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(#title:not([hidden])) #allg{display:block}</style>
+<a id="allg" href="../">‹ All games</a>
+<script src="../plays.js" defer></script>
+</body></html>
