@@ -87,7 +87,7 @@ if __name__=='__main__':
             if not os.path.exists(g+'/packed.js'):continue
             unpack(g);os.remove(g+'/packed.js')
             for q in glob.glob(g+'/*.html'):
-                s=open(q).read();open(q,'w').write(s.replace('<script src="packed.js"></script>\n',''))
+                s=open(q).read();open(q,'w').write(re.sub(r'<script src="packed\.js[^"]*"></script>\n?','',s))
         tidy();sys.exit()
     G=[x.strip('/') for x in a] or games();M={g:read(g) for g in games()}
     byhash={}
@@ -119,7 +119,7 @@ if __name__=='__main__':
         open(g+'/packed.js','w').write(JS%json.dumps(M[g],sort_keys=True,separators=(',',':')))
         for q in glob.glob(g+'/*.html'):
             s=open(q).read()
-            if 'src="packed.js"' in s:continue
+            if 'src="packed.js' in s:continue
             m=re.search(r'<script',s);s=s[:m.start()]+'<script src="packed.js"></script>\n'+s[m.start():]
             open(q,'w').write(s)
     if not os.environ.get('KEEP'):tidy() # KEEP=1 leaves the old copies for people whose browser still has the old page

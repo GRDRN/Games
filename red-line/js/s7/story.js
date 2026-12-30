@@ -28,6 +28,12 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got||S.hold)return '';if(HUNT[
  case'man':return S.mn?.ask?'Hand him the guitar':'';
  case'write':return S.wr||S.f.wr?'':'Write it down';
  case'truck':return 'Go back to the truck';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f;if(HUNT[S.step]&&PK.mode==='hunt'&&PK.alert&&!roomAt(P.x,P.z))return onCross(P.x,P.z)?null:[snap(P.x),.7,snap(P.z)];switch(S.step){case'note':return hAt(0);case'juke':return hAt(4);case'store':return hAt(5);case'book':return f.lg?hAt(7):hAt(6);case'wax':return hAt(8);case'ez':return hAt(9);case'strings':return hAt(10);
+ case'peg':return S.str?null:hAt(11);case'cross':return[0,.7,0];case'man':return S.mn?.ask?[C.x,1.2,C.z]:null;case'truck':return hAt(15);}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='cross'?s:null;};const save=()=>store.set('save',{at:'cross',step:S.step,f:{...S.f},time:S.time,caught:S.caught,x:S.lx});
 function step(n){S.step=n;PK.kind=0;PK.speed=4.3;S.cn=0;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers

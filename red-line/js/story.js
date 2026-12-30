@@ -7,7 +7,7 @@ import {mark,spot} from './pencil.js';import {hand,handRoom,handTick} from './ex
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);export const on={end(){}};
 export const TUNE={walk:1.75,run:3.3,eye:1.60,cone:.21,hold:1.05,limit:[14,12.5,11.5,11,10.5],stalk:1.15};
 export const S={mode:'off',step:'note',f:{},t:0,time:0,E:null,q:[],reading:null,exp:1,env:{},caught:0,held:null};
-const STEPS=['note','wood','light','lamp','book','siege','dogs','stone','back','dawn'];
+export const STEPS=['note','wood','light','lamp','book','siege','dogs','stone','back','dawn'];
 const after=(t,f)=>S.q.push([S.time+t,f]);export const say=(s,t=4.5)=>{const e=$('say');if(s)e.textContent=s;e.classList.toggle('on',!!s);S.sayT=t;};
 const pl=(n,p,v=1,o={})=>snd.play(n,{v,at:p,...o});
 const DOGS=['Uno','Ino','Cumptico-Calico'];
@@ -15,12 +15,19 @@ function goal(){const f=S.f,E=S.E;if(S.mode!=='play'||S.got)return '';switch(S.s
  case'note':return 'Read the note by the cabin door';
  case'wood':return S.held==='arm'?'Lay the wood in the fireplace':`Bring in firewood from the shed  ${f.load||0} of 2`;
  case'light':return f.match?'Light the fire':'Find matches';
- case'lamp':return 'Light the lantern on the post';case'book':return 'Read the book on the table';
+ case'lamp':return 'Light the lantern hanging from the beam, in the middle of the room';case'book':return 'Read the book on the table';
  case'siege':return E?.kind==='siege'?'Find it. Hold your light on it':'Stay inside. Listen';
  case'dogs':{const n=f.col||0;return E?.kind==='stalk'?'Turn around. Hold your light on it':n<3?`Follow the barking  ${n} of 3 collars`:`Hang the collars on the pegs by the fireplace  ${f.hung||0} of 3`;}
  case'stone':return !f.poker?'Get under the hearthstone. It needs a lever':!f.pry?'Pry up the hearthstone':!f.crock?'Open the crock':'Unwrap it';
  case'back':return !f.laid?'Lay it on the sill of the front window':S.fin?.ph==='lit'?'Put out your flashlight':S.fin?.ph==='near'?'Step back from the window':'Stand still. No light. Let it look at you';
  case'dawn':return 'Go back to the truck';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f,E=S.E;switch(S.step){case'note':return hAt(1);case'wood':return S.held==='arm'?hAt(6):nrOf([hAt(3),hAt(4),hAt(5)]);case'light':return f.match?hAt(6):hAt(7);case'lamp':return hAt(8);case'book':return hAt(9);
+ case'siege':return E?.kind==='siege'?E.w.p:null;case'dogs':{const n=f.col||0;return E?.kind==='stalk'?[C.x,(C.y||0)+.7,C.z]:n===0?hAt(10):n===1?hAt(W.doors.smoke.to<.5?12:11):n===2?hAt(13):hAt(14+Math.min(2,f.hung||0));}
+ case'stone':return !f.poker?hAt(17):f.crock?hAt(19):hAt(18);case'back':return f.laid?null:hAt(20);case'dawn':return hAt(21);}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>store.get('save',null);const save=()=>store.set('save',{step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers
@@ -36,7 +43,7 @@ const HOT=[
  {p:[2.70,1.47,4.61],r:1.5,pri:1,lab:()=>'Read the note',act(){paper(S.step==='dawn'?NOTE+'<p style="font-size:1.15em">Good.</p><p style="font-size:1.15em">That is one.</p>':NOTE,'red');if(S.step==='note')S.onRead=()=>{step('wood');torchHint();after(1,()=>say('There is a woodshed off the left side of the porch.',5));};}},
  {p:[3.47,1.0,4.48],r:1.7,wide:1,lab:()=>S.step==='siege'||S.fin?null:W.doors.door.to>.5?(W.doors.door.v>.9&&P.z<4.3?'Close the door':null):'Open the door',act(){const o=W.doors.door.to>.5;setDoor('door',o?0:1,o?2:1.3);pl(rnd()<.5?'creak1':'creak2',[3.4,1,4.5],.55);if(o)after(.55,()=>pl('door',[3.4,1,4.5],.6));}},
  ...[[-5.9,.55,5.35],[-6.5,.5,5.2],[-5.2,.5,5.2]].map(p=>({p,r:2.0,lab:()=>S.step==='wood'&&!S.held&&(S.f.load||0)<2?'Take an armload of wood':null,act(){S.held='arm';LOOSE.arm.visible=true;pl('takewood',p,.8);if((S.f.load||0)===1)watcher();}})),
- {p:[.30,.35,2.2],r:2.0,pri:1,lab:()=>S.held==='arm'?'Lay the wood':S.step==='light'&&S.f.match?'Light the fire':null,act(){if(S.held){S.held=null;S.f.load=(S.f.load||0)+1;pl('logs',[0,.1,2.2],.9);layWood();if(S.f.load===1){save();after(.8,()=>say('One more armload will last the night.',4));}else{step('light');after(.7,()=>say('There ought to be matches on the mantel.',4));}}else{S.f.fire=1;pl('match',[.1,.3,2.2],.8);after(.7,()=>{W.fire=1;fireSnd();pl('logs',[0,.1,2.2],.25,{r:.6});});step('lamp');after(2.6,()=>say('Now the lantern, on the post in the middle of the room.',4.5));}}},
+ {p:[.30,.35,2.2],r:2.0,pri:1,lab:()=>S.held==='arm'?'Lay the wood':S.step==='light'&&S.f.match?'Light the fire':null,act(){if(S.held){S.held=null;S.f.load=(S.f.load||0)+1;pl('logs',[0,.1,2.2],.9);layWood();if(S.f.load===1){save();after(.8,()=>say('One more armload will last the night.',4));}else{step('light');after(.7,()=>say('There ought to be matches on the mantel.',4));}}else{S.f.fire=1;pl('match',[.1,.3,2.2],.8);after(.7,()=>{W.fire=1;fireSnd();pl('logs',[0,.1,2.2],.25,{r:.6});});step('lamp');after(2.6,()=>say('Now the lantern. It hangs from the beam in the middle of the room.',4.5));}}},
  {p:[.25,1.52,2.44],r:1.7,pri:1,lab:()=>LOOSE.matches.visible&&S.step==='light'?'Take the matches':null,act(){LOOSE.matches.visible=false;S.f.match=1;pl('take',[.2,1.5,2.4],.6);save();}},
  {p:[2.86,1.86,2.9],r:1.5,pri:1,lab:()=>S.step==='lamp'?'Light the lantern':null,act(){pl('match',[2.86,1.8,2.9],.8);after(.6,()=>{W.lamp=1;});S.f.lamp=1;step('book');after(2,()=>{pl('claws',[1.4,.1,-.4],.18,{r:.7});});after(3.4,()=>{snd.stop('cl1',.2);say('Mice, most likely.',3);});}},
  {p:[2.74,.80,.66],r:1.6,pri:1,lab:()=>STEPS.indexOf(S.step)>=4?'Read the book':null,act(){paper(BOOK,'pen');if(S.step==='book')S.onRead=()=>{step('siege');begin('siege');};}},

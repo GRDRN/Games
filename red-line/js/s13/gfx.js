@@ -92,7 +92,13 @@ void main(){vec3 ng=normalize(vN),v=normalize(cameraPosition-vP);if(!gl_FrontFac
 #ifdef SCR
  vec2 w_=abs(fract(vUv*180.)-.5);float fw=max(fwidth(vUv.x),fwidth(vUv.y))*180.;float al=mix(step(.36,max(w_.x,w_.y)),.44,smoothstep(.25,.7,fw));if(al<.05)discard;alb=vec3(.05,.052,.05);
 #endif
-#ifdef MAP
+#ifdef ROCK
+ // stone keeps its grain whichever way a face looks: three flat projections, and the thin beds the water left in it
+ {vec3 w=pow(abs(ng),vec3(5.));w/=w.x+w.y+w.z;vec2 ux=vP.zy*.62,uy=vP.xz*.62,uz=vP.xy*.62;vec3 c=texture(map,ux).rgb*w.x+texture(map,uy).rgb*w.y+texture(map,uz).rgb*w.z;c=mix(vec3(dot(c,vec3(.33))),c,.55);
+ vec3 mx=texture(nrm,ux*1.7).xyz*2.-1.,my=texture(nrm,uy*1.7).xyz*2.-1.,mz=texture(nrm,uz*1.7).xyz*2.-1.;vec3 d=vec3(0.,mx.y,mx.x)*w.x+vec3(my.x,0.,my.y)*w.y+vec3(mz.x,mz.y,0.)*w.z;
+ float al_=(vP.x*.8+vP.z*.6),wv=(texture(grunge,vP.xz*.05).r-.5)*.35,yb=vP.y+wv;float b0=texture(grunge,vec2(al_*.045,yb*.62)).r,b1=texture(grunge,vec2(al_*.045,(yb+.02)*.62)).r,f0_=texture(grunge,vec2(al_*.11+.3,yb*1.9)).g;float up=1.-w.y;
+ n=normalize(ng+d*1.35+vec3(0.,(b0-b1)*2.*up,0.));float cr=smoothstep(.40,.30,b0)*up;c*=(.86+.28*b0+.14*(f0_-.5))*(1.-.22*cr);float l_=texture(grunge,vP.xz*.55+vP.y*.4).b;alb=mix(alb,vec3(dot(alb,vec3(.33))),.25)*c*c*1.9*(.8+.4*l_);r=clamp(r+(b0-.5)*.2,.3,1.);}
+#elif defined(MAP)
  vec4 t=texture(map,vUv);
  #ifdef LEAF
  float aa=clamp((t.a-.38)/max(fwidth(t.a),.05)+.5,0.,1.);if(aa<.03)discard;n=normalize(ng*.6+v*.5);
@@ -105,7 +111,11 @@ alb*=t.rgb*t.rgb*(t.rgb*.305+.695);
 #ifdef WOOD
  if(dyn<.5){float l=dot(alb,vec3(.33));alb=mix(alb,vec3(l)*vec3(1.05,1.08,1.08),WOOD);}
 #endif
- float ao=dyn>.5?1.:sq(clamp(vL.b,0.,1.));vec3 an=abs(ng),W=dyn>.5?vO/12000.:vP;vec2 wu=an.y>.6?W.xz:(an.x>.6?W.zy:W.xy);vec4 g=texture(grunge,wu*.31+.13),g2=texture(grunge,wu*1.27);
+ float ao=dyn>.5?1.:sq(clamp(vL.b,0.,1.));
+#ifdef ROCK
+ ao=mix(ao,smoothstep(.0,1.,ao),.35)*.85+.10;
+#endif
+vec3 an=abs(ng),W=dyn>.5?vO/12000.:vP;vec2 wu=an.y>.6?W.xz:(an.x>.6?W.zy:W.xy);vec4 g=texture(grunge,wu*.31+.13),g2=texture(grunge,wu*1.27);
  if(wear>0.){alb*=mix(1.,.62+.62*g.r,.75*wear);r=clamp(r+(g.r-.5)*.22*wear+(g2.b-.4)*.12*wear,.05,1.);if(dyn<.5){float dirt=(1.-smoothstep(.1,.75,ao))*(.35+.65*g2.r);alb*=mix(vec3(1.),vec3(.42,.36,.30),dirt*.6*wear);}}
  if(fro>0.&&ng.y>.25){float f=smoothstep(.60-.40*fro,1.05-.30*fro,g2.g*.6+g.r*.5)*smoothstep(.25,.7,ng.y)*(1.-inside(vP))*smoothstep(.2,.6,sq(vL.b))*(1.-step(.5,dyn));alb=mix(alb,vec3(.50,.54,.58),f*.65);}
  vec3 f0=mix(vec3(.04),alb,metal),da=alb*(1.-metal*.75),df=vec3(0.),sp=vec3(0.);
@@ -130,7 +140,7 @@ const TL=new THREE.TextureLoader();export const tex=(f,wrap=true,flip=true)=>new
 export const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return a.buffer;};
 export const TX={};const NM=[['a/',['plank','stone','woven','bark','litter']],['s13/',['rock','canvas']],['s3/',['tie','straw']],['s4/',['clap']],['s9/',['sand']]];export const LOOSE={},STAT=[];export let ATLAS={};
 const none={value:V3(0,0,0)};
-export function statMat(m,o={}){const D={};const mp=o.map||TX[m];if(mp)D.MAP=1;if(o.nrm||TX[m+'_n'])D.NRM=1;if(m==='leaf')D.LEAF=1;if((m==='plank'||m==='tie'||m==='bark')&&o.wood)D.WOOD=o.wood.toFixed(2);if(m==='scr')D.SCR=1;if(m==='canvas')D.CANV=1;return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,defines:D,side:o.dyn||m==='leaf'||m==='scr'?THREE.DoubleSide:THREE.FrontSide,alphaToCoverage:m==='leaf',transparent:m==='scr',depthWrite:m!=='scr',uniforms:{...U,cage,map:{value:mp||null},nrm:{value:o.nrm||TX[m+'_n']||null},metal:{value:o.metal??(m==='metal'?1:0)},bumpK:{value:({rock:1.5,tie:1.15,woven:1.3,mud:1.3}[m]||1)},wear:{value:o.wear??({metal:.6,print:.35,plain:.4,leaf:0,scr:0,woven:.4,bead:.6}[m]??.8)},dyn:{value:o.dyn?1:0},shade:{value:o.shade??.8},emitC:o.emit||none,uvR:{value:V4()},cm:{value:1}}});}
+export function statMat(m,o={}){const D={};const mp=o.map||TX[m];if(mp)D.MAP=1;if(o.nrm||TX[m+'_n'])D.NRM=1;if(m==='leaf')D.LEAF=1;if((m==='plank'||m==='tie'||m==='bark')&&o.wood)D.WOOD=o.wood.toFixed(2);if(m==='scr')D.SCR=1;if(m==='canvas')D.CANV=1;if(m==='rock')D.ROCK=1;return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,defines:D,side:o.dyn||m==='leaf'||m==='scr'?THREE.DoubleSide:THREE.FrontSide,alphaToCoverage:m==='leaf',transparent:m==='scr',depthWrite:m!=='scr',uniforms:{...U,cage,map:{value:mp||null},nrm:{value:o.nrm||TX[m+'_n']||null},metal:{value:o.metal??(m==='metal'?1:0)},bumpK:{value:({rock:1.5,tie:1.15,woven:1.3,mud:1.3}[m]||1)},wear:{value:o.wear??({metal:.6,print:.35,plain:.4,leaf:0,scr:0,woven:.4,bead:.6}[m]??.8)},dyn:{value:o.dyn?1:0},shade:{value:o.shade??.8},emitC:o.emit||none,uvR:{value:V4()},cm:{value:1}}});}
 export const cage={value:new THREE.Vector2()};export const dynMat=(m,o={})=>statMat(m,{...o,dyn:1});
 // old window glass: a film of dust, the lamp behind it, and the sky in it
 function paneMat(emit){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,transparent:true,depthWrite:false,vertexShader:VS,fragmentShader:COMMON+`uniform vec3 emitC;in vec3 vP,vN;out vec4 o;void main(){vec3 ng=normalize(vN),v=normalize(cameraPosition-vP);if(!gl_FrontFacing)ng=-ng;vec2 q=abs(ng.x)>.5?vP.zy:vP.xy;vec4 g=texture(grunge,q*.55+.1),g2=texture(grunge,q*2.1);float du=.35+.8*smoothstep(.35,.7,g.r*.6+g2.r*.4);vec3 df=vec3(0.),sp=vec3(0.);torch(vP,ng,ng,v,.35,vec3(.04),1.,df,sp);df+=kM*(max(dot(ng,MD),0.)*.5+vec3(.05,.07,.10));float d=length(cameraPosition-vP),fr=smoothstep(3.,26.,d);vec4 la=lampAt(vP);float in_=inside(la.xyz)*(1.-inside(cameraPosition));df+=kD*.3;vec3 c=vec3(.30,.28,.24)*df*du*.30+sp*.35+refl(ng,v,.12,vec3(.04),1.)*(1.-.9*inside(cameraPosition));c+=emitC*la.w*in_*(.22+.65*fr)*(.6+.55*g.g);o=vec4(air(c,vP),clamp(.10+.16*du+.62*fr,0.,.95));}`,uniforms:{...U,cage,emitC:emit,uvR:{value:V4()},cm:{value:1}}});}

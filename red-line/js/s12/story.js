@@ -32,6 +32,12 @@ function goal(){const f=S.f;if(S.mode!=='play'||S.got||S.sw||S.pp)return '';
  case'page':return 'Look at the loose board in the middle of the front wall';
  case'back':return 'Go back down to the stage';
  case'fin':return S.fn?'':S.f.c?'Set the basin down by the lamp':'Pick up the basin';}return '';}
+// ---- where the next thing is, for the pointer
+const hAt=i=>{const h=HOT[i],p=typeof h.p==='function'?h.p():h.p||h.c;h.dyn?.(p);return[...(p.isVector3?p.toArray():p)];},nrOf=L=>{let b=null,d=1e9;for(const p of L){const e=hyp(p[0]-P.x,p[2]-P.z);if(e<d){d=e;b=p;}}return b;};
+export function where(){if(S.mode!=='play'||S.got)return null;const f=S.f,r=roomAt(P.x,P.z);switch(S.step){case'alley':return hAt(0);case'lamp':return hAt(4);case'note':return hAt(5);case'stairs':return r===1&&!DOOR[Object.keys(DOOR)[1]].o?hAt(1):[-9.4,HF+1.1,-21];case'dark':return[-6.4,HF+1.1,-25.4];case'carry':return hAt(9);case'basin':return hAt(10);case'linen':return hAt(11);case'hem':return hAt(12);case'bucket':return hAt(13);
+ case'water':return nrOf([0,1,2].filter(i=>!f.g?.includes(i)).map(i=>hAt(14+i)));case'bench':return hAt(17);case'under':return hAt(18);case'tug':return f.tg?hAt(19):null;case'lantern':return hAt(20);case'out':return hAt(2);case'up':return[0,BY+1.2,-13];case'page':return hAt(21);case'back':return hAt(4);case'fin':return S.fn?null:f.c?hAt(23):hAt(22);}return null;}
+export const under=hgt;
+// ---- end where
 export const saved=()=>{const s=store.get('save',null);return s&&s.at==='knox'?s:null;};const save=()=>store.set('save',{at:'knox',step:S.step,f:{...S.f},time:S.time,caught:S.caught});
 function step(n){S.step=n;save();const c=$('obj');c.classList.remove('new');void c.offsetWidth;c.classList.add('new');}
 // ---- papers
@@ -209,7 +215,7 @@ export function tick(dt){if(S.mode==='off')return;S.t+=dt;if(S.reading){if(IN.us
  if(S.en){S.en.t+=dt;S.fadeTo=1;if(S.en.t>1.6){S.mode='off';S.en=null;store.set('save',null);snd.stopAll(3);FX.vig=1;on.end(S.time,S.caught);return;}}
  if(S.mode==='play'){if(IN.light){if(!W.ward&&!S.sw){torch.on=!torch.on;snd.play('click',{v:.6});}else snd.play('click',{v:.4});IN.light=0;}askTick();pick();if(IN.use){IN.use=0;if(hot)hot.act();}}else IN.use=IN.light=0;
  walk(dt);events(dt);steward(dt);others(dt);finTick(dt);gotTick(dt);peekTick(dt);props(dt);carryTick(dt);sides(dt);swapTick(dt);cam0(dt);common(dt);hud();}
-function hud(){const g=goal(),o=$('obj');if(o.textContent!==g)o.textContent=g;const p=$('prompt'),h=S.mode==='play'&&hot&&!S.got&&!S.sw?hot:null,l=h?h.L:'';if(p.textContent!==l)p.textContent=l;p.classList.toggle('on',!!l);$('bUse').classList.toggle('on',!!l);$('bLight').classList.toggle('lit',torch.on);}
+function hud(){const g=goal(),o=$('obj');if(o.textContent!==g)o.textContent=g;const p=$('prompt'),h=S.mode==='play'&&hot&&!S.got&&!S.sw?hot:null,l=h?h.L:'';if(p.textContent!==l)p.textContent=l;p.classList.toggle('on',!!l);if($('useT').textContent!==l)$('useT').textContent=l;$('bUse').classList.toggle('on',!!l);$('bLight').classList.toggle('lit',torch.on);}
 function sides(dt){const on_=M.on&&W.ward&&!S.got&&!S.fn,d=on_?hyp(M.x-P.x,M.z-P.z):99,n=ss(9,1.4,d)*(roomAt(M.x,M.z)===roomAt(P.x,P.z)?1:.5);S.near=damp(S.near||0,n,3,dt);S.dang=damp(S.dang||0,on_?A.m==='come'?.75:A.m==='see'?.55:S.sus*.5:0,6,dt);edges();if((S.near>.3||S.sus>.2)&&(S.beatT=(S.beatT||0)-dt)<0){S.beatT=lerp(1.15,.5,Math.max(S.near*.6,S.sus));snd.beat(.45*Math.max(S.near,S.sus));}const q=snd.get('dread');if(q)q.vol(W.ward?.05+.30*S.near+.25*S.sus:0,.9);}
 const cq=V();function cam0(dt){const b=Math.min(1,P.sp/1.7),k=FX.shake*(opt.flash?1:.5),t=S.t,w=()=>k?rnd(-k,k)*.02:0;cam.position.set(P.x+Math.cos(P.yaw)*Math.sin(P.bob*.5)*.012*b,(P.y||0)+TUNE.eye-(S.low||0)+Math.abs(Math.cos(P.bob*.5))*.020*b-.010*b+Math.sin(t*1.35)*.005,P.z-Math.sin(P.yaw)*Math.sin(P.bob*.5)*.012*b);
  const h=.0025;cam.rotation.set(P.pitch+Math.sin(t*.9)*h+w(),P.yaw+Math.sin(t*.6)*h+w(),Math.sin(P.bob*.5)*.003*b+w(),'YXZ');cam.updateMatrixWorld();FX.shake=damp(FX.shake,0,4.5,dt);FX.ca=damp(FX.ca,0,2.2,dt);if(S.fadeTo!==undefined&&!S.got&&!S.sw){FX.fade=damp(FX.fade,S.fadeTo,S.fadeTo?1.6:1.3,dt);if(FX.fade<.004)FX.fade=0;if(FX.fade>.996)FX.fade=1;}}
