@@ -30,4 +30,6 @@ export function hintToggle(like,after=like){if(!like)return;const b=like.cloneNo
 export function closer(step=10){let id=null,best=1e9;return(k,d)=>{if(k!==id){id=k;best=1e9;}if(d<best-step||best===1e9)best=d;return k+'@'+Math.round(best);};}
 // games made of buttons and cards: after ten seconds without a tap or a key, ring what pick() returns (an element, {x,y} on the page or null)
 export function idleHint(pick,o={}){const h=nextHint({z:60,...o});let n=0,p=0;const go=()=>{n++;h.progress();};for(const e of['pointerdown','keydown','wheel'])addEventListener(e,go,{capture:true,passive:true});
- const f=t=>{const dt=Math.min(.1,(t-p)/1000);p=t;if(!window.__manual)h.tick(dt,{key:'n'+n,target:()=>{const e=pick();return e&&(!e.getBoundingClientRect||e.isConnected&&e.offsetWidth)?e:null;}});requestAnimationFrame(f);};requestAnimationFrame(f);h.step=dt=>h.tick(dt,{key:'n'+n,target:pick});return h;}
+ const f=t=>{const dt=Math.min(.5,(t-p)/1000);p=t;if(!window.__manual)h.tick(dt,{key:'n'+n,target:()=>{const e=pick();return e&&(!e.getBoundingClientRect||e.isConnected&&e.offsetWidth)?e:null;}});requestAnimationFrame(f);};requestAnimationFrame(f);h.step=dt=>h.tick(dt,{key:'n'+n,target:pick});return h;}
+// the first of these selectors that is on the page, can be seen and isn't greyed out
+export const firstOf=(...l)=>{for(const s of l)for(const e of document.querySelectorAll(s))if(e.offsetWidth&&!e.disabled&&getComputedStyle(e).visibility!=='hidden')return e;return null;};
