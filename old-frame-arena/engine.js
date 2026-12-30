@@ -142,7 +142,7 @@
     if (G.v >= 7 && c.zone === 'bf' && (c.ghost && zone !== 'exile' || c.ash && zone === 'gy')) { zone = 'exile'; where = undefined; }
     const from = c.zone, by = c.ctrl, was = c.name, had = c.known, died = from === 'bf' && zone === 'gy' && isCreature(G, c), quiet = c.faceDown || from === 'bf' && humble(G, c), old = died && { oid: c.oid, name: was, pt: pt(G, c), subs: subsOf(G, c), colors: colorsOf(G, c), bled: c.bled, plus: c.plus, brand: c.brand, haunt: c.haunt, link: c.link, kw: G.cl ? kwOf(G, c) : [] };
     if (from === 'bf' && (c.ghost && zone !== 'exile' || c.ash && zone === 'gy')) { zone = 'exile'; where = undefined; } // an unearthed creature
-    if (from === 'bf') for (const it of [...G.trig, ...G.stack]) if (it.eye === c.oid) it.pow = pt(G, c)[0]; // its power as it left, for a trigger that waits
+    if (from === 'bf') for (const it of [...G.trig, ...G.stack]) if (it.eye === c.oid) it.pow = (pt(G, c) || [0])[0]; // its power as it left, for a trigger that waits
     leave(G, c);
     if (from === 'bf' && G.combat) quit(G, c);
     if (c.token) { c.zone = 'gone'; if (died) onDeath(G, c, by, old, quiet); return c; }
@@ -224,7 +224,7 @@
     const dull = G.v >= 7 && !faceDown && (blank(G, c) || humble(G, { ...c, ...CLEAN, zone: 'bf', ctrl }));
     if (!faceDown && !dull && ENTERS[c.name]) { const a = yield* ENTERS[c.name](G, c, ctrl, tapped); if (a === false) { if (c.zone !== 'gy') move(G, c, 'gy'); return; } set = a || {}; }
     if (!faceDown && data.subs.includes('Aura') && !on) {
-      const l = hosts(G, c.name, ctrl, true); if (!l.length) { if (c.zone !== 'gy') move(G, c, 'gy'); return; }
+      const l = hosts(G, c.name, ctrl, true); if (!l.length) { if (G.v >= 9 ? c.zone === 'stack' : c.zone !== 'gy') move(G, c, 'gy'); else if (G.v >= 9) log(G, `${c.name} stays where it is: there is nothing to put it on.`, ctrl); return; }
       on = l.length === 1 ? l[0].oid : (yield { kind: 'choose', p: ctrl, from: l.map(x => x.oid), min: 1, max: 1, prompt: `Choose ${l[0].zone === 'gy' ? 'a creature card' : isLand(l[0]) ? 'a land' : 'a creature'} for ${c.name}`, src: c.name, why: 'aura' })[0];
     }
     const wasGy = c.zone === 'gy', wasCast = c.zone === 'stack' && c.from; c.from = null; leave(G, c);
@@ -1314,7 +1314,7 @@
     if (setup.sides) G.p.forEach((P, p) => { P.side = cards(setup.sides[p], p, 'side'); });
     const M = { G, req: null, answers: [] }; let gen;
     if (prep) { prep(G); gen = (function* () { yield* play(G, prep.run || turn); })(); } else gen = game(G);
-    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } if (M.answers.length > setup.up8) G.v = 8; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
+    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; if (M.answers.length > setup.up7 && G.v < 7) { G.v = 7; for (const c of G.bf) if (c.ctrl !== c.owner && !c.got && !c.borrow) c.got = c.ctrl; } if (M.answers.length > setup.up8) G.v = 8; if (M.answers.length > setup.up9) G.v = 9; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
     M.req = gen.next().value || null;
     return M;
   }
