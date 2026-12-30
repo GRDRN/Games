@@ -1,23 +1,23 @@
 // Heavy Timber: the hunter's side. Camp, stand, rifle, bullet, trail and tape measure.
-import {buildRifle as makeRifle} from './rifle.js?v=15';
+import {buildRifle as makeRifle} from './rifle.js?v=16';
 import * as THREE from '../lib/three.min.js?v=2';
-import {land,wet,ashore} from './river.js?v=15';
-import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=15';
-import {Country} from './country.js?v=15';
-import {Truck,RIDES,OPEN} from './truck.js?v=15';
-import {loadOhv} from './ohv.js?v=15';
-import {loadRider} from './rider.js?v=15';
-import {loadSeat,seatEye} from './seat.js?v=15';
-import {loadPickup} from './pickup.js?v=15';
-import {KillShot,VITAL,ready as slug} from './killshot.js?v=15';
-import {Blood,HIT} from './blood.js?v=15';
-import {line,trackD,posted,start as gate} from './roads.js?v=15';
-import {LABELS,PENS,DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=15';
-import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=15';
-import {Hunt,buckRecord,newHerd,ageHerd,addElk,legendOf,VALLEY,scentAt,scentLevel} from './ai.js?v=15';
-import {Sound} from './audio.js?v=15';
-import {Wild,loadWild} from './wild.js?v=15';
-import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,PLACES,here,standsOf,kindOf,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths,elkRut,homeOf} from './data.js?v=15';
+import {land,wet,ashore} from './river.js?v=16';
+import {World,TRUNK,cover,height,rnd,creekD} from './world.js?v=16';
+import {Country} from './country.js?v=16';
+import {Truck,RIDES,OPEN} from './truck.js?v=16';
+import {loadOhv} from './ohv.js?v=16';
+import {loadRider} from './rider.js?v=16';
+import {loadSeat,seatEye} from './seat.js?v=16';
+import {loadPickup} from './pickup.js?v=16';
+import {KillShot,VITAL,ready as slug} from './killshot.js?v=16';
+import {Blood,HIT} from './blood.js?v=16';
+import {line,trackD,posted,start as gate} from './roads.js?v=16';
+import {LABELS,PENS,DRIVE,DRIVES,DRIVEKEY} from './valley.js?v=16';
+import {loadDeer,loadElk,Deer,score,silhouette,organs} from './deer.js?v=16';
+import {Hunt,buckRecord,newHerd,ageHerd,addElk,legendOf,VALLEY,scentAt,scentLevel} from './ai.js?v=16';
+import {Sound} from './audio.js?v=16';
+import {Wild,loadWild} from './wild.js?v=16';
+import {YD,FPS,GUNS,LOADS,SCOPES,UPGRADES,GEAR,STANDS,PLACES,here,standsOf,kindOf,WX,DATES,HUNTS,phaseOf,compass,RECORDS,step,SIGHT,zeroAngle,solve,eighths,elkRut,homeOf} from './data.js?v=16';
 const $=i=>document.getElementById(i),V3=THREE.Vector3,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,R2D=57.29578,MOA=1/3437.75,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),usd=n=>'$'+Math.round(n).toLocaleString('en-US');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const Q=phone?{shadow:1024,aniso:4,rings:90,segs:176,litter:2400,grass:3400,far:360,grassFar:260,taps:12,msaa:4,dpr:1.35,hair:12000,brush:.10,brushFar:85}:{shadow:2048,aniso:8,rings:130,segs:260,litter:5000,grass:8000,far:600,grassFar:330,taps:20,msaa:4,dpr:1.5,hair:26000,brush:.17,brushFar:125};
@@ -217,9 +217,11 @@ function title(quiet){clearTitle();W.real=false;land.k=0;const s=STANDS[0];W.set
  yaw=home=0;pitch=0;cam.rotation.set(.045,innerWidth<innerHeight?-.20:.02,0);cam.fov=innerWidth<innerHeight?50:34;cam.updateProjectionMatrix();rifle.visible=false;W.shadowAt.set(1e9,0,0);W.shadowFocus(new V3(cx,height(cx,cz),cz-11),13);W.mFinal.uniforms.scope.value=0;W.mFinal.uniforms.coc.value=1.5;W.mFinal.uniforms.focus.value=8}
 
 // ---------- input
-let ptr=null,lx=0,ly=0;const gl=$('gl');
+// a phone can lose the moment a thumb lifts (a call, a notification, the home swipe). With no thumb left on the glass, everything lets go
+const LET=[],letAll=()=>{for(const f of LET)f()},hold=(b,id)=>{try{b.setPointerCapture(id)}catch{}};for(const n of['touchend','touchcancel'])addEventListener(n,e=>{if(!e.touches.length)letAll()},{capture:true,passive:true});addEventListener('blur',()=>{letAll();for(const k in keys)keys[k]=0});document.addEventListener('visibilitychange',()=>{if(document.hidden)letAll()});
+let ptr=null,lx=0,ly=0;LET.push(()=>{ptr=null;if(breath&&phone){breath=false;$('breath').classList.remove('on')}});const gl=$('gl');
 const look=(dx,dy)=>{if(mode==='drive'){DR.idle=0;DR.ox=clamp(DR.ox+dx*.008,-3.1,3.1);DR.oy=clamp(DR.oy+dy*.003,-.35,.9);return}if(mode!=='hunt')return;if(H.foot)return lookFoot(dx,dy);const s=cam.fov/R2D/innerHeight*1.05;yaw=home+clamp(wrap(yaw+dx*s-home),-stand.arc/R2D*.72,stand.arc/R2D*.72);pitch=clamp(pitch-dy*s,-.75,.35);const spd=Math.hypot(dx,dy)*s;H.motion=Math.min(1,H.motion+spd*3.2)};
-gl.addEventListener('pointerdown',e=>{S.start();if(ptr!==null)return;ptr=e.pointerId;lx=e.clientX;ly=e.clientY;gl.setPointerCapture?.(e.pointerId);if(e.button===2)setScope(!scoped);else if(document.pointerLockElement===gl&&e.button===0)fire()});
+gl.addEventListener('pointerdown',e=>{S.start();ptr=e.pointerId;lx=e.clientX;ly=e.clientY;gl.setPointerCapture?.(e.pointerId);if(e.button===2)setScope(!scoped);else if(document.pointerLockElement===gl&&e.button===0)fire()});
 gl.addEventListener('pointermove',e=>{if(document.pointerLockElement===gl){look(e.movementX,e.movementY);return}if(e.pointerId!==ptr)return;look(e.clientX-lx,e.clientY-ly);lx=e.clientX;ly=e.clientY});
 for(const n of['pointerup','pointercancel'])gl.addEventListener(n,e=>{if(e.pointerId===ptr)ptr=null});gl.addEventListener('dblclick',()=>{if(!phone&&mode==='hunt')gl.requestPointerLock?.()?.catch?.(()=>{})});
 addEventListener('contextmenu',e=>e.preventDefault());gl.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:1/1.12))},{passive:false});
@@ -285,7 +287,7 @@ $('stb').onclick=()=>{if(mode!=='hunt'||bul)return;S.start();if(!H.foot)return c
 $('truckb').onclick=()=>{if(mode!=='hunt'||!H.foot)return;if(truckAt()>6){H.pin=t+9;say(`Your ${H.ride==='atv'?'ATV':rideName().toLowerCase()} is marked.`,2.5);return}if(!OPEN[H.ride])S.play('door',{gain:.5});mode='wait';fade(()=>H&&mount())};
 $('callb').onclick=()=>$('calls').classList.toggle('open');
 // the walk stick never moves: only a touch on it walks, all the way out is a run. Everywhere else on the screen looks around
-{let f=null,x0=0,y0=0;const z=$('walkz'),r=$('ring'),b=r.firstElementChild,mv=e=>{let x=(e.clientX-x0)/52,y=(e.clientY-y0)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}FT.sx=l<.12?0:x;FT.sy=l<.12?0:-y;b.style.transform=`translate(${x*40}px,${y*40}px)`};z.addEventListener('pointerdown',e=>{if(f!==null)return;e.preventDefault();S.start();f=e.pointerId;z.setPointerCapture(f);const q=r.getBoundingClientRect();x0=q.left+q.width/2;y0=q.top+q.height/2;mv(e)});z.addEventListener('pointermove',e=>{if(e.pointerId===f)mv(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(n,e=>{if(e.pointerId===f){f=null;FT.sx=FT.sy=0;b.style.transform=''}})}
+{let f=null,x0=0,y0=0;const z=$('walkz'),r=$('ring'),b=r.firstElementChild,mv=e=>{let x=(e.clientX-x0)/52,y=(e.clientY-y0)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}FT.sx=l<.12?0:x;FT.sy=l<.12?0:-y;b.style.transform=`translate(${x*40}px,${y*40}px)`},free=()=>{f=null;FT.sx=FT.sy=0;b.style.transform=''};LET.push(free);z.addEventListener('pointerdown',e=>{e.preventDefault();S.start();f=e.pointerId;hold(z,f);const q=r.getBoundingClientRect();x0=q.left+q.width/2;y0=q.top+q.height/2;mv(e)});z.addEventListener('pointermove',e=>{if(e.pointerId===f)mv(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(n,e=>{if(e.pointerId===f)free()})}
 
 // ---------- behind the wheel
 function mount(){ground();mode='drive';if(H.parked)H.tr=H.parked;else{const T=H.truck;H.tr=new Truck(C,T.x,T.z,T.h,H.ride);W.scene.add(H.tr.root)}H.parked=null;const q=H.tr;q.man(1);outdoors(q.x,q.z);C.bald(C.sods);settle();rifle.visible=false;
@@ -313,12 +315,15 @@ function driveTick(dt){t+=dt;const q=H.tr,K=keys,left=K.ArrowLeft||K.KeyA?1:0,ri
  $('wheel').style.transform=`rotate(${(Math.sign(q.steer)*Math.pow(Math.abs(q.steer),.8)*200).toFixed(1)}deg)`}
 $('view').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='drive'){seated(!DR.seat);sv.seat=DR.seat?1:0;save()}});
 $('out').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='drive')DR.out=1});
-for(const[id,k]of[['gas','gas'],['brk','brake']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();b.setPointerCapture(e.pointerId);DR[k]=1;if(k==='gas')DR.out=0;on(b,1)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{DR[k]=0;on(b,0)})}
+for(const[id,k]of[['gas','gas'],['brk','brake']]){const b=$(id);LET.push(()=>{DR[k]=0;on(b,0)});b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();hold(b,e.pointerId);DR[k]=1;if(k==='gas')DR.out=0;on(b,1)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{DR[k]=0;on(b,0)})}
 // two ways to turn it: slide the thumb sideways, or take hold of the rim and carry it round. It goes 200 degrees each way
-{let f=null,px=0,py=0,w=0,rim=false;const b=$('steer'),R=()=>{const q=$('wheel').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2,$('wheel').clientWidth/2]};
- b.addEventListener('pointerdown',e=>{if(f!==null)return;e.preventDefault();S.start();f=e.pointerId;px=e.clientX;py=e.clientY;w=0;const[cx,cy,r]=R();rim=py<cy+r*.35&&Math.hypot(px-cx,py-cy)<r*1.4;b.setPointerCapture(f)});
- b.addEventListener('pointermove',e=>{if(e.pointerId!==f)return;const dx=e.clientX-px,dy=e.clientY-py,d=Math.hypot(dx,dy);if(!d)return;const[cx,cy,r]=R(),x=px+dx/2-cx,y=py+dy/2-cy,q=Math.hypot(x,y),c=x*dy-y*dx,side=dx/82,turn=c/Math.max(q*q,r*r*.3)*57.3/200;px=e.clientX;py=e.clientY;
-  w=clamp(w+(rim&&q>r*.5&&Math.abs(c)>.8*q*d&&(y>0||Math.abs(turn)>Math.abs(side))?turn:side),-1,1);DR.steer=Math.sign(w)*Math.pow(Math.abs(w),1.25)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===f){f=null;w=0;DR.steer=0}})}
+// Slide a thumb sideways to steer, or take the rim and turn it. Round the bottom of the rim those two disagree, so the thumb's own path decides:
+// it keeps turning only while it follows the rim, and a straight drag back always unwinds the wheel. The newest thumb has the wheel
+{let f=null,px=0,py=0,w=0,rim=false,off=0,slid=false;const b=$('steer'),R=()=>{const q=$('wheel').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2,$('wheel').clientWidth/2]},free=()=>{f=null;w=0;DR.steer=0};LET.push(free);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();S.start();f=e.pointerId;px=e.clientX;py=e.clientY;w=off=DR.steer=0;slid=false;const[cx,cy,r]=R();rim=py<cy+r*.35&&Math.hypot(px-cx,py-cy)<r*1.4;hold(b,f)});
+ b.addEventListener('pointermove',e=>{if(e.pointerId!==f)return;const dx=e.clientX-px,dy=e.clientY-py,d=Math.hypot(dx,dy);if(!d)return;const[cx,cy,r]=R(),x=px+dx/2-cx,y=py+dy/2-cy,q=Math.hypot(x,y),c=x*dy-y*dx,side=dx/82,turn=c/Math.max(q*q,r*r*.3)*57.3/200,on=rim&&q>r*.5&&Math.abs(c)>.8*q*d;px=e.clientX;py=e.clientY;
+  let k=on&&(y>0||Math.abs(turn)>Math.abs(side))?turn:side;if(turn*side<0&&Math.abs(dx)>Math.abs(dy)*.5){if(on&&q<r*1.5&&Math.abs(c)>.88*q*d)off=0;else if((off+=d)>10)slid=true;if(slid)k=side}
+  w=clamp(w+k,-1,1);DR.steer=Math.sign(w)*Math.pow(Math.abs(w),1.25)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,e=>{if(e.pointerId===f)free()})}
 
 // ---------- the track: blood from where it was hit to where it lies, and finding it
 const he=d=>d.rec.sex==='buck'?'he':'she',He=d=>d.rec.sex==='buck'?'He':'She',him=d=>d.rec.sex==='buck'?'him':'her',openTrails=()=>(H?.tk||[]).filter(k=>!k.over);

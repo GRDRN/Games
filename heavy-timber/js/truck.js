@@ -1,20 +1,20 @@
 // The truck, the ATV or the side by side under your hands: engine, brakes, steering, springs, and what stops it.
 import * as THREE from '../lib/three.min.js?v=2';
-import {cover} from './world.js?v=15';
-import {land,riverHeight,gravel} from './river.js?v=15';
-import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=15';
-import {truckParts} from './pickup.js?v=15';
-import {ohvParts} from './ohv.js?v=15';
-import {loadRider} from './rider.js?v=15';
-import {loadSeat,seatParts,wheelHands} from './seat.js?v=15';
+import {cover} from './world.js?v=16';
+import {land,riverHeight,gravel} from './river.js?v=16';
+import {trackD,line,posted,GATE,fenceZ} from './roads.js?v=16';
+import {truckParts} from './pickup.js?v=16';
+import {ohvParts} from './ohv.js?v=16';
+import {loadRider} from './rider.js?v=16';
+import {loadSeat,seatParts,wheelHands} from './seat.js?v=16';
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 // size and manners. len and wid: half the box that keeps your legs out. o, r: circles down its length that meet the trees. top: metres a second by ground
 export const RIDES={
- truck:{name:'Truck',WB:3.34,AX:[1.72,-1.62],tr:.82,R:.4,len:3.15,wid:1.4,o:[1.75,0,-1.75],r:1,off:2.6,door:2.1,top:{water:5,road:21,gravel:10,field:18,cut:11,lane:15,woods:8.5}},
- atv:{name:'ATV',ohv:1,WB:1.28,AX:[.64,-.64],tr:.47,R:.318,len:1.4,wid:.95,o:[.55,-.55],r:.55,off:1.2,door:1.15,grip:8.6,lock:.66,top:{water:4.5,road:20,gravel:13,field:19,cut:14,lane:17,woods:12.5}},
- utv:{name:'Side by side',ohv:1,WB:2.1,AX:[1.05,-1.05],tr:.67,R:.335,len:1.9,wid:1.15,o:[.85,-.85],r:.76,off:1.7,door:1.35,grip:8.2,lock:.62,top:{water:5,road:21,gravel:13,field:19,cut:13.5,lane:17,woods:11.5}},
+ truck:{name:'Truck',slip:1.15,WB:3.34,AX:[1.72,-1.62],tr:.82,R:.4,len:3.15,wid:1.4,o:[1.75,0,-1.75],r:1,off:2.6,door:2.1,top:{water:5,road:21,gravel:10,field:18,cut:11,lane:15,woods:8.5}},
+ atv:{name:'ATV',slip:1.8,ohv:1,WB:1.28,AX:[.64,-.64],tr:.47,R:.318,len:1.4,wid:.95,o:[.55,-.55],r:.55,off:1.2,door:1.15,grip:8.6,lock:.66,top:{water:4.5,road:20,gravel:13,field:19,cut:14,lane:17,woods:12.5}},
+ utv:{name:'Side by side',slip:1.5,ohv:1,WB:2.1,AX:[1.05,-1.05],tr:.67,R:.335,len:1.9,wid:1.15,o:[.85,-.85],r:.76,off:1.7,door:1.35,grip:8.2,lock:.62,top:{water:5,road:21,gravel:13,field:19,cut:13.5,lane:17,woods:11.5}},
  // two: rides on two wheels, so it leans into a turn, and over a sharp rise it leaves the ground
- bike:{name:'Dirt bike',ohv:1,two:1,WB:1.48,AX:[.74,-.74],tr:.12,R:.338,len:1.5,wid:.85,o:[.62,-.5],r:.42,off:1.1,door:1,grip:9.6,lock:.62,gas:10.2,top:{water:4,road:24,gravel:14,field:20,cut:16.5,lane:20,woods:14.5}}};
+ bike:{name:'Dirt bike',slip:2,ohv:1,two:1,WB:1.48,AX:[.74,-.74],tr:.12,R:.338,len:1.5,wid:.85,o:[.62,-.5],r:.42,off:1.1,door:1,grip:9.6,lock:.62,gas:10.2,top:{water:4,road:24,gravel:14,field:20,cut:16.5,lane:20,woods:14.5}}};
 // everything you straddle: no doors, and the bars and your hands in front of you
 export const OPEN={atv:1,bike:1};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -32,10 +32,12 @@ export class Truck{
   if(stop&&this.v<.4&&this.v>=0){this.v=0;a=0}const v0=this.v;this.v=Math.max(-4.5,this.v+a*dt);if(v0>.25&&this.v<0&&brake)this.v=0;this.acc+=((this.v-v0)/dt-this.acc)*Math.min(1,dt*6);
   // the wheel turns fast enough to dodge a tree and tightens up with speed, so it holds the road
   this.steer+=clamp(clamp(steer,-1,1)-this.steer,-dt*4.2,dt*4.2);const sp=Math.abs(this.v),d=this.steer*(K.ohv?Math.min(K.lock,Math.atan(1.12*K.grip*K.WB/Math.max(sp*sp,1))):.74-.54*ss(1,15,sp)-.095*ss(14,28,sp));this.delta=d;let yr=this.v*Math.tan(d)/K.WB;const lim=(K.grip||(surf==='road'?9.8:7.6))/Math.max(sp,2);yr=clamp(yr,-lim,lim);if(this.air)yr*=.35;this.yr=yr;if(K.two&&sp>2)this.delta=clamp(Math.atan(yr*K.WB/this.v)*1.6,-.5,.5);this.rev+=(clamp(.16+sp/top*.62+gas*.2)-this.rev)*Math.min(1,dt*5);const oh=this.h;this.h=wrap(this.h+yr*dt);
+  // up against a trunk with the motor pulling: the nose slides off it the way the wheel is turned, or the way it already leans, so a bump never holds you there
+  if(this.pin&&(this.pin.t-=dt)>0){const P=this.pin,go=gas>0?1:brake>0?-1:0;if(go&&go===P.o&&!stop&&sp<3){const k=Math.abs(this.steer)>.12?Math.sign(this.steer)*Math.min(1,.45+Math.abs(this.steer)):P.n>.12?P.s*P.o*.6:0;this.h=wrap(this.h+k*go*dt*K.slip)}}else this.pin=null;
   const[gx,gz]=this.fwd(),ox=this.x,oz=this.z;this.x+=gx*this.v*dt;this.z+=gz*this.v*dt;this.spin+=this.v*dt/K.R;
   // trees: circles down the length of it
   for(const o of K.o){const px=this.x+gx*o,pz=this.z+gz*o;for(const t of this.C.close(px,pz,K.r)){if(t.small){this.C.flatten(t);this.v*=K.ohv?.96:.93;this.ev.push(['brush',.5]);continue}
-    let nx=px-t.x,nz=pz-t.z;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const pen=K.r+t.r-l,into=-(nx*gx+nz*gz)*this.v;this.x+=nx*pen;this.z+=nz*pen;this.h=wrap(this.h+clamp((gx*nz-gz*nx)*o*.05,-.05,.05));if(into>0){if(into>1.2)this.ev.push(['hit',into]);const head=into/Math.max(.1,Math.abs(this.v));this.v*=head>.75?-.12:1-head*.5;this.shake=Math.max(this.shake,Math.min(1,into/9))}}}
+    let nx=px-t.x,nz=pz-t.z;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const pen=K.r+t.r-l,into=-(nx*gx+nz*gz)*this.v;this.x+=nx*pen;this.z+=nz*pen;this.h=wrap(this.h+clamp((gx*nz-gz*nx)*o*.05,-.05,.05));if(into>0){if(into>1.2)this.ev.push(['hit',into]);const head=into/Math.max(.1,Math.abs(this.v));this.v*=head>.75?-.12:1-head*.5;this.shake=Math.max(this.shake,Math.min(1,into/9));if(o*this.v>=0||head>.75)this.pin={t:.25,o:Math.sign(o),s:Math.sign(gx*nz-gz*nx),n:Math.abs(gx*nz-gz*nx)}}}}
   // the hayfield fence stops you everywhere but the gate
   if(!land.k)for(const o of[K.off,-K.off]){const px=this.x+gx*o,pz=this.z+gz*o,qx=ox+Math.sin(oh)*o,qz=oz-Math.cos(oh)*o,f=fenceZ(px);if((pz>f)!==(qz>f)&&Math.abs(px)<109&&Math.abs(px-GATE[0])>GATE[1]-1.1){this.x=ox;this.z=oz;this.h=oh;if(Math.abs(this.v)>1)this.ev.push(['fence',Math.abs(this.v)]);this.v*=-.12;break}}
   const M=line()-7;if(Math.abs(this.x)>M||Math.abs(this.z)>M){this.x=clamp(this.x,-M,M);this.z=clamp(this.z,-M,M);if(Math.abs(this.v)>1)this.ev.push(['line',1]);this.v*=1-Math.min(1,dt*8)}

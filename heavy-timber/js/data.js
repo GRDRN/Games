@@ -1,6 +1,6 @@
-import {land} from './river.js?v=15';
-import {DRIVE} from './valley.js?v=15';
-import {SPOTS} from './club.js?v=15';
+import {land} from './river.js?v=16';
+import {DRIVE} from './valley.js?v=16';
+import {SPOTS} from './club.js?v=16';
 // Guns, glass, gear, places, weather, records and the ballistics solver.
 export const YD=0.9144, FPS=0.3048;
 
