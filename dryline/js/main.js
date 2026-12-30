@@ -79,8 +79,8 @@ function radar(cv,span,px,full){const s=S,st=s.st,tr=s.tr,x=cv.getContext('2d');
  const[a,b]=P(tr.x,tr.z);x.save();x.translate(a,b);x.rotate(-tr.yaw);x.fillStyle='#4fd0ff';x.strokeStyle='#04141c';x.lineWidth=1.5*u;x.beginPath();x.moveTo(10*u,0);x.lineTo(-7*u,-6.5*u);x.lineTo(-3.5*u,0);x.lineTo(-7*u,6.5*u);x.closePath();x.fill();x.stroke();x.restore();if(full){x.fillStyle='#fff';x.font=`600 ${fz}px "Barlow Condensed",sans-serif`;x.textAlign='left';x.fillText('North is up. White line: where it is heading.',fz,fz*1.7)}}
 // ---- heads-up display
 const el={view:$('#view'),cash:$('#cash'),mph:$('#mph'),wnd:$('#wnd'),wb:$('#wnd b'),hp:$('#hp i'),wh:$('#where'),ws:$('#where span'),wa:$('#where svg'),say:$('#say'),tip:$('#tip'),rec:$('#rec'),rb:$('#rec b'),sh:$('#shot i'),st:$('#shot span'),wheel:$('#wheel'),hurt:$('#hurt')};let hudT=0,rT=0,shown=0;
-// ten seconds without getting closer: point to the tornado or the storm, or ring the button that earns from it
-const nh=nextHint({root:$('#hud'),z:9,near:60}),nhc=closer(60),onG=T=>T.k>.15;
+// ten seconds without getting closer (the storm coming to you while parked doesn't count): point to the tornado or the storm, or ring the button that earns from it
+const nh=nextHint({root:$('#hud'),z:9,near:60}),nhf=closer(60),nhl={},nhc=(k,d)=>nhl[k]&&Math.abs(S.tr.v||0)<2?nhl[k]:(nhl[k]=nhf(k,d)),onG=T=>T.k>.15;
 function nextUp(s){const T=s.w?.near,q=s.st.tors.some(T=>T.on&&!T.rep);if(q)return{key:'rep',target:$('#bR')};if(s.film)return null;
  if(T){const d=Math.hypot(T.x-s.tr.x,T.z-s.tr.z);if(d<900)return{key:'film',target:$('#bF')};return{key:nhc('tor',d),target:[T.x,60,T.z]}}
  const d=Math.hypot(s.st.mx-s.tr.x,s.st.mz-s.tr.z);return d<700?null:{key:nhc('storm',d),target:[s.st.mx,90,s.st.mz]}}

@@ -2,7 +2,7 @@
 import { HEROES, WEAPONS, ARTS, ITEMS, BOONS, XP, DIFF, STORY, EL, STAGES } from './data.js?v=2';
 import { G } from './fighter.js?v=2';
 import { sfx, wake, music, snd } from './sound.js?v=2';
-import * as game from './game.js?v=2';
+import * as game from './game.js?v=3';
 const $ = s => document.querySelector(s), ce = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('wyrmtoll.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('wyrmtoll.' + k, JSON.stringify(v)); } catch (e) { } }, del(k) { try { localStorage.removeItem('wyrmtoll.' + k); } catch (e) { } } };

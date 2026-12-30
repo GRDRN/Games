@@ -5,7 +5,7 @@ import { Foe, Dragon, companion } from './foes.js?v=2';
 import { sfx, music } from './sound.js?v=2';
 import * as fx from './fx.js?v=2';
 import { nextHint, closer } from './nexthint.js';
-import * as ui from './ui.js?v=2';
+import * as ui from './ui.js?v=3';
 const R = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v; const cv = document.getElementById('c'), g = cv.getContext('2d', { alpha: false }); let timers = [], amb = [];
 G.later = (t, fn) => timers.push({ t, fn }); let oid = 1;
 // ---------- loading
