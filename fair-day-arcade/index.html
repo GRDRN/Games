@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fair Day Arcade</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="40 games in one old arcade: dot mazes, swooping flocks, falling stones, pinball, racing and more, in the style of the early 1980s. Free to play in your browser.">
+<meta property="og:type" content="website"><meta property="og:title" content="Fair Day Arcade">
+<meta property="og:description" content="40 games in one old arcade: mazes, space shooters, climbing, pinball, racing and more. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/fair-day-arcade.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0714">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<style>#allg{display:inline-flex;align-items:center;height:44px;padding:0 14px;margin-bottom:8px;border-radius:8px;border:2px solid #4a3a78;background:#1a1230;color:#fff;font:600 16px Inter,system-ui,sans-serif;text-decoration:none}#allg:hover,#allg:focus-visible{border-color:#ffd23f}</style>
+</head><body>
+<main id="lobby" class="view on">
+ <a id="allg" href="../">‹ All games</a>
+ <header><div id="logo"><h1><span>Fair Day</span> <b>Arcade</b></h1><p id="intro"></p></div>
+  <div id="tally"></div>
+  <nav id="tools"><button id="dip">Lucky dip</button><button id="gear">Settings</button></nav></header>
+ <nav id="groups" aria-label="Kinds of game"></nav>
+ <div id="floor"></div>
+ <footer id="perfect"></footer>
+</main>
+<section id="cab" class="view" aria-live="off">
+ <div class="mq"><img alt=""><h2></h2></div>
+ <div class="scr" id="cabscr"></div>
+ <div class="info"><p class="line"></p><h3 id="goal"></h3><p id="how"></p><div id="ctl"></div>
+  <div class="go"><button id="start" class="big">Start</button><button id="back">Back to the arcade</button></div>
+  <ol id="scores"></ol><p id="need"></p></div>
+</section>
+<section id="play" class="view"><div id="stage"></div>
+ <div id="tl" class="touch"></div><div id="tr" class="touch"></div>
+ <button id="pauseb" aria-label="Pause"><i></i><i></i></button>
+</section>
+<section id="sheet" hidden><div class="box"></div></section>
+<canvas id="glass"></canvas>
+<script type="module" src="js/main.js"></script>
+<script src="fullscreen.js" data-show="#lobby.on,#cab.on,#sheet:not([hidden])"></script>
+<script src="../plays.js" defer></script>
+</body></html>

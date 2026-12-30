@@ -73,7 +73,7 @@ nav a:focus-visible{outline-offset:-3px}
 main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:26px calc(20px + var(--r)) 56px calc(20px + var(--l));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-content:start}
 .card{background:var(--card);border:1px solid var(--line)}
 .g{--sc:var(--blue);display:flex;flex-direction:column;border-top:3px solid var(--sc)}
-[data-genre=racing]{--sc:#1f6bff}[data-genre=sports]{--sc:#d4a63f}[data-genre=action]{--sc:#ff4d5a}[data-genre=hunting]{--sc:#3fdc8a}[data-genre=rpg]{--sc:#c77dff}[data-genre=farming]{--sc:#b5dd4c}[data-genre=horror]{--sc:#d9dee8}[data-genre=cards]{--sc:#35d0d6}[data-genre=mystery]{--sc:#ff9ec4}[data-genre=care]{--sc:#ff8a3d}
+[data-genre=racing]{--sc:#1f6bff}[data-genre=sports]{--sc:#d4a63f}[data-genre=action]{--sc:#ff4d5a}[data-genre=arcade]{--sc:#ff7db0}[data-genre=hunting]{--sc:#3fdc8a}[data-genre=rpg]{--sc:#c77dff}[data-genre=farming]{--sc:#b5dd4c}[data-genre=horror]{--sc:#d9dee8}[data-genre=cards]{--sc:#35d0d6}[data-genre=mystery]{--sc:#ff9ec4}[data-genre=care]{--sc:#ff8a3d}
 .cover{position:relative;display:block;background:#000;overflow:hidden}
 .cover img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 .badge{position:absolute;top:12px;left:16px;padding:7px 13px 6px;font:900 18px/1 var(--H);letter-spacing:1.4px;text-transform:uppercase;color:#fff;isolation:isolate;filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
