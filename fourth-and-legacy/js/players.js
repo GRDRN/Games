@@ -3,7 +3,7 @@
 const YD=.9144,MAXP=64;
 const b64=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
 class Players{
- constructor(R,data,anims,tex,o={}){this.toon=!!o.toon;
+ constructor(R,data,anims,tex,o={}){this.toon=!!o.toon;this.fine=this.toon&&!!o.fine;this.real=!this.toon;
   this.par=data.par;this.off=data.off;this.bind=[];data.par.forEach((p,i)=>{const o=data.off[i];this.bind.push(p<0?[...o]:o.map((v,k)=>v+this.bind[p][k]))});
   this.clips={};for(const k in anims){const c=anims[k];this.clips[k]={n:c.n,loop:c.loop,y:c.y,d:c.d,q:Float32Array.from(b64(c.q,Int16Array),v=>v/32000)}}
   this.bones=new Float32Array(20*3*4*MAXP);
@@ -11,7 +11,7 @@ class Players{
   this.n=0;const ia=()=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MAXP*4),4);a.setUsage(THREE.DynamicDrawUsage);return a};this.bd=data.b.map(()=>({n:0,iA:ia(),iB:ia(),m:[]}));
   this.numCv=this.numberAtlas();this.nameCv=document.createElement('canvas');this.nameCv.width=512;this.nameCv.height=1088;
   const T=c=>{const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};this.nameTx=T(this.nameCv);
-  this.U={bt:{value:this.bt},cols:{value:Array.from({length:24},()=>new THREE.Color(.5,.5,.5))},logoIx:{value:new Float32Array(3)},yk:{value:new Float32Array(3)},tNum:{value:T(this.numCv)},tName:{value:this.nameTx},tLogo:{value:tex.logos},tFold:{value:this.foldTex()}};
+  this.U={bt:{value:this.bt},cols:{value:Array.from({length:24},()=>new THREE.Color(.5,.5,.5))},logoIx:{value:new Float32Array(3)},yk:{value:new Float32Array(3)},tNum:{value:T(this.numCv)},tName:{value:this.nameTx},tLogo:{value:tex.logos},tCl:{value:tex.cloth},tFold:{value:this.fine?Players.foldFine():this.foldTex()},kT:{value:new THREE.Vector3(1.05,1.04,1)},sT:{value:new THREE.Vector3(.42,.46,.62)}};
   const mk=(d,m,cast,B)=>{const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(b64(d.p,Int16Array),v=>v/20000),3));g.setAttribute('normal',new THREE.BufferAttribute(b64(d.nr,Int8Array),3,true));g.setAttribute('aK',new THREE.BufferAttribute(b64(d.k,Uint8Array),2,true));g.setAttribute('sI',new THREE.BufferAttribute(b64(d.si,Uint8Array),4));g.setAttribute('sW',new THREE.BufferAttribute(b64(d.sw,Uint8Array),4,true));g.setIndex(new THREE.BufferAttribute(b64(d.i,Uint16Array),1));g.setAttribute('iA',B.iA);g.setAttribute('iB',B.iB);g.instanceCount=0;
    const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=cast;B.m.push(o);this.group.add(o);return o};
   this.mat=this.material();this.group=new THREE.Group();const lo=!!o.low;
@@ -28,18 +28,18 @@ class Players{
  setNames(list){const g=this.nameCv.getContext('2d');g.clearRect(0,0,512,1024);g.font='700 38px "Saira Condensed","Arial Narrow",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';list.forEach((s,i)=>{if(s)g.fillText(s.toUpperCase(),128+256*(i%2),16+32*(i>>1)|0,238)});g.setTransform(1,0,0,1,0,0);this.nameTx.needsUpdate=true}
  foldTex(){const N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),d=g.createImageData(N,N),T=6.28318/N;const w=[[1,2,.9],[3,1,.6],[-2,3,.7],[5,2,.35],[-4,5,.3],[7,-3,.22],[2,8,.2]],H=new Float32Array(N*N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let h=0;const wx=x+14*Math.sin(y*T*2)+6*Math.sin(y*T*5+1),wy=y+14*Math.sin(x*T*2+2);for(const [a,b,k] of w)h+=k*(1-Math.abs(Math.sin((wx*a+wy*b)*T)));H[y*N+x]=h/3.3}for(let y=0;y<N;y++)for(let x=0;x<N;x++){const h=(a,b)=>H[((b+N)%N)*N+(a+N)%N],m=((x^y)&1)?.012:-.012;d.data.set([128+255*Math.max(-.5,Math.min(.49,(h(x-2,y)-h(x+2,y))*2.2+m)),128+255*Math.max(-.5,Math.min(.49,(h(x,y-2)-h(x,y+2))*2.2)),0,255],(y*N+x)*4)}g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
  patchV(s,depth){s.uniforms.bt=this.U.bt;
-  s.vertexShader=`attribute vec2 aK;attribute vec4 sI;attribute vec4 sW;attribute vec4 iA;attribute vec4 iB;uniform sampler2D bt;varying vec3 vR;varying vec3 vRn;varying vec2 vK;varying vec4 vA;varying vec4 vB;
+  s.vertexShader=`attribute vec2 aK;attribute vec4 sI;attribute vec4 sW;attribute vec4 iA;attribute vec4 iB;uniform sampler2D bt;varying vec3 vR;varying vec3 vRn;varying vec2 vK;varying vec4 vA;varying vec4 vB;varying float vWy;
   mat4 bM(float i){int x=int(i+.5)*3,y=int(iA.x+.5);vec4 a=texelFetch(bt,ivec2(x,y),0),b=texelFetch(bt,ivec2(x+1,y),0),c=texelFetch(bt,ivec2(x+2,y),0);return mat4(a.x,b.x,c.x,0.,a.y,b.y,c.y,0.,a.z,b.z,c.z,0.,a.w,b.w,c.w,1.);}
   `+s.vertexShader;
   s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>',`float kd=floor(aK.x*255./20.+.5);vec4 wt=sW/dot(sW,vec4(1.));mat4 sk=bM(sI.x)*wt.x+bM(sI.y)*wt.y+bM(sI.z)*wt.z+bM(sI.w)*wt.w;vR=position;vRn=normal;vK=vec2(kd,aK.y);vA=iA;vB=iB;vec3 objectNormal=mat3(sk)*normal;`)
-  .replace('#include <begin_vertex>',`${depth?'float kd=floor(aK.x*255./20.+.5);vec4 wt=sW/dot(sW,vec4(1.));mat4 sk=bM(sI.x)*wt.x+bM(sI.y)*wt.y+bM(sI.z)*wt.z+bM(sI.w)*wt.w;vR=position;':''}vec3 transformed=(sk*vec4(position,1.)).xyz;${depth==2?'if(kd<9.5||kd>10.5){vec3 wn=normalize(mat3(sk)*normal);float dd=length((modelViewMatrix*vec4(transformed,1.)).xyz);transformed+=wn*min(.0010+dd*.00045,.012)*(kd==9.?.55:kd==8.||kd==5.||kd==11.?.6:1.);}':''}`)}
+  .replace('#include <begin_vertex>',`${depth?'float kd=floor(aK.x*255./20.+.5);vec4 wt=sW/dot(sW,vec4(1.));mat4 sk=bM(sI.x)*wt.x+bM(sI.y)*wt.y+bM(sI.z)*wt.z+bM(sI.w)*wt.w;vR=position;':''}vec3 ps=position;${this.fine?Players.MUSCLE:this.real?Players.SHAPE:''}vec3 transformed=(sk*vec4(ps,1.)).xyz;${this.real&&!depth?'vWy=transformed.y;':''}${depth==2?'if(kd<9.5||kd>10.5){vec3 wn=normalize(mat3(sk)*normal);float dd=length((modelViewMatrix*vec4(transformed,1.)).xyz);transformed+=wn*min(.0010+dd*.00045,.012)*(kd==9.?.55:kd==8.||kd==5.||kd==11.?.6:1.);}':''}`)}
  material(){const m=new THREE.MeshStandardMaterial({roughness:.75,metalness:0});m.onBeforeCompile=s=>{Object.assign(s.uniforms,this.U);this.patchV(s,false);
-  s.fragmentShader=`uniform vec3 cols[24];uniform float logoIx[3];uniform float yk[3];uniform sampler2D tNum;uniform sampler2D tName;uniform sampler2D tLogo;uniform sampler2D tFold;varying vec3 vR;varying vec3 vRn;varying vec2 vK;varying vec4 vA;varying vec4 vB;float gPx;float gRough;float gBump;
+  s.fragmentShader=`uniform vec3 cols[24];uniform float logoIx[3];uniform float yk[3];uniform sampler2D tNum;uniform sampler2D tName;uniform sampler2D tLogo;uniform sampler2D tFold;uniform vec3 kT;uniform vec3 sT;varying vec3 vR;varying vec3 vRn;varying vec2 vK;varying vec4 vA;varying vec4 vB;varying float vWy;float gPx;float gRough;float gBump;
   vec2 dig(float n,float d,vec2 uv){float t=floor(n/10.),o=mod(n,10.);float two=step(9.5,n);vec2 r=vec2(0.);float lod=max(0.,log2(gPx*d*160.));float x=uv.x;if(two>.5){float k=x<.5?t:o;float lx=fract(x*2.);if(x>0.&&x<1.&&uv.y>0.&&uv.y<1.)r=textureLod(tNum,vec2((k+mix(.06,.94,lx))/10.,uv.y),lod).rg;}else{float lx=(x-.25)*2.;if(lx>0.&&lx<1.&&uv.y>0.&&uv.y<1.)r=textureLod(tNum,vec2((o+mix(.06,.94,lx))/10.,uv.y),lod).rg;}return r;}
   vec3 C(int i){int t=int(vA.y+.5)*8+i;return cols[t];}
   float bnd(float x,float a,float b){float w=gPx*.55+1e-5;return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x));}
-  `+s.fragmentShader;
-  if(this.toon)s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',Players.TOON);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`{gPx=max(length(dFdx(vR)),length(dFdy(vR)));int k=int(vK.x+.5);float ax=abs(vR.x);vec3 c=vec3(.5);gRough=.8;gBump=1.;float tone=vA.w;vec3 skn=mix(vec3(.74,.47,.33),vec3(.17,.085,.05),tone);float num=floor(vA.z+.5);
+  ${this.fine?Players.FOLD:this.real?Players.REALF:''}`+s.fragmentShader;
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',this.fine?Players.TOON2:this.toon?Players.TOON:Players.REALO);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`{gPx=max(length(dFdx(vR)),length(dFdy(vR)));int k=int(vK.x+.5);float ax=abs(vR.x);vec3 c=vec3(.5);gRough=.8;gBump=1.;float tone=vA.w;vec3 skn=mix(vec3(.74,.47,.33),vec3(.17,.085,.05),tone);float num=floor(vA.z+.5);
    float lt=dot(vec3(ax,vR.y,vR.z)-vec3(.095,-.07,.01),vec3(.34202,-.93969,0.));bool ref=vA.y>1.5;
    vec3 lp=vec3(ax,vR.y,vR.z)-vec3(.095,-.07,.01);float lo=dot(lp,vec3(.93969,.34202,0.)),sx=sign(vR.x),shade=1.;
    if(k==0){c=C(1);float cutd=vR.y<.2?-1.:dot(vec2(ax-.318,vR.y-.50),vec2(.94,-.3412));
@@ -96,9 +96,10 @@ class Players{
    else if(k==10){c=ref?vec3(.03):mix(vec3(.05,.06,.09),C(7),.12);gRough=.05;gBump=0.;if(vB.y<.5)discard;}
    else if(k==11){c=ref?vec3(.04):vec3(.93);gRough=.5;gBump=0.;}
    else{c=ref?vec3(.03):C(7);gRough=.3;gBump=0.;}
-   c*=c;shade*=shade;diffuseColor.rgb=c*shade*${this.toon?'1.':'mix(k==1?.62:.35,1.,vK.y)'};}`)
+   ${this.fine?Players.PAINT:this.real?Players.REALP:''}
+   c*=c;shade*=shade;diffuseColor.rgb=c*shade*1.;}`)
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRough;')
-  .replace('#include <normal_fragment_maps>',`if(gBump>.01){vec2 fu=vec2(vR.x*1.6+vR.z*1.3,vR.y*1.5);vec2 dh=(texture2D(tFold,fu).rg-.5)*${this.toon?'.3':'.8'}*gBump*(vK.x>.5&&vK.x<1.5?.45:1.);vec3 T=normalize(cross(vec3(.02,1.,.01),normal)+1e-4);normal=normalize(normal+T*dh.x+cross(normal,T)*dh.y);}`)
+  .replace('#include <normal_fragment_maps>',this.real?Players.REALN:`if(gBump>.01){vec2 fu=vec2(vR.x*1.6+vR.z*1.3,vR.y*1.5);vec2 dh=(texture2D(tFold,fu).rg-.5)*${this.fine?'.42*(vK.x<.5?mix(.35,1.,smoothstep(.30,.08,vR.y)):1.)':this.toon?'.3':'.8'}*gBump*(vK.x>.5&&vK.x<1.5?.45:1.);vec3 T=normalize(cross(vec3(.02,1.,.01),normal)+1e-4);normal=normalize(normal+T*dh.x+cross(normal,T)*dh.y);}`)
   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vK.y;reflectedLight.indirectSpecular*=vK.y*vK.y;')};return m}
  // the club name across the chest sits in the two spare rows of the name sheet
  setClub(t,n){const g=this.nameCv.getContext('2d');g.clearRect(256*t,1024,256,32);g.font='700 34px "Saira Condensed","Arial Narrow",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(n.toUpperCase(),128+256*t,1041,246);this.nameTx.needsUpdate=true}
@@ -114,7 +115,7 @@ class Players{
   #include <opaque_fragment>`;
  // colours: [helmet,jersey,number,trim,pants,pantStripe,sock,mask] as sRGB hex
  setTeam(t,cols,logo){cols.forEach((h,i)=>{const c=new THREE.Color();c.set(h);const v=c.convertLinearToSRGB();this.U.cols.value[t*8+i].copy(v)});this.U.logoIx.value[t]=logo;this.U.yk.value[t]=logo<0||logo%3==0?0:1}
- begin(){this.n=0;for(const B of this.bd)B.n=0}
+ begin(){this.n=0;if(this.tw)this.tw.n=0;for(const B of this.bd)B.n=0}
  // ---- pose maths (quaternions as xyzw in flat arrays)
  sample(c,t,out){let f=c.loop?((t%1)+1)%1*c.n:Math.max(0,Math.min(1,t))*(c.n-1);let a=Math.floor(f),b=a+1;f-=a;if(c.loop){a%=c.n;b%=c.n}else b=Math.min(b,c.n-1);const q=c.q,A=a*72,B=b*72;for(let i=0;i<72;i+=4){let s=q[A+i]*q[B+i]+q[A+i+1]*q[B+i+1]+q[A+i+2]*q[B+i+2]+q[A+i+3]*q[B+i+3]<0?-1:1,l=0;for(let k=0;k<4;k++){const v=q[A+i+k]*(1-f)+s*f*q[B+i+k];out[i+k]=v;l+=v*v}l=1/Math.sqrt(l);for(let k=0;k<4;k++)out[i+k]*=l}return c.y[a]*(1-f)+c.y[b]*f}
  mix(a,b,w,i0=0,i1=18){for(let i=i0*4;i<i1*4;i+=4){const s=a[i]*b[i]+a[i+1]*b[i+1]+a[i+2]*b[i+2]+a[i+3]*b[i+3]<0?-1:1;let l=0;for(let k=0;k<4;k++){const v=a[i+k]*(1-w)+s*w*b[i+k];a[i+k]=v;l+=v*v}l=1/Math.sqrt(l);for(let k=0;k<4;k++)a[i+k]*=l}}
@@ -147,7 +148,7 @@ class Players{
    for(let r=0;r<3;r++){const m0=m[r*3]*sc,m1=m[r*3+1]*sc,m2=m[r*3+2]*sc;B[o++]=m0;B[o++]=m1;B[o++]=m2;B[o++]=X[i*3+r]-(m0*b[0]+m1*b[1]+m2*b[2])}}
   this.pads(o,sc);
   const l=Players.rot(G,28,[.09,-.03,.03]),r=Players.rot(G,44,[-.09,-.03,.03]);p.hl=[X[21]+l[0]*sc,X[22]+l[1]*sc,X[23]+l[2]*sc];p.hr=[X[33]+r[0]*sc,X[34]+r[1]*sc,X[35]+r[2]*sc];{const c=Players.rot(G,8,[0,.17,.17]);p.ch=[X[6]+c[0]*sc,X[7]+c[1]*sc,X[8]+c[2]*sc]}p.sh=[X[6],X[7]+.17*sc,X[8]];p.head=[X[9],X[10],X[11]];p.hipP=[X[0],X[1],X[2]];p.gq=[G[40],G[41],G[42],G[43]];
-  const Q=this.bd[p.bd??1],m=Q.n++;Q.iA.array.set([n,p.team,p.num,p.tone],m*4);Q.iB.array.set([p.name||0,p.vis?1:0,p.slv||0,p.glv||0],m*4)}
+  if(this.con){this.ground(n,p);this.gear(p)}const Q=this.bd[p.bd??1],m=Q.n++;Q.iA.array.set([n,p.team,p.num,p.tone],m*4);Q.iB.array.set([p.name||0,p.vis?1:0,p.slv||0,p.glv||0],m*4)}
  // shoulder pads: they sit on the chest, dip a little when the arm hangs and ride up when it lifts
  pads(o,sc){const G=this.G,X=this.X,B=this.bones,c=[-G[8],-G[9],-G[10],G[11]];for(let s=0;s<2;s++){const i=s?9:5,sg=s?-1:1,a=Players.rot(c,0,Players.rot(G,i*4,[sg,0,0])),w=.10+.45*Math.max(0,Math.min(1,(a[1]+.25)/1.1));
    let x=sg*(1-w)+a[0]*w,y=a[1]*w,z=a[2]*w*1.2;const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;
@@ -155,5 +156,5 @@ class Players{
    const k=1/Math.hypot(1+sg*x,z,y),q=[0,-sg*z*k,sg*y*k,(1+sg*x)*k],e=[0,0,0,0];Players.mul(e,0,G,8,q,0);
    const[f,g,h,v]=e,b=this.bind[i],b2=this.bind[2],p=Players.rot(G,8,[b[0]-b2[0],b[1]-b2[1],b[2]-b2[2]]),m=[1-2*(g*g+h*h),2*(f*g-h*v),2*(f*h+g*v),2*(f*g+h*v),1-2*(f*f+h*h),2*(g*h-f*v),2*(f*h-g*v),2*(g*h+f*v),1-2*(f*f+g*g)];
    for(let r=0;r<3;r++){const m0=m[r*3]*sc,m1=m[r*3+1]*sc,m2=m[r*3+2]*sc;B[o++]=m0;B[o++]=m1;B[o++]=m2;B[o++]=X[6+r]+p[r]*sc-(m0*b[0]+m1*b[1]+m2*b[2])}}}
- end(){for(const B of this.bd){for(const m of B.m){m.geometry.instanceCount=B.n;m.visible=B.n>0&&(m.lod==null||m.lod==(this.near?1:0))}B.iA.needsUpdate=B.iB.needsUpdate=true}this.bt.needsUpdate=true}
+ end(){for(const B of this.bd){for(const m of B.m){m.geometry.instanceCount=B.n;m.visible=B.n>0&&(m.lod==null||m.lod==(this.near?1:0))}B.iA.needsUpdate=B.iB.needsUpdate=true}this.bt.needsUpdate=true;if(this.tw){const T=this.tw,g=T.m.geometry;g.instanceCount=T.n;T.m.visible=T.n>0;T.a.needsUpdate=T.b.needsUpdate=T.c.needsUpdate=true}if(this.con){const g=this.con.geometry;g.instanceCount=Math.min(MAXP,this.n);g.attributes.a.needsUpdate=g.attributes.b.needsUpdate=true}}
 }
