@@ -4,8 +4,10 @@ export const IN={mx:0,mz:0,run:0,use:0,light:0},K={},G={on:false,paused:false,to
 const cv=$('c');let locked=false;export const hooks={pause(){}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=1;if(!G.on)return;if(!e.repeat){if(e.code==='Escape'||e.code==='KeyP')hooks.pause();if(e.code==='KeyE'||e.code==='Enter')IN.use=1;if(e.code==='KeyF')IN.light=1;}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>K[e.code]=0);const clear=()=>{for(const k in K)K[k]=0;T.s=T.l=null;IN.pour=0;IN.mx=IN.mz=IN.run=0;knob(0,0);};addEventListener('blur',()=>clear());addEventListener('contextmenu',e=>e.preventDefault());
-export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.catch?.(()=>{});}catch{}}export const release=()=>{try{document.exitPointerLock?.();}catch{}};
-document.addEventListener('pointerlockchange',()=>{const w=locked;locked=document.pointerLockElement===cv;if(w&&!locked&&G.on&&!G.paused)hooks.pause();});
+// a screen with buttons to click needs the mouse free: don't take it, and don't call losing it a pause
+const asks=()=>['desk','cred','nmb','brm','pick'].some(i=>{const e=document.getElementById(i);return e&&!e.hidden&&e.offsetWidth>0;});
+export function grab(){if(G.touch||locked||asks())return;try{cv.requestPointerLock?.()?.catch?.(()=>{});}catch{}}export const release=()=>{try{document.exitPointerLock?.();}catch{}};
+document.addEventListener('pointerlockchange',()=>{const w=locked;locked=document.pointerLockElement===cv;if(w&&!locked&&G.on&&!G.paused&&!asks())hooks.pause();});
 addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0022,e.movementY*.0020);});
 addEventListener('padlook',e=>{if(G.on&&!G.paused)look(e.dx*.0022,e.dy*.002);});
 function look(x,y){if(P.lock)return;const k=[.7,1,1.5][opt.look];P.yaw-=x*k;P.pitch=clamp(P.pitch-y*k,-1.35,1.35);P.turn+=Math.abs(x*k)+Math.abs(y*k);}
