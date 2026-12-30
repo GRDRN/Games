@@ -1,4 +1,5 @@
 // Fair Day Arcade: the machine every cabinet runs on. Fixed 60 steps a second, low-res canvas, pixel sprites, chip sound.
+import {gamepads} from './gamepads.js';
 const FONT='000000000000000038383830300030006c6c6c00000000006cfe6c6c6cfe6c00107cd07c16fc100062a4c810264a8c0070d8d870dacc7e0030303000000000000c18303030180c006030181818306000006c38fe386c00000018187e1818000000000000003030600000007e0000000000000000003030000204081020408000384cc6c6c66438001838181818187e007cc60e3c78e0fe007e0c183c06c67c001c3c6cccfe0c0c00fcc0fc0606c67c003c60c0fcc6c67c00fec60c183030300078c4e4789e867c007cc6c67e060c7800003030003030000000303000303060000c18306030180c000000fe00fe0000006030180c183060007cfec60c380038007c82baaabe807c00386cc6c6fec6c600fcc6c6fcc6c6fc003c66c0c0c0663c00f8ccc6c6c6ccf800fec0c0fcc0c0fe00fec0c0fcc0c0c0003e60c0cec6663e00c6c6c6fec6c6c6007e18181818187e000606060606c67c00c6ccd8f0f8dcce006060606060607e00c6eefed6d6c6c600c6e6f6decec6c6007cc6c6c6c6c67c00fcc6c6c6fcc0c0007cc6c6c6decc7a00fcc6c6cef8dcce007cc6c07c06c67c007e18181818181800c6c6c6c6c6c67c00c6c6c6ee7c381000d6d6d6d6feee4400c6c66c386cc6c6006666663c18181800fe0e1c3870e0fe003c30303030303c0080402010080402007818181818187800386c00000000000000000000000000fe100800000000000000007c067ec67e00c0c0fcc6c6c67c0000007ec0c0c07e0006067ec6c6c67e0000007cc6fec07c000e187e181818180000007ec6c67e067cc0c0fcc6c6c6c6001800381818187e000c001c0c0c0c0c78c0c0c6ccf8ccc6003818181818187e000000fcb6b6b6b6000000fcc6c6c6c60000007cc6c6c67c000000fcc6c6fcc0c000007ec6c67e060600006e706060600000007cc07c06fc0018187e18181818000000c6c6c6c67e0000006666663c18000000d6d6d6d66c000000c66c386cc6000000c6c6c67e067c0000fe1c3870fe000c18183018180c0018181818181818006030301830306000000070ba1c000000'; // Press Start 2P, baked to 8x8 dots. SIL Open Font License 1.1, see OFL.txt
 export const GAMES=[],byId={};
 export function reg(id,o){o.id=id;o.W=o.W||224;o.H=o.H||288;GAMES.push(o);byId[id]=o;}
@@ -56,7 +57,7 @@ addEventListener('blur',()=>{keys.clear();});
 let gpPrev={},gpRep=0;
 const K=(...c)=>c.some(k=>keys.has(k)),P=(...c)=>c.some(k=>press.has(k));
 export function pollPad(){ // a controller in the usual PlayStation layout: Cross and R2 act, Square and L2 are the second button, Options pauses
- let g=null;try{for(const q of navigator.getGamepads?.()||[])if(q&&q.connected&&q.buttons.length>9){g=q;break;}}catch{}
+ const g=gamepads().find(q=>q.buttons.length>9)||null;
  const o={x:0,y:0,rx:0,ry:0,a:false,b:false,gas:0,brk:0};if(!g){gpPrev={};return o;}
  const b=i=>g.buttons[i]?.pressed||g.buttons[i]?.value>.4,ax=i=>Math.abs(g.axes[i]||0)>.32?g.axes[i]:0;
  o.x=b(14)?-1:b(15)?1:ax(0);o.y=b(12)?-1:b(13)?1:ax(1);o.rx=ax(2);o.ry=ax(3);o.a=b(0)||b(7)||b(5);o.b=b(2)||b(1)||b(6)||b(4);o.gas=Math.max(g.buttons[7]?.value||0,b(0)?1:0);o.brk=Math.max(g.buttons[6]?.value||0,b(2)?1:0);
