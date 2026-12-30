@@ -12,7 +12,9 @@
   const opts = { full: false, hold: false, fast: false };
   const load = (key = KEY) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
   const save = () => { try { S ? localStorage.setItem(S.friend ? PALS : KEY, JSON.stringify({ ...S, answers: M ? M.answers : [], opts })) : localStorage.removeItem(KEY); } catch { } };
-  const foe = () => S && S.friend ? 'Your friend' : 'The computer', foes = () => foe() + "'s";
+  // The name typed under Play a friend stays on the device and goes only to the friend. PM.talk.named keeps it to plain letters, so it is safe in the page.
+  const WHO = 'premodern-duel-name', myName = () => { try { return PM.talk.named(localStorage.getItem(WHO) || ''); } catch { return ''; } }, buddy = () => S && S.friend ? S.friend.name || '' : pal && pal.name || '', bud = () => buddy() || 'your friend', Bud = () => buddy() || 'Your friend';
+  const foe = () => S && S.friend ? Bud() : 'The computer', foeIn = () => S && S.friend ? bud() : 'the computer', foes = () => foe() + "'s";
   const G = () => M.G;
   const cardBy = oid => PM.card(G(), oid), names = Object.keys(DECKS).filter(k => !DECKS[k].own), kin = () => FORMATS[format].decks, deck = p => DECKS[S.decks[p]], copy = l => l.map(x => x.slice());
   // The decks picked on the front page, remembered for the next match
@@ -60,11 +62,13 @@
   // What the match text calls the players. Deck names stay hidden during a match: hold a player's picture to see one.
   let NAMES = ['You', 'Opponent'];
   function seat(p) { if (p === ME) return; ME = p; AI = 1 - p; NAMES = p ? ['Opponent', 'You'] : ['You', 'Opponent']; stage.seat(p); }
+  // In the log a friend goes by their name.
+  const callThem = n => { NAMES[AI] = n || 'Opponent'; if (M) { M.G.names = NAMES; S.setup.names = NAMES; } };
   function startGame() {
     S.lists.forEach(l => [...l.main, ...l.side].forEach(x => PM.artOf(x[0]))); S.phase = 'game'; S.setup = { v: 6, ...PM.mine.rules(Object.keys(FORMATS).find(f => FORMATS[f].has(S.decks[ME])), S.lists), seed: S.friend ? S.friend.seed : Math.floor(Math.random() * 2 ** 31), names: NAMES, decks: S.decks, lists: S.lists.map(l => copy(l.main)), sides: S.lists.map(l => copy(l.side)), first: S.first };
     M = PM.start(S.setup); reset(); toldAt = 0; PM.sound.play('shuffle', .1); next();
   }
-  function reset() { paying = wide = false; mind = {}; sel = []; pairs = []; picked = null; view = null; endTurn = -1; shown = -1; seen = told = null; telling = musing = false; mused = thought = skip = -1; again = ''; seenAt = toldAt = M ? G().fx.length : 0; if (M) lastLife = G().p.map(P => P.life); }
+  function reset() { paying = wide = false; mind = {}; sel = []; pairs = []; picked = null; view = null; endTurn = -1; shown = -1; seen = told = null; telling = musing = false; mused = thought = skip = -1; again = ''; calling = null; hush(); seenAt = toldAt = calledAt = M ? G().fx.length : 0; if (M) lastLife = G().p.map(P => P.life); }
   function gameOver() {
     const w = G().winner; if (S.phase !== 'game') return;
     if (w >= 0) { S.score[w]++; S.first = 1 - w; }
@@ -155,10 +159,19 @@
     try { return PM.ai.think(PM.mine.like(S.decks[AI]), G(), AI, q, mind); } catch (e) { console.error(e); }
     return { priority: () => ({ k: 'pass' }), choose: () => q.from.slice(0, q.min), target: () => q.options[0], attack: () => [], block: () => [], mulligan: () => true, yesno: () => true, number: () => q.max, mode: () => q.can ? Math.max(0, q.can.indexOf(true)) : 0, order: () => q.items.map((_, i) => i), damageorder: () => q.items, assign: () => PM.divide(q), name: () => (q.types || Object.keys(CARDS))[0] }[q.kind]();
   }
+  // What the opponent just named or chose, held up long enough to read. True: wait before going on.
+  let calling = null, calledAt = 0; const callBox = $('#call'), hush = () => { callBox.hidden = true; };
+  function called() {
+    const l = G().fx; let c = null; while (calledAt < l.length && !c) { const f = l[calledAt++]; if (f.t === 'call' && f.by === AI) c = f; } calling = c; if (!c) { hush(); return false; } if (behind()) { calling = null; calledAt = l.length; hush(); return false; }
+    // Cabal Therapy looks at a hand at once, so what came of it can be told along with the name.
+    const s = c.kind === 'name' && c.about === 'p' + ME && l.slice(calledAt).find(f => f.t === 'seen' && f.by === AI && f.named === c.what), end = s ? s.gone.length ? `You discard ${s.gone.length === 1 ? 'it' : s.gone.length + ' copies'}.` : 'You have none in hand.' : '', card = CARDS[c.what] ? c.what : CARDS[c.src] ? c.src : '';
+    callBox.innerHTML = `${card ? `<i${PM.artOf(card)}></i>` : ''}<span><small>${c.src ? `${esc(c.src)}: ${foeIn()}` : foe()} ${c.kind === 'name' ? 'names' : 'chooses'}</small><b>${syms(esc(c.what))}</b>${end ? `<em>${end}</em>` : ''}</span>`; callBox.hidden = false; callBox.className = '';
+    timer = setTimeout(next, (c.kind === 'name' ? 3400 : 2000) * (opts.fast ? .5 : 1)); save(); render(); return true;
+  }
   function next() {
     clearTimeout(timer); auto = telling = musing = stuck = false;
     for (let n = 0; n < 500; n++) {
-      const q = M.req; if (saw(q)) break; if (!q || G().over) { gameOver(); break; } if (S.friend && q.p === ME && answered()) { const a = hear(q); if (a === LOST) break; M.answer(a); continue; } if (tell(q)) return;
+      const q = M.req; if (called()) return; if (saw(q)) break; if (!q || G().over) { gameOver(); break; } if (S.friend && q.p === ME && answered()) { const a = hear(q); if (a === LOST) break; M.answer(a); continue; } if (tell(q)) return;
       if (q.p === ME) {
         if (q.kind === 'priority' && !stops(q)) { const top = G().stack[G().stack.length - 1]; if (top && top.ctrl === AI && (top.card || q.actions.some(a => a.k !== 'mana'))) { auto = true; pause(() => M.answer({ k: 'pass' }), top.card ? 1100 : 800); break; } M.answer({ k: 'pass' }); continue; }
         if (q.kind === 'attack' && endTurn === G().turn) { M.answer([]); continue; }
@@ -200,25 +213,27 @@
   // ---------- playing a friend ----------
   // Both devices play the whole match from the same shuffle and tell each other only the answers they give. Each page keeps the other hand face down.
   // pal: the live connection. heard: the friend's answers by their place in the game. S.friend: what a match needs to find its way back.
-  let pal = null, stuck = false; const LOST = {}, VER = '1.40', HOME = document.documentElement.dataset.home || '', ANSWERS = 3000;
+  let pal = null, stuck = false; const LOST = {}, VER = '1.41', HOME = document.documentElement.dataset.home || '', ANSWERS = 3000;
+  let chat = null; const chatBtn = cls => PM.talk.on() ? `<button class="sayb ${cls}" data-a="chat" aria-label="Chat${PM.talk.unread() ? `, ${PM.talk.unread()} new` : ''}">${PM.talk.ICON}${cls ? 'Chat' : ''}<em${PM.talk.unread() ? '' : ' hidden'}>${PM.talk.unread()}</em></button>` : '', chatBtns = () => { for (const b of document.querySelectorAll('.sayb')) { const e = b.querySelector('em'), n = PM.talk.unread(); e.textContent = n; e.hidden = !n; b.setAttribute('aria-label', n ? `Chat, ${n} new` : 'Chat'); } };
   const say = m => { if (pal && pal.link) pal.link.send(m); }, answered = () => pal && !pal.broken && pal.heard.has(M.answers.length);
   // Far behind the friend, as after a reload: go through what happened without the pauses.
   const behind = () => S.friend && pal && pal.heard.has(M.answers.length + 12);
-  function hangUp() { if (pal) { const l = pal.link; pal = null; if (l) l.close(); } }
+  function hangUp() { PM.talk.end(); if (pal) { const l = pal.link; pal = null; if (l) l.close(); } }
   const forget = () => { try { localStorage.removeItem(PALS); } catch { } };
   function call(role, code, friend) {
     const me = pal = { role, code: code || '', up: false, heard: new Map(), sent: 0, theirs: null, ready: null, broken: '', fail: '', tok: friend ? friend.tok : PM.link.rand(10) };
+    chat = PM.talk.begin({ send: say, up: () => !!(pal && pal.up), name: buddy }, friend && friend.chat, () => { chatBtns(); if (S) save(); }); if (friend) friend.chat = chat;
     const on = f => (...a) => { if (pal === me) { f(...a); if (!S) { if (view === 'friend') drawSheet(); } } };
     PM.link.ready().then(kind => {
       if (pal !== me) return; if (!kind) { me.fail = PM.link.inClaude() ? 'This page can\'t reach other players. You both need to be signed in to Claude, and the owner has to share the game with you.' : 'This device can\'t reach other players right now. Check your internet, then open the game again.'; me.link = null; return drawFriend(); }
       me.link = PM.link.open(kind, role, code, me.tok, {
         code: on(c => { me.code = c; }), msg: on(listen), fail: on(t => { me.fail = t; me.up = false; me.link = null; if (S) render(); }),
-        open: on(() => { me.up = true; hello(); if (S) render(); }), quiet: on(q => { me.up = !q; if (S && S.friend && !view) render(); }),
+        open: on(() => { me.up = true; PM.talk.draw(); hello(); if (S) render(); }), quiet: on(q => { me.up = !q; PM.talk.draw(); if (S && S.friend && !view) render(); }),
       }, !!friend);
     });
   }
   const drawFriend = () => { if (S) render(); else if (view === 'friend') drawSheet(); };
-  const hello = () => { const f = S && S.friend; say({ k: 'hello', v: VER, fmt: format, mid: f ? f.mid : '', g: f ? f.g : 0, phase: f ? S.phase : '', n: f && M ? M.answers.length : 0 }); if (pal.ready) sayReady(); }, sayReady = () => say({ k: 'ready', deck: pal.ready, ...(pal.own ? { own: pal.own } : {}) });
+  const hello = () => { const f = S && S.friend; say({ k: 'hello', v: VER, fmt: format, mid: f ? f.mid : '', g: f ? f.g : 0, phase: f ? S.phase : '', n: f && M ? M.answers.length : 0, c: PM.talk.got(), nm: myName() }); if (pal.ready) sayReady(); }, sayReady = () => say({ k: 'ready', deck: pal.ready, ...(pal.own ? { own: pal.own } : {}) });
   // A deck of the friend's own comes along as its list, and has to be a legal one.
   const theirDeck = m => { if (m.own) { const d = PM.mine.clean(m.own); return d && /^my-[a-z0-9]{1,16}$/.test(m.deck) && !PM.mine.problems(d).length ? { deck: m.deck, own: d } : null; } return Object.hasOwn(DECKS, m.deck) && names.includes(m.deck) ? { deck: m.deck, own: null } : null; };
   // Send answers of game g from place i on, in pieces small enough for any connection.
@@ -238,10 +253,11 @@
   }
   function hear(q) { let a = LOST; try { a = lawful(q, pal.heard.get(M.answers.length)); } catch { } if (a === LOST) { pal.broken = 'The two games no longer match, so this one can\'t go on. Leave the match and start a new one.'; console.error('friend answer', q.kind, pal.heard.get(M.answers.length)); } return a; }
   function listen(m) {
-    const f = S && S.friend, me = pal;
+    const f = S && S.friend, me = pal; if (m.k === 'say') return PM.talk.hear(m); if (m.k === 'hello') { me.name = PM.talk.named(m.nm); if (f && m.mid === f.mid && me.name !== f.name) { f.name = me.name; callThem(f.name); save(); } PM.talk.draw(); }
     if (m.k === 'hello') {
       if (m.v !== VER) { me.fail = `You have version ${VER} and your friend has ${String(m.v).slice(0, 8)}. You both need the same version.`; me.link.close(); me.link = null; return S && render(); }
       if (f && m.mid !== f.mid) { me.broken = m.mid ? 'Your friend is in a different match now.' : 'Your friend\'s device no longer has this match. Leave it and start a new one.'; return render(); }
+      PM.talk.again(m.c);
       if (!f) { me.theirs = me.theirs || { deck: '' }; if (me.role === 'join' && Object.hasOwn(FORMATS, m.fmt) && m.fmt !== format) { setFormat(m.fmt); const y = scrollY; front(); scrollTo(0, y); } return; }
       return catchUp(m);
     }
@@ -253,7 +269,7 @@
     if (m.k === 'side' && m.g === f.g && S.phase !== 'game') { const t = theirList(m.list); if (t) { f.sides = f.sides || {}; f.sides[AI] = t; save(); deal(); } return; }
     if (m.k === 'unside' && m.g === f.g) { if (f.sides) f.sides[AI] = null; return save(); }
     if (m.k === 'deal' && m.g === f.g + 1 && f.mine && theirList(m.list)) { f.sides = f.sides || {}; f.sides[ME] = f.mine; f.sides[AI] = m.list; return dealt(m.seed, m.first); }
-    if (m.k === 'con' && m.g === f.g && S.phase === 'game') { clearTimeout(timer); view = null; const g = G(); g.over = true; g.winner = ME; g.why = 'Your friend conceded.'; gameOver(); return render(); }
+    if (m.k === 'con' && m.g === f.g && S.phase === 'game') { clearTimeout(timer); view = null; const g = G(); g.over = true; g.winner = ME; g.why = `${Bud()} conceded.`; gameOver(); return render(); }
     if (m.k === 'a' && m.g === f.g && S.phase === 'game' && Array.isArray(m.l) && Number.isInteger(m.i)) { m.l.forEach((a, j) => { if (m.i + j >= M.answers.length) me.heard.set(m.i + j, a); }); if (stuck) next(); }
   }
   // After a break, tell the friend whatever they missed.
@@ -271,7 +287,7 @@
   function enterMatch(m) {
     const p = pal.role === 'host' ? 0 : 1; if (!Array.isArray(m.decks) || m.decks.length !== 2 || m.decks[p] !== pal.ready || !pal.theirs || m.decks[1 - p] !== pal.theirs.deck || !Number.isInteger(m.seed)) return;
     const defs = [null, null]; defs[p] = pal.own; defs[1 - p] = pal.theirs.own; const side = bring(m.decks, defs); if (!m.decks.every((k, i) => defs[i] ? defs[i].fmt === format : kin().includes(k))) return; unpack(side);
-    clearTimeout(timer); trail = []; view = null; seat(p); S = { ...side, score: [0, 0], lists: side.decks.map(k => ({ main: copy(DECKS[k].main), side: copy(DECKS[k].side) })), first: m.first ? 1 : 0, phase: 'game', friend: { mid: String(m.mid), seat: p, role: pal.role, code: pal.code, tok: pal.tok, g: 1, seed: m.seed } };
+    clearTimeout(timer); trail = []; view = null; seat(p); S = { ...side, score: [0, 0], lists: side.decks.map(k => ({ main: copy(DECKS[k].main), side: copy(DECKS[k].side) })), first: m.first ? 1 : 0, phase: 'game', friend: { mid: String(m.mid), seat: p, role: pal.role, code: pal.code, tok: pal.tok, g: 1, seed: m.seed, chat, name: pal.name || '' } }; callThem(S.friend.name);
     pal.ready = pal.theirs = null; pal.heard.clear(); pal.sent = 0; scrollTo(0, 0); startGame();
   }
   // A sideboarded list has to be the same cards as before.
@@ -282,15 +298,15 @@
   function deal() { const f = S.friend; if (S.phase !== 'side' || ME !== 0 || !f.sides || !f.sides[0] || !f.sides[1]) return; const seed = Math.floor(Math.random() * 2 ** 31); say({ k: 'deal', g: f.g + 1, seed, first: S.first, list: f.sides[0] }); dealt(seed, S.first); }
   function dealt(seed, first) { const f = S.friend; f.was = f.sides; S.lists = [f.was[0], f.was[1]].map(l => ({ main: copy(l.main), side: copy(l.side) })); f.sides = f.mine = null; f.g++; f.seed = seed; S.first = first ? 1 : 0; pal.heard.clear(); pal.sent = 0; view = null; startGame(); }
   // Ready for the next game, waiting for the friend.
-  function held() { app.innerHTML = `<div class="front" style="grid-template-rows:auto"><section style="margin:auto"><h1 style="font-size:40px">Ready for game ${S.score[0] + S.score[1] + 1}</h1><p>${pal && pal.broken ? esc(pal.broken) : pal && pal.up ? 'Your friend is still sideboarding.' : 'Not connected to your friend. The next game starts by itself when you are both back.'}</p><div class="go">${pal && pal.link ? '' : B('redial', 'Connect again', 'main')}${B('unside', 'Change my deck')}${B('quit', 'Leave match')}</div></section></div>`; drawSheet(); }
+  function held() { app.innerHTML = `<div class="front" style="grid-template-rows:auto"><section style="margin:auto"><h1 style="font-size:40px">Ready for game ${S.score[0] + S.score[1] + 1}</h1><p>${pal && pal.broken ? esc(pal.broken) : pal && pal.up ? `${Bud()} is still sideboarding.` : 'Not connected to your friend. The next game starts by itself when you are both back.'}</p><div class="go">${pal && pal.link ? '' : B('redial', 'Connect again', 'main')}${B('unside', 'Change my deck')}${chatBtn('wide')}${B('quit', 'Leave match')}</div></section></div>`; drawSheet(); }
   function lobby() {
     const P = pal, mine = pick[0], note = t => `<p>${t}</p>`, tile = `<div class="slots one">${`<button class="slot" data-a="decks:0" style="background-image:linear-gradient(#0000 35%,#0c0911ee),${PM.url(`art/${PM.faceArt(mine)}.webp`)}"><span class="soft">You play</span><b>${esc(DECKS[mine].name)}</b><span class="chg">Change deck</span></button>`}</div>`;
     if (P && P.fail) return panel('Play a friend', note(esc(P.fail)), B('unfriend', 'Close') + B('retry', 'Try again', 'main'));
     if (!P) { const l = PM.link.waiting();
-      return panel('Play a friend', `${note(`You each play on your own device and see only your own hand. The match uses ${FORMATS[format].title} decks.`)}${l.map(c => `<div class="open"><span>A game is waiting, code <b>${esc(c)}</b></span>${B('joincode:' + c, 'Join it', 'main')}</div>`).join('')}<div class="ways"><div><h3>Start a game</h3><p>You get a code to send to your friend.</p>${B('host', 'Get a code', l.length ? '' : 'main')}</div><div><h3>Join a game</h3><p><label for="code">Type the code your friend sent you.</label></p><div class="go"><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDE">${B('join', 'Join')}</div></div></div><p class="soft">${PM.link.inClaude() ? 'Your friend has to open this same page, signed in to Claude, after you share it with them. The offline copies connect only to each other.' : HOME ? 'Your friend opens this same page on their own device, taps Play a friend and types your code. You both need the internet.' : 'You both need the internet and the same version of the offline game. It does not connect to the claude.ai page.'}</p>`, B('close', 'Close')); }
+      return panel('Play a friend', `${note(`You each play on your own device and see only your own hand. The match uses ${FORMATS[format].title} decks.`)}<p class="named"><label for="myname">Your name</label><input id="myname" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Your friend sees this" value="${myName()}"></p>${l.map(c => `<div class="open"><span>A game is waiting, code <b>${esc(c)}</b></span>${B('joincode:' + c, 'Join it', 'main')}</div>`).join('')}<div class="ways"><div><h3>Start a game</h3><p>You get a code to send to your friend.</p>${B('host', 'Get a code', l.length ? '' : 'main')}</div><div><h3>Join a game</h3><p><label for="code">Type the code your friend sent you.</label></p><div class="go"><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCDE">${B('join', 'Join')}</div></div></div><p class="soft">${PM.link.inClaude() ? 'Your friend has to open this same page, signed in to Claude, after you share it with them. The offline copies connect only to each other.' : HOME ? 'Your friend opens this same page on their own device, taps Play a friend and types your code. You both need the internet.' : 'You both need the internet and the same version of the offline game. It does not connect to the claude.ai page.'}</p>`, B('close', 'Close')); }
     if (!P.up && !P.theirs) return panel('Play a friend', P.role === 'join' ? note('Connecting to your friend.') : P.code ? `${note('Send your friend this code. They tap Play a friend and type it in.')}<p class="code" aria-label="Code">${esc(P.code)}</p>${note('Waiting for them to join<span class="dots"><i>.</i><i>.</i><i>.</i></span>')}` : note('Getting a code.'), B('unfriend', 'Stop') + (P.code && P.role === 'host' && navigator.share ? B('sharecode', 'Send the code', 'main') : ''));
-    const them = !P.up ? 'Your friend dropped out. Waiting for them to come back.' : P.theirs && P.theirs.deck ? 'Your friend is ready.' : 'Your friend is choosing a deck.';
-    return panel('Play a friend', `${note(`Connected. This is a ${FORMATS[format].title} match, best of three. ${them}`)}${tile}`, B('unfriend', 'Leave') + (P.ready ? B('unready', 'Not ready') + '<span class="soft">Waiting for your friend</span>' : PM.mine.ready(mine) ? B('ready', 'Ready', 'main') : '<span class="soft">This deck isn\'t finished. Pick another one.</span>'));
+    const them = !P.up ? `${Bud()} dropped out. Waiting for them to come back.` : P.theirs && P.theirs.deck ? `${Bud()} is ready.` : `${Bud()} is choosing a deck.`;
+    return panel('Play a friend', `${note(`Connected${buddy() ? ' to ' + buddy() : ''}. This is a ${FORMATS[format].title} match, best of three. ${them}`)}${tile}`, B('unfriend', 'Leave') + chatBtn('wide') + (P.ready ? B('unready', 'Not ready') + '<span class="soft">Waiting for ' + bud() + '</span>' : PM.mine.ready(mine) ? B('ready', 'Ready', 'main') : '<span class="soft">This deck isn\'t finished. Pick another one.</span>'));
   }
 
   // ---------- drawing the table ----------
@@ -367,7 +383,7 @@
   function bar(p) {
     const g = G(), P = g.p[p], hurt = P.life < lastLife[p], pool = P.pool.map((n, i) => (i > 16 ? n ? `<i class="art" title="Only for creatures of Unclaimed Territory's type">${sym('WUBRG'[i - 17]).repeat(n)}</i>` : '' : i > 11 ? n ? `<i class="art" title="Only for creatures of Cavern of Souls' type">${sym('WUBRG'[i - 12]).repeat(n)}</i>` : '' : i > 6 ? n ? `<i class="art" title="Only for creature spells">${sym('WUBRG'[i - 7]).repeat(n)}</i>` : '' : i > 5 ? `<i class="art" title="Only for artifact spells">${sym('C').repeat(n)}</i>` : sym(PM.COLORS[i]).repeat(n))).join('');
     return `<div class="bar ${p === ME ? 'me' : 'opp'}${g.active === p ? ' live' : ''}"><button class="who${targetable('p' + p) ? ' tgt' : ''}" data-a="face:${p}" aria-label="${NAMES[p]}, ${P.life} life, ${P.hand.length} cards in hand"><span class="ava" data-deck="${esc(deck(p).name)}" style="background-image:${PM.url(`art/${PM.faceArt(S.decks[p])}.webp`)}">${flat() ? '' : `<span class="life${hurt ? ' hurt' : ''}" aria-label="Life">${P.life}</span>${venom(p)}${crest(p)}`}</span><span class="tx">${pool ? `<span class="pool">${pool}</span>` : p === AI ? '' : `<span class="soft">${!g.turn ? 'Opening hand' : g.active === ME ? 'Your turn' : 'Their turn'}</span>`}</span></button>
-    ${p === ME ? '' : fullBtn('') + '<button class="gear" data-a="menu" aria-label="Menu"><i></i><i></i><i></i></button>'}</div>`;
+    ${p === ME ? '' : chatBtn('') + fullBtn('') + '<button class="gear" data-a="menu" aria-label="Menu"><i></i><i></i><i></i></button>'}</div>`;
   }
   // The computer's hand along the top: a back for each card, turned face up once you know the card. Known ones come first.
   const byKnown = l => [...l.filter(c => c.known), ...l.filter(c => !c.known)];
@@ -405,9 +421,10 @@
   function askHTML() {
     const q = M.req, g = G();
     if (S.phase === 'over') return `<p><b>${S.last.w === ME ? 'You win this game.' : S.last.w === AI ? `${foe()} wins this game.` : 'This game is a draw.'}</b> ${esc(S.last.why)}</p><div class="btns">${U('undo', 'Undo')}${B('result', matchDone() ? 'Match result' : 'Next game', 'main')}</div>`;
+    if (calling) return `<p>${foe()} ${calling.kind === 'name' ? 'names' : 'chooses'} <b>${syms(esc(calling.what))}</b>.</p><div class="btns">${B('heard', 'Continue', 'main')}</div>`;
     if (seen) return `<p>${esc(seen.src)} shows you their hand.</p><div class="btns">${B('seen', 'Look')}${B('unseen', 'Continue', 'main')}</div>`;
     if (telling) return `<p><b>${told.p === ME ? 'Your' : 'Their'} ${STEP[told.step].toLowerCase()}</b></p><div class="btns">${waitFor ? '' : B('wait', 'Let me respond')}</div>`;
-    if (!q || q.p !== ME) return `<p class="soft">${pal && pal.broken ? esc(pal.broken) : S.friend && (!pal || !pal.up) ? esc(pal && pal.fail || 'Not connected to your friend. The match waits here and goes on by itself when you are both back.') : waitFor ? 'You are next.' : stuck ? 'Waiting for your friend<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : musing ? 'Opponent is thinking<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : g.active === AI ? 'Opponent is playing.' : 'One moment.'}</p>${S.friend && (!pal || !pal.link) ? `<div class="btns">${B('redial', 'Connect again', 'main')}</div>` : S.phase === 'game' && q && !waitFor && !(pal && (pal.broken || !pal.up)) ? `<div class="btns">${B('wait', 'Let me respond')}</div>` : ''}`;
+    if (!q || q.p !== ME) return `<p class="soft">${pal && pal.broken ? esc(pal.broken) : S.friend && (!pal || !pal.up) ? esc(pal && pal.fail || 'Not connected to your friend. The match waits here and goes on by itself when you are both back.') : waitFor ? 'You are next.' : stuck ? 'Waiting for ' + bud() + '<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : musing ? 'Opponent is thinking<span class="dots"><i>.</i><i>.</i><i>.</i></span>' : g.active === AI ? 'Opponent is playing.' : 'One moment.'}</p>${S.friend && (!pal || !pal.link) ? `<div class="btns">${B('redial', 'Connect again', 'main')}</div>` : S.phase === 'game' && q && !waitFor && !(pal && (pal.broken || !pal.up)) ? `<div class="btns">${B('wait', 'Let me respond')}</div>` : ''}`;
     const n = sel.length;
     if (auto) { const s = G().stack[G().stack.length - 1]; return `<p>${s.card ? `${foe()} casts ${esc(s.name)}.` : `${esc(s.name)}: ${syms(esc(s.text || ''))}`}</p><div class="btns">${B('wait', 'Let me respond')}</div>`; }
     if (paying) return `<p>${paying.n === 1 ? 'Opposition: tap one of your creatures. Next you pick what it taps.' : `Tradewind Rider: tap ${paying.got.length ? 'one more' : 'two'} of your other creatures. Next you pick what it returns.`}</p><div class="btns">${B('unpay', 'Cancel')}</div>`;
@@ -431,9 +448,9 @@
   function render() {
     turnNote();
     if (!S || S.phase === 'front') return front(); if (S.phase === 'side') return siding(); if (S.phase === 'done') return result();
-    const g = G(), q = M.req, mineQ = q && q.p === ME && !telling, keepScroll = $('.field') && $('.field').scrollTop;
+    const g = G(), q = M.req, mineQ = q && q.p === ME && !telling && !calling, keepScroll = $('.field') && $('.field').scrollTop;
     const old = stage.before();
-    wasFlat = flat(); app.innerHTML = `<div class="table${g.stack.length ? ' busy' : ''}${wasFlat ? ' flat' : ''}${wasFlat && mineQ && q.kind === 'mulligan' ? ' mull' : ''}"><svg id="lines" aria-hidden="true"></svg><p class="fmt">${Object.values(FORMATS).find(F => F.has(S.decks[ME])).title}</p>${wasFlat ? badge(AI) + badge(ME) : ''}${bar(AI)}${theirs()}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: mineQ && q.kind === 'priority' && q.actions.some(a => a.c === c.oid) ? 'can' : '' })).join('')}</div></div>`;
+    wasFlat = flat(); app.innerHTML = `<div class="table${g.stack.length ? ' busy' : ''}${wasFlat ? ' flat' : ''}${wasFlat && mineQ && q.kind === 'mulligan' ? ' mull' : ''}"><svg id="lines" aria-hidden="true"></svg><p class="fmt${S.friend && S.friend.name ? ' vs' : ''}">${S.friend && S.friend.name ? `<b>${S.friend.name}</b>` : ''}${Object.values(FORMATS).find(F => F.has(S.decks[ME])).title}</p>${wasFlat ? badge(AI) + badge(ME) : ''}${bar(AI)}${theirs()}<div class="field">${half(AI)}<div class="mid">${stackHTML()}</div>${half(ME)}</div>${bar(ME)}<div class="ask">${askHTML()}</div><div class="hand">${g.p[ME].hand.map(c => handHTML(c.name, { act: 'hand:' + c.oid, k: stage.key(c), cls: mineQ && q.kind === 'priority' && q.actions.some(a => a.c === c.oid) ? 'can' : '' })).join('')}</div></div>`;
     layout(); if (keepScroll) $('.field').scrollTop = keepScroll;
     stage.after(g, old, opts.fast); lastLife = g.p.map(P => P.life);
     if (S.phase === 'game' && !seen && mineQ && !view && shown !== M.answers.length && ['choose', 'name', 'yesno', 'number', 'order', 'damageorder', 'assign', 'mode'].includes(q.kind)) { view = 'q'; shown = M.answers.length; }
@@ -469,7 +486,7 @@
     if (k === 'friend') return lobby();
     if (k === 'log') return panel('Game log', `<div class="log">${G().log.map(l => l.head ? `<b>${esc(l.text)}</b>` : `<span>${esc(l.text)}</span>`).join('')}</div>`, B('close', 'Close', 'main')), $('.panel .body').scrollTo(0, 1e6);
     if (k === 'halts') return panel('Where the game stops', `<p class="soft">Every step is announced. Before it ends, the game stops here if you have something you could use. It always stops for the other side's spells and in your own main phases.</p><table class="halts"><tr><th></th><th>Your turn</th><th>Their turn</th></tr>${STEPS.map(([s, t]) => `<tr><td>${t}</td>${['me', 'foe'].map(w => `<td><label><input type="checkbox" data-halt="${w}:${s}" aria-label="${t}, ${w === 'me' ? 'your turn' : 'their turn'}" ${halts[w][s] ? 'checked' : ''} ${w === 'me' && s.startsWith('main') ? 'disabled' : ''}></label></td>`).join('')}</tr>`).join('')}</table>`, B('menu', 'Menu') + B('close', 'Back to the table', 'main'));
-    if (k === 'menu') return panel('Menu', `<p>Match score: you ${S.score[ME]}, ${foe().toLowerCase()} ${S.score[AI]}.</p>${soundRows()}${lookRow()}<label class="sw"><input type="checkbox" id="o-full" ${opts.full ? 'checked' : ''}>Stop at every step of every turn</label><label class="sw"><input type="checkbox" id="o-hold" ${opts.hold ? 'checked' : ''}>Keep priority after each of my spells</label><label class="sw"><input type="checkbox" id="o-fast" ${opts.fast ? 'checked' : ''}>Faster opponent</label><p class="soft">Parallax Wave always lets you keep priority, so you can stack its exiles. Tap one of your lands to add mana by hand; otherwise lands are tapped for you, avoiding damage where possible.</p><div class="go" style="margin-top:12px">${B('log', 'Game log')}${B('halts', 'Where the game stops')}${canFull ? B('full', isFull() ? 'Leave full screen' : 'Full screen') : ''}${U('undo', 'Undo last decision')}${S.phase === 'game' ? B('concede', 'Concede this game') : ''}${B('quit', 'Leave match')}</div>`, B('close', 'Back to the table', 'main'));
+    if (k === 'menu') return panel('Menu', `<p>Match score: you ${S.score[ME]}, ${foeIn()} ${S.score[AI]}.</p>${soundRows()}${lookRow()}<label class="sw"><input type="checkbox" id="o-full" ${opts.full ? 'checked' : ''}>Stop at every step of every turn</label><label class="sw"><input type="checkbox" id="o-hold" ${opts.hold ? 'checked' : ''}>Keep priority after each of my spells</label><label class="sw"><input type="checkbox" id="o-fast" ${opts.fast ? 'checked' : ''}>Faster opponent</label><p class="soft">Parallax Wave always lets you keep priority, so you can stack its exiles. Tap one of your lands to add mana by hand; otherwise lands are tapped for you, avoiding damage where possible.</p><div class="go" style="margin-top:12px">${B('log', 'Game log')}${B('halts', 'Where the game stops')}${canFull ? B('full', isFull() ? 'Leave full screen' : 'Full screen') : ''}${U('undo', 'Undo last decision')}${S.phase === 'game' ? B('concede', 'Concede this game') : ''}${B('quit', 'Leave match')}</div>`, B('close', 'Back to the table', 'main'));
   }
   // A card with morph always shows both ways to play it, side by side, also when only one can be paid for now.
   const priced = k => `${k.generic || !k.need.some(Boolean) ? `{${k.generic}}` : ''}${k.need.map((n, i) => `{${'WUBRGC'[i]}}`.repeat(n)).join('')}`;
@@ -577,25 +594,25 @@
   function front() { seat(0); while (at() && !DECKS[at()]) trail.pop(); if (at()) return guide(at()); leaveTable(); build.tidy(); [0, 1].forEach(p => { if (!DECKS[pick[p]]) pick[p] = FORMATS[format].first[p]; });
     const f = load(PALS), pals = f && f.friend && !pal, s = load(), live = s && s.phase && s.phase !== 'front';
     const row = p => `<div class="seat"><button class="slot" data-a="decks:${p}" style="background-image:linear-gradient(#0000 35%,#0c0911ee),${PM.url(`art/${PM.faceArt(pick[p])}.webp`)}"><span class="soft">${p ? 'Computer plays' : 'You play'}</span><b>${esc(DECKS[pick[p]].name)}</b><span class="chg">Change deck</span></button>${B('page:' + pick[p], DECKS[pick[p]].own ? 'Edit deck' : 'Deck guide', 'cov')}</div>`;
-    app.innerHTML = `<div class="front home"><div class="pic">${HOME ? `<a class="hub" href="${esc(HOME)}">‹ All games</a>` : ''}<h1>Old Frame Arena</h1></div><section>${HOME ? `<p class="fan"><a href="${esc(HOME)}">‹ All games</a><b>An unofficial, free fan game.</b> Not made, endorsed or sponsored by Wizards of the Coast.</p>` : ''}<div class="formats" role="group" aria-label="Format">${Object.entries(FORMATS).map(([f, d]) => `<button data-a="format:${f}" aria-pressed="${f === format}">${d.title}</button>`).join('')}</div><div class="slots">${row(ME)}${row(AI)}</div><div class="go start">${live ? B('resume', `Resume match (${s.score.join('–')})`, 'main') : ''}${B('new', live ? 'New match' : 'Start match', live ? '' : 'main')}${pals ? B('rejoin', `Resume with your friend (${f.score[f.friend.seat]}–${f.score[1 - f.friend.seat]})`, live ? '' : 'main') : ''}${B('friend', 'Play a friend')}${fullBtn('wide')}</div><p class="about"><b>${kin().length} decks.</b> ${FORMATS[format].text}</p>${soundRows()}${lookRow()}
+    app.innerHTML = `<div class="front home"><div class="pic">${HOME ? `<a class="hub" href="${esc(HOME)}">‹ All games</a>` : ''}<h1>Old Frame Arena</h1></div><section>${HOME ? `<p class="fan"><a href="${esc(HOME)}">‹ All games</a><b>An unofficial, free fan game.</b> Not made, endorsed or sponsored by Wizards of the Coast.</p>` : ''}<div class="formats" role="group" aria-label="Format">${Object.entries(FORMATS).map(([f, d]) => `<button data-a="format:${f}" aria-pressed="${f === format}">${d.title}</button>`).join('')}</div><div class="slots">${row(ME)}${row(AI)}</div><div class="go start">${live ? B('resume', `Resume match (${s.score.join('–')})`, 'main') : ''}${B('new', live ? 'New match' : 'Start match', live ? '' : 'main')}${pals ? B('rejoin', `Resume with ${f.friend.name || 'your friend'} (${f.score[f.friend.seat]}–${f.score[1 - f.friend.seat]})`, live ? '' : 'main') : ''}${B('friend', 'Play a friend')}${fullBtn('wide')}</div><p class="about"><b>${kin().length} decks.</b> ${FORMATS[format].text}</p>${soundRows()}${lookRow()}
     <p>Best of three with sideboarding. The game enforces the rules, and against the computer you can undo any decision.</p>
     <h2>Your ${FORMATS[format].title} decks</h2>${build.shelf(format)}
     <h2>${FORMATS[format].title} deck guides</h2><p>Every deck has its own page with how it plays, its list, good and bad matchups, sideboard plans and its cover picture.</p>
     <div class="decks guides">${kin().map(k => pageTile(k, `<span class="soft">${standing(k)}</span>`)).join('')}</div>
-    <p class="soft">Version 1.40. ${HOME ? 'A fan-made practice tool, free, with no ads. The paintings and frames were made for it, and no official card pictures or logos are used.' : 'A private practice tool with its own card paintings and frame.'} Deck pictures are read on your device by Tesseract (Apache License 2.0). Card names and rules text belong to Wizards of the Coast, which has nothing to do with this game.</p></section></div>`;
+    <p class="soft">Version 1.41. ${HOME ? 'A fan-made practice tool, free, with no ads. The paintings and frames were made for it, and no official card pictures or logos are used.' : 'A private practice tool with its own card paintings and frame.'} Deck pictures are read on your device by Tesseract (Apache License 2.0). Card names and rules text belong to Wizards of the Coast, which has nothing to do with this game.</p></section></div>`;
     drawSheet();
   }
   function siding() { leaveTable();
     if (S.friend && S.friend.sides && S.friend.sides[ME]) return held();
     const l = S.lists[ME], ok = count(l.main) >= 60 && count(l.side) <= 15, row = (x, a, t) => x[1] ? `<div data-card="${esc(x[0])}">${x[1]}<span>${esc(x[0])}</span>${B(`peek:${x[0]}`, 'Read', 'quiet')}${B(`${a}:${x[0]}`, t)}</div>` : '';
-    app.innerHTML = `<div class="front" style="grid-template-rows:auto"><section style="margin:auto"><h1 style="font-size:40px">Sideboard for game ${S.score[0] + S.score[1] + 1}</h1><p>You ${S.score[ME]}, ${foe().toLowerCase()} ${S.score[AI]}. ${S.first === ME ? 'You play first.' : foe() + ' plays first.'} ${S.friend ? 'They are sideboarding too.' : 'It has sideboarded too.'}</p><div class="go"><button class="main" data-a="game" ${ok ? '' : 'disabled'}>Start game</button>${B('plan', 'Use a suggested plan')}${B('unplan', 'Back to the original 60')}</div>${ok ? '' : '<p>You need at least 60 main deck cards and at most 15 in the sideboard.</p>'}
+    app.innerHTML = `<div class="front" style="grid-template-rows:auto"><section style="margin:auto"><h1 style="font-size:40px">Sideboard for game ${S.score[0] + S.score[1] + 1}</h1><p>You ${S.score[ME]}, ${foeIn()} ${S.score[AI]}. ${S.first === ME ? 'You play first.' : foe() + ' plays first.'} ${S.friend ? 'They are sideboarding too.' : 'It has sideboarded too.'}</p><div class="go"><button class="main" data-a="game" ${ok ? '' : 'disabled'}>Start game</button>${B('plan', 'Use a suggested plan')}${B('unplan', 'Back to the original 60')}${chatBtn('wide')}</div>${ok ? '' : '<p>You need at least 60 main deck cards and at most 15 in the sideboard.</p>'}
     ${PM.written(S.decks[ME], S.decks[AI]) ? `<p>${esc(PM.written(S.decks[ME], S.decks[AI]).why)}</p>` : ''}
     <div class="cols"><div><h2>Main deck, ${count(l.main)}</h2><div class="rowlist">${l.main.map(x => row(x, 'out', 'Out')).join('')}</div></div><div><h2>Sideboard, ${count(l.side)}</h2><div class="rowlist">${l.side.map(x => row(x, 'in', 'In')).join('')}</div></div></div></section></div>`;
     drawSheet();
   }
   function result() { leaveTable();
     const w = S.score[ME] === 2;
-    app.innerHTML = `<div class="front"><div class="pic" style="background-image:linear-gradient(#0000 45%,var(--ground)),${PM.url(`art/${PM.faceArt(S.decks[w ? ME : AI])}.webp`)}"><h1>${w ? 'You win the match' : foe() + ' wins the match'}</h1></div><section><p>${esc(deck(ME).name)} against ${esc(deck(AI).name)}. Final score: you ${S.score[ME]}, ${foe().toLowerCase()} ${S.score[AI]}.</p><div class="go">${S.friend ? B('again', 'Play again', 'main') : B('new', 'New match', 'main')}${B('home', 'Back to the decks')}</div></section></div>`; sheet.hidden = true;
+    app.innerHTML = `<div class="front"><div class="pic" style="background-image:linear-gradient(#0000 45%,var(--ground)),${PM.url(`art/${PM.faceArt(S.decks[w ? ME : AI])}.webp`)}"><h1>${w ? 'You win the match' : foe() + ' wins the match'}</h1></div><section><p>${esc(deck(ME).name)} against ${esc(deck(AI).name)}. Final score: you ${S.score[ME]}, ${foeIn()} ${S.score[AI]}.</p><div class="go">${S.friend ? B('again', 'Play again', 'main') : B('new', 'New match', 'main')}${B('home', 'Back to the decks')}${chatBtn('wide')}</div></section></div>`; sheet.hidden = true;
   }
 
   // Building your own decks: builder.js. It gets what it needs from this page.
@@ -604,6 +621,7 @@
   // ---------- taps ----------
   const toggle = (l, x) => l.includes(x) ? l.filter(y => y !== x) : [...l, x];
   const DO = {
+    chat() { PM.talk.toggle(); }, heard() { if (calling) { clearTimeout(timer); next(); } },
     skip() { skip = G().turn; answer({ k: 'pass' }); },
     new() { sideways(); newMatch(); }, upright() { upright = true; turnNote(); }, format(f) { const y = scrollY; setFormat(f); front(); scrollTo(0, y); }, channel() { answer(M.req.actions.find(a => a.k === 'channel')); }, full() { goFull(!isFull()); }, decks(p) { view = 'decks:' + p; drawSheet(); const on = $('.decks [aria-pressed=true]'); if (on) on.scrollIntoView({ block: 'center' }); }, deck(v) { let [p, k] = v.split(':'); const y = scrollY; if (k === '?') { const l = kin(); k = l[Math.floor(Math.random() * l.length)]; } view = pal && !S ? 'friend' : null; if (pal && pal.ready) { pal.ready = null; say({ k: 'unready' }); } choose(p, k); front(); scrollTo(0, y); }, cover(k) { view = 'cover:' + k; drawSheet(); const on = $('.covers [aria-pressed=true]'); if (on) on.scrollIntoView({ block: 'center' }); },
     page(k) { if (k !== at()) open(k); }, back() { const n = trail.length; try { if (history.state && history.state.guide === n) return history.back(); } catch { } step(n - 1); }, jump(a) { document.getElementById('g-' + a).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
@@ -615,7 +633,7 @@
     theirs() { view = 'theirs'; drawSheet(); }, seen() { view = 'seen'; drawSheet(); }, unseen() { seen = null; view = null; next(); },
     open() { view = 'q'; drawSheet(); }, concede() { view = null; clearTimeout(timer); const g = G(); g.over = true; g.winner = AI; g.why = 'You conceded.'; if (S.friend) { S.friend.gave = S.friend.g; say({ k: 'con', g: S.friend.g }); } gameOver(); render(); },
     result() { if (matchDone()) { S.phase = 'done'; M = null; save(); render(); } else toSide(); },
-    friend() { view = 'friend'; drawSheet(); PM.link.ready().then(k => { if (k === 'room' && !DO.watching) { DO.watching = true; PM.link.watch(() => { if (view === 'friend' && !pal && !S && document.activeElement?.id !== 'code') drawSheet(); }); } }); },
+    friend() { view = 'friend'; drawSheet(); PM.link.ready().then(k => { if (k === 'room' && !DO.watching) { DO.watching = true; PM.link.watch(() => { if (view === 'friend' && !pal && !S && !['code', 'myname'].includes(document.activeElement?.id)) drawSheet(); }); } }); },
     unfriend() { hangUp(); view = null; drawSheet(); }, retry() { hangUp(); drawSheet(); }, host() { call('host'); drawSheet(); }, join() { const c = PM.link.clean($('#code').value); if (!c) { $('#code').focus(); return; } DO.joincode(c); }, joincode(c) { call('join', c); drawSheet(); },
     sharecode() { navigator.share({ text: `Play me in Old Frame Arena. My code is ${pal.code}.` }).catch(() => { }); },
     ready() { sideways(); pal.ready = pick[0]; pal.own = PM.mine.decks[pal.ready] ? { ...PM.mine.clean(PM.mine.decks[pal.ready]), miss: undefined } : null; sayReady(); drawSheet(); begin(); }, unready() { pal.ready = null; say({ k: 'unready' }); drawSheet(); },
@@ -623,7 +641,7 @@
     unside() { S.friend.sides[ME] = null; say({ k: 'unside', g: S.friend.g }); save(); render(); },
     // The same two people go again: back to choosing decks, still connected.
     again() { forget(); seat(0); S = null; M = null; front(); if (pal && pal.up) { pal.theirs = pal.theirs || { deck: '' }; view = 'friend'; } else hangUp(); drawSheet(); },
-    rejoin() { sideways(); const s = load(PALS), f = s.friend; unpack(s); Object.assign(opts, s.opts); seat(f.seat); S = s; view = null; const k = S.decks[0]; home(k); if (s.phase === 'game' || s.phase === 'over') { s.setup.names = NAMES; try { M = PM.replay(s.setup, s.answers); } catch { M = PM.start(s.setup); } } reset(); call(f.role, f.code, f); pal.sent = M ? M.answers.length : 0; if (s.phase === 'game') next(); else render(); },
+    rejoin() { sideways(); const s = load(PALS), f = s.friend; unpack(s); Object.assign(opts, s.opts); seat(f.seat); S = s; view = null; const k = S.decks[0]; home(k); if (s.phase === 'game' || s.phase === 'over') { NAMES[AI] = f.name || 'Opponent'; s.setup.names = NAMES; try { M = PM.replay(s.setup, s.answers); } catch { M = PM.start(s.setup); } } reset(); call(f.role, f.code, f); pal.sent = M ? M.answers.length : 0; if (s.phase === 'game') next(); else render(); },
     wait() { waitFor = true; if (auto) { clearTimeout(timer); auto = false; } render(); },
     halts() { view = 'halts'; drawSheet(); },
     pass() { answer({ k: 'pass' }); }, endturn() { endTurn = G().turn; answer({ k: 'pass' }); }, cancel() { answer(null); },
@@ -672,14 +690,15 @@
   const plays = v => { const q = M && M.req, o = +v.split(':')[1]; return q && q.p === ME && q.kind === 'priority' && S.phase === 'game' ? q.actions.filter(a => a.c === o && a.k !== 'mana') : []; };
   stage.on.tap = v => DO.hand(v.split(':')[1]); stage.on.can = v => plays(v).length > 0;
   stage.on.play = v => { const l = plays(v); l.length === 1 && !(l[0].k === 'cast' && CARDS[cardBy(l[0].c).name].morph) ? DO.do(M.req.actions.indexOf(l[0])) : DO.hand(v.split(':')[1]); };
-  let rs = 0; addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => turnNote() || $('.table') && (wasFlat === flat() ? layout() : render())); });
+  let rs = 0; addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(() => PM.talk.typing() || turnNote() || $('.table') && (wasFlat === flat() ? layout() : render())); });
   document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('field')) aim(); }, true);
   // Moving a volume slider is heard at once, and switches that sound on if it was off.
   document.addEventListener('input', e => { if (!/^v-/.test(e.target.id)) return; const k = e.target.id.slice(2), v = +e.target.value; e.target.style.setProperty('--v', v + '%'); e.target.nextElementSibling.textContent = v; PM.sound.set(k + 'Vol', v / 100); if (v && !PM.sound.prefs[k]) { PM.sound.set(k, true); $('#s-' + k).checked = true; e.target.classList.remove('off'); } });
   document.addEventListener('change', e => { if (e.target.id === 'g-other') { other[at()] = e.target.value; $('#g-plan').innerHTML = otherPlan(at()); return; } if (e.target.dataset.halt) { const [w, s] = e.target.dataset.halt.split(':'); halts[w][s] = e.target.checked ? 1 : 0; try { localStorage.setItem(HALTS, JSON.stringify(halts)); } catch { } return; } if (e.target.id === 'o-old') { look = e.target.checked ? 'old' : 'borderless'; try { localStorage.setItem(LOOK, look); } catch { } dress(look); return $('.table') && layout(); } if (e.target.id.startsWith('s-')) { const k = e.target.id.slice(2); $('#v-' + k).classList.toggle('off', !e.target.checked); return PM.sound.set(k, e.target.checked); } if (e.target.id === 'v-fx') return PM.sound.play('play'); const m = { 'o-full': 'full', 'o-hold': 'hold', 'o-fast': 'fast' }[e.target.id]; if (m) { opts[m] = e.target.checked; save(); } });
+  document.addEventListener('input', e => { if (e.target.id === 'myname') try { localStorage.setItem(WHO, PM.talk.named(e.target.value)); } catch { } });
   document.addEventListener('input', e => { if (e.target.id !== 'find') return; const t = e.target.value.trim().toLowerCase(); for (const b of document.querySelectorAll('.names button')) b.hidden = !b.textContent.toLowerCase().includes(t); });
   for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { if (view === 'menu') return drawSheet(); if ($('.table')) return render(); const b = $('.fsb'); if (b) b.outerHTML = fullBtn(b.className.replace('fsb', '').trim()); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && stage.unread()) return; if (e.key === 'Escape' && view && view !== 'q') DO.close(); else if (e.key === 'Escape' && !S && at()) DO.back(); });
-  window.__pd = { get S() { return S; }, get M() { return M; }, opts, answer, back: () => stage.unread() ? true : view && view !== 'q' ? (DO.close(), true) : !S && at() ? (DO.back(), true) : false, act: v => { const [k, ...r] = v.split(':'); DO[k](r.join(':')); } };
+  window.__pd = { get S() { return S; }, get M() { return M; }, opts, answer, back: () => stage.unread() ? true : !$('#chat').hidden ? (PM.talk.close(), true) : view && view !== 'q' ? (DO.close(), true) : !S && at() ? (DO.back(), true) : false, act: v => { const [k, ...r] = v.split(':'); DO[k](r.join(':')); } };
   render();
 })();

@@ -224,7 +224,6 @@
     if (haste) c.gain = ['haste'];
     if (!faceDown) setUp(c); c.risen = wasGy || wasCast === 'flash'; swell(G, c);
     G.bf.push(c); if (wasGy) mimic(G); if (c.name === "Volrath's Shapeshifter") mimic(G);
-    if (set.named) log(G, `${c.name} names ${set.named}.`, ctrl);
     arrive(G, c, ctrl, kicked, faceDown); seen(G, c);
   }
   // What a permanent does as it enters.
@@ -584,7 +583,7 @@
       const [o] = yield { kind: 'choose', p: it.ctrl, from: l.map(c => c.oid), min: 1, max: 1, prompt: `Choose a card for ${G.names[p]} to discard`, src: it.name, why: 'take' }, c = l.find(x => x.oid === o); log(G, `${G.names[p]} discards ${c.name}.`, p); toss(G, p, c);
     } },
     'Cabal Therapy': { target: 'player', *resolve(G, it) {
-      const p = +it.target[1], n = yield { kind: 'name', p: it.ctrl, src: it.name, prompt: 'Cabal Therapy: choose a nonland card name', nonland: true, about: it.target }; log(G, `${G.names[it.ctrl]} names ${n}.`, it.ctrl);
+      const p = +it.target[1], n = yield { kind: 'name', p: it.ctrl, src: it.name, prompt: 'Cabal Therapy: choose a nonland card name', nonland: true, about: it.target };
       const note = showHand(G, p, it), l = G.p[p].hand.filter(c => c.name === n); note.named = n; note.gone = l.map(c => c.oid); l.forEach(c => toss(G, p, c)); if (l.length) log(G, `${G.names[p]} discards ${l.map(c => c.name).join(', ')}.`, p);
     } },
     'Innocent Blood': { *resolve(G, it) { const out = []; for (const p of [G.active, other(G.active)]) { const o = yield* pickCreature(G, p, it.name, 'edict'); if (o) out.push(o); } out.forEach(o => sacrifice(G, find(G, o))); } },
@@ -1283,6 +1282,13 @@
   }
 
   // ---------- running a game ----------
+  // Naming a card, picking a color or a number: said out loud, so it goes into the log, and into fx for the table to show.
+  function aloud(G, q, a) {
+    if (a === null || a === undefined || q.why === 'peek' || q.why === 'consult' && q.kind !== 'name') return;
+    const t = q.kind === 'name' ? String(a).replace(/^!/, '') : q.kind === 'number' ? q.why === 'share' ? `${a} ${q.prompt.split(': ').pop()}` : String(a) : q.kind === 'mode' && !q.piles && q.options[a]; if (!t) return;
+    G.fx.push({ t: 'call', by: q.p, kind: q.kind, src: q.src, what: t, about: q.about });
+    if (q.why !== 'consult') log(G, `${G.names[q.p]} ${q.kind === 'name' ? 'names' : 'chooses'} ${t}${q.src ? ` (${q.src})` : ''}.`, q.p);
+  }
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // The colours a deck can spend, so any-colour mana is planned only in those.
   const inks = list => list.length ? [...new Set(list.map(([n]) => { const c = CARDS[n]; return c.cost + (c.madness || '') + (c.echo || '') + (c.buyback || '') + (c.kick2 || '') + (c.kicker || '') + (c.morph || '') + (c.cycle || '') + (c.flash && !/^sac/.test(c.flash) ? c.flash : '') + (c.hybrid || []).join('') + (c.tint || '') + (ABIL[n] || []).map(a => a.mana || '').join(''); }).join('').replace(/[^WUBRG]/g, ''))].join('') : '';
@@ -1295,7 +1301,7 @@
     if (setup.sides) G.p.forEach((P, p) => { P.side = cards(setup.sides[p], p, 'side'); });
     const M = { G, req: null, answers: [] }; let gen;
     if (prep) { prep(G); gen = (function* () { yield* play(G, prep.run || turn); })(); } else gen = game(G);
-    M.answer = a => { M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
+    M.answer = a => { if (M.req) aloud(G, M.req, a); M.answers.push(a); if (M.answers.length > setup.up) G.v = 3; if (M.answers.length > setup.up4) G.v = 4; if (M.answers.length > setup.up5) G.v = 5; if (M.answers.length > setup.up6) G.v = 6; const r = gen.next(a); M.req = r.done ? null : r.value; return M.req; };
     M.req = gen.next().value || null;
     return M;
   }
