@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { World, light } from './world.js';
+import { nextHint, closer, hintToggle } from './nexthint.js';
 import { Race, G, TUNE } from './sim.js';
 import { locate, TRACKS } from './track.js';
 import { Cars, GARAGE } from './cars.js';
@@ -160,7 +161,11 @@ const combo=(cls,a='',b='')=>{const e=$('combo');e.className=cls;if(cls){e.child
 const note=t=>{$('note').textContent=t||$('note').textContent;$('note').className=t?'on':'';noteHold=t?1.6:0;};
 let mapPath=null,mp;
 function drawMapBase(){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<T.N;i++){a=Math.min(a,T.x[i]);b=Math.max(b,T.x[i]);c=Math.min(c,T.z[i]);d=Math.max(d,T.z[i]);}const s=Math.min(196/(b-a),166/(d-c));mp=(x,z)=>[12+(x-a)*s,12+(z-c)*s];mapPath=new Path2D();for(let i=0;i<=T.N;i+=4)mapPath[i?'lineTo':'moveTo'](...mp(T.x[i%T.N],T.z[i%T.N]));mapPath.closePath();}
+// ten seconds without getting on down the road: point to the road ahead, or to the gas pedal when the car is standing
+const nh=nextHint({z:3,near:1e9}),nhc=closer(25);hintToggle($('psound'));
+function onward(dt){const me=race.cars[0];nh.see(dt,cam,{key:nhc('r',1e6-me.dist),pause:race.state!==G.race||!!me.finished,target:()=>{if(me.speed<3&&$('pgas').offsetWidth)return $('pgas');const T=W.T||me.T,i=(me.i+30)%T.N;return[T.x[i],(T.y?T.y[i]:me.y)+1,T.z[i]];}});}
 function hud(dt){
+  onward(dt);
   const me=race.cars[0];$('place').firstChild.textContent=me.place;$('place').lastChild.textContent='/'+race.cars.length;$('score').firstChild.textContent=num(me.score);
   $('lap').textContent=`Lap ${Math.max(1,Math.min(race.laps,me.lap+1))}/${race.laps}`;$('time').textContent=fmt(me.finished||race.t);$('speed').firstChild.textContent=Math.round(me.speed*3.1);
   const n=$('nitro');n.firstChild.style.width=`calc((100% - 6px)*${me.nitro.toFixed(3)})`;n.classList.toggle('full',me.nitro>.985);
