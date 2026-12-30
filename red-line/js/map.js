@@ -10,7 +10,7 @@ export const STOPS=[
  {id:'gurdon',n:'The light on the tracks',s:'Somebody is still walking the line.',d:[30,20],open:1},
  {id:'fouke',n:'Right of Way',s:'Three toes. Taller than the door.',d:[-20,60],al:'right',open:1},
  {id:'eureka',n:'Visiting Hours',s:'He was not a doctor.',d:[30,10],open:1},
- {id:'orpheum',n:'The girl in the balcony',s:'She always takes the same seat.',d:[-26,-30],al:'right'},
+ {id:'orpheum',n:'Admit One',s:'She always takes the same seat.',d:[-26,-30],al:'right',open:1},
  {id:'cross',n:'The Crossroads',s:'Go at midnight. Bring something to trade.',d:[-24,-30],al:'right'},
  {id:'rougarou',n:'Rougarou',s:'Do not say you saw it. Not for a year and a day.',d:[-30,-24],al:'right'},
  {id:'boohag',n:'The Boo Hag',s:'Paint the door blue. Leave a broom out.',d:[-30,-22],al:'right'},
