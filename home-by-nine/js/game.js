@@ -3,7 +3,7 @@ import {$,clamp,lerp,damp,rnd,ss,hyp,store,opt} from './util.js';
 import {THREE,cam,U,FX,torch,torchPose,draw,captureEnv,scene,zone,ENV,FRAMES} from './gfx.js';
 import {W,setDoor,FL,Qd,tick as wtick} from './world.js';
 import {A,ghostTick,facePos} from './ghost.js';import {hand,handRoom,handTick,W_,FP,prints} from './extras.js';
-import {push,gate,sees,gates} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes} from './ctl.js';
+import {push,gate,sees,gates} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes} from './ctl.js';import {nextHint} from './nexthint.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI;export const on={end(){}};
 export const TUNE={walk:1.38,run:2.15,eye:1.60,chase:1.05,notice:1.0,near:2.3,zoom:.52};
 export const S={mode:'title',t:0,loop:1,lt:0,q:[],f:{},exp:1.4,env:{},time:0,caught:0};
@@ -103,7 +103,14 @@ function ambience(){snd.play('amb',{loop:true,id:'amb',v:.5,fade:3});snd.play('r
 export function toTitle(){reset();S.mode='title';lamps(1,1,1);snap();}
 function titleTick(dt){const t=S.t;FL.H=.12;FL.B=.05;P.x=.85;P.z=.9;wtick(dt,t,P.x);cam.position.set(.85+Math.sin(t*.13)*.03,1.55,.9);cam.rotation.set(-.035+Math.sin(t*.17)*.006,PI+Math.sin(t*.11)*.012,0,'YXZ');cam.updateMatrixWorld();FX.fade=damp(FX.fade,0,.8,dt);FX.expo=1.25;torch.k=0;torchPose(cam.position,cam.quaternion,dt);hand.visible=false;U.pA.value.w=0;const ph=t%15;if(ph>9&&ph<9.7)FL.H=1;ghost(.80,8.6,PI/2,{look:1,tilt:.12});A.vis=ph>9.35&&ph<12?1:0;if(ph>11.7&&ph<12.3)FL.H=1;ghostTick(dt,t);snd.ears(cam);}
 function finish(h,p){S.mode='over';store.set('save',null);snd.stopAll(2);const m=Math.floor(S.time/60),c=S.caught;on.end(h,p,`${m} min ${Math.floor(S.time%60)} s. ${c?'She caught you '+c+(c===1?' time.':' times.'):'She never caught you.'}`);}
-// ---- each frame
+// ---- ten seconds with nothing new: point the way on, one corner at a time
+const nh=nextHint({root:$('hud'),z:0});
+function nextAt(){const f=S.f,n=S.loop,z=zone(P.x,P.z),exit=S.exit==='end'?END:START;let t=exit;
+ if(n===2)t=!f.tried?exit:!f.open?null:!f.sl?[BATH[0],1.3,BATH[2]]:S.lock?null:exit;if(n===4)t=!f.got?[-2.33,.95,7.05]:f.free?exit:null;if(n===6&&(S.pass||1)>2)t=f.go?START:END;
+ if(n===7&&f.cr&&!f.dn)t=null;if(n===8)t=f.over?f.b?FRONT:null:P.x>-1.4||!f.near?[A.x,1.4,A.z]:null;if(!t)return null;
+ if(z==='bath'&&t!==BATH&&t[2]>8.4)return hyp(P.x+1.9,P.z-8.4)<.5?t:[-1.9,1.2,8.5];if(n===4&&!f.got&&z!=='bath'&&(z==='a1'?1:P.x>-1.2||P.x<-2.6||P.z>8.9))t=[-1.9,1.2,8.4];
+ if(z==='a1'&&t[0]<-.5)return[.85,1.2,9.2];if(z==='a2'&&t[2]<4)return[.85,1.2,8.6];return t;}
+const hintTick=dt=>{const f=S.f;nh.see(dt,cam,{key:[S.loop,S.pass,S.exit,f.tried,f.open,f.sl,f.got,f.free,f.go,f.b,f.dn].join(),target:nextAt,pause:P.lock||S.got||FX.fade>.5||S.passd});};
 let beat=0,creakT=6,room='';
 function mood(dt){const L=S.L;for(const k in L)W.L[k]=damp(W.L[k],L[k],S.loop===6&&S.pass<3?2.2:1.6,dt);U.rot.value=damp(U.rot.value,U.rotT||0,.5,dt);U.wet.value=damp(U.wet.value,U.wetT||0,.5,dt);
  const g=A.vis?clamp(1.4-hyp(P.x-A.x,P.z-A.z)/5):0,fear=clamp([0,0,.12,.2,.3,.5,.75,.1,.35][S.loop]+g*.5);U.amb.value=S.loop===6?.034:torch.k>.1?.008:.010;FX.vig=1.3;FX.sat=S.loop===6?1:.66;beat-=dt;if(fear>.45&&beat<0&&!S.f.cr){snd.beat(fear*.5);beat=lerp(1.2,.55,fear);}
@@ -117,5 +124,5 @@ function view(dt){const b=Math.min(1,P.sp/1.6),k=FX.shake*(opt.flash?1:.5),i=S.t
  if(S.wakeT>0)S.wakeT-=dt;FX.shake=damp(FX.shake,0,4.5,dt);FX.ca=damp(FX.ca,0,2.2,dt);FX.flash=S.white?damp(FX.flash,1.2,1.4,dt):damp(FX.flash,0,9,dt);if(S.fadeTo!==undefined&&!S.got&&!(S.f.cr&&!S.f.dn))FX.fade=damp(FX.fade,S.fadeTo,S.fadeTo?2.2:1.3,dt);if(FX.fade<.004)FX.fade=0;}
 export function tick(dt){S.t+=dt;S.dt=dt;if(S.mode==='title')return titleTick(dt);if(S.mode==='over')return;S.time+=dt;S.lt+=dt;for(let i=0;i<S.q.length;i++)if(S.q[i][0]<=S.time){const f=S.q.splice(i--,1)[0][1];f();}
  if(S.sayT>0&&(S.sayT-=dt)<=0)$('say').classList.remove('on');gate('bath',[-2.4,8.31,-1.4,8.43],W.doors.bath.v<.5);move(dt);doors(dt);if(!S.got)LAP[S.loop].tick?.(dt);gotTick(dt);mood(dt);W.nearStart=P.z<4&&P.x>0;wtick(dt,S.t,P.z>8.3?P.x:0);
- torch.k=damp(torch.k,torch.on?(A.vis&&S.loop===5?(Math.random()<.3?.3:.9):1):0,torch.on?18:26,dt);if(torch.k<.004)torch.k=0;view(dt);torchPose(cam.position,cam.quaternion,dt);const r=zone(P.x,P.z);if(r!==room){room=r;handRoom(r);}handTick(dt,torch.on||torch.k>.2,P.bob*.5,Math.min(1,P.sp/1.5));U.pA.value.set(P.x,(P.y||0)+.15,P.z,.17);ghostTick(dt,S.t);snd.ears(cam);S.envT=(S.envT||0)-dt;}
+ torch.k=damp(torch.k,torch.on?(A.vis&&S.loop===5?(Math.random()<.3?.3:.9):1):0,torch.on?18:26,dt);if(torch.k<.004)torch.k=0;view(dt);torchPose(cam.position,cam.quaternion,dt);const r=zone(P.x,P.z);if(r!==room){room=r;handRoom(r);}handTick(dt,torch.on||torch.k>.2,P.bob*.5,Math.min(1,P.sp/1.5));U.pA.value.set(P.x,(P.y||0)+.15,P.z,.17);ghostTick(dt,S.t);snd.ears(cam);S.envT=(S.envT||0)-dt;hintTick(dt);}
 export function render(){const L=W.L,sig=[L.H,L.B,L.C,L.T].map(v=>Math.round(v*2.5)).join()+W.red+Math.round(W.home*2)+(W.doors.bath.v>.5),r=S.mode==='title'?'a1':room||'a1';if(S.env[r]!==sig&&(S.envT||0)<=0){captureEnv(r);S.env[r]=sig;S.envT=.8;}else for(const k in ENV)if(!S.env[k]&&S.t>.2){captureEnv(k);S.env[k]='-';break;}draw(S.t);}

@@ -3,7 +3,7 @@ import {$,clamp,lerp,damp,rnd,ss,hyp,store,opt} from './util.js';
 import {THREE,cam,U,FX,torch,torchPose,draw,captureEnv,scene,LOOSE,ENV} from './gfx.js';
 import {W,HOME,ORDER,CRATE,ROOMOF,setDoor,FL,place,tick as wtick} from './world.js';import {setRoom} from './gfx.js';
 import {A,ghostTick,facePos} from './ghost.js';import {hand,handRoom,handTick,W_,FP,prints} from './extras.js';
-import {push,gate,path,sees,roomOf,free,dist} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes} from './ctl.js';
+import {push,gate,path,sees,roomOf,free,dist} from './nav.js';import {snd} from './sound.js';import {IN,K,P,G,axes} from './ctl.js';import {nextHint} from './nexthint.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);export const on={end(){}};
 export const TUNE={walk:1.75,run:3.0,warn1:6.2,warn:4.2,ghost:.82,hunt:2.75,hold1:16,humMin:24,humMax:62,notice:1.0,reach:.78,eye:1.60};
 const NAME={photo:'photograph',brush:'hairbrush',music:'music box',locket:'locket',shoe:'red shoe'};
@@ -51,6 +51,12 @@ const HOT=[
  {p:[.86,.24,.27],r:1.3,lab:()=>'Read the newspaper',act(){openNote('<h3>THE HALDEN EVENING POST</h3><b>SEARCH OF CANAL ENDS</b><p style="font-size:16px">Police have given up the search for Nell Marsh, six, last seen on the eve of her seventh birthday. Her mother, Ada, will not have the cake cut or a single thing in the flat moved. &ldquo;She is only late,&rdquo; she said. &ldquo;She knows the place by where things are.&rdquo;</p>','');poke(.01);}},
  {p:[.60,.85,.25],r:1.35,pri:2,lab:()=>S.ring?'Answer it':null,act(){S.ring=0;snd.stop('phone',.05);snd.play('click',{v:.6});after(.7,()=>snd.play('hum',{v:.55,id:'ph',lp:1500,off:.6}));after(4.6,()=>{snd.stop('ph',.05);snd.play('whisper',{v:.8});});after(7.2,()=>{snd.play('click',{v:.6});say('It is not plugged in.');});poke(.06);}},
  {p:[5.03,.86,.52],r:1.4,lab:()=>S.held?null:'Look at the cake',act(){say(W.candles>.3?'Seven candles, burning. Nobody lit them.':'Seven candles, never lit. It has been here a very long time.');}}];
+// ---- ten seconds with nothing done: point at the next thing on the list, or what stands in its way
+const hint=nextHint({root:$('hud'),z:0});
+function nextAt(){const CR=[1.27,.35,5.35],FD=[.85,1.05,5.95],via=t=>{const a=roomOf(P.x),b=roomOf(t[0]);if(a===b)return t;for(const[k,p]of[['bath',[0,1.1,2.3]],['bed',[1.74,1.1,3.12]]])if(a===k||a==='hall'&&b===k)return p;return t;};
+ if(S.end==='leave'||S.end==='loop')return via(FD);if(S.end)return null;if(S.held)return via(CR);const k=ORDER.find(k=>!S.crate.includes(k)&&(k!=='locket'||!S.drain));if(!k)return via(FD);const h=HOME[k][0];
+ if(k==='locket'&&W.water>.05)return via([-.72,.50,.93]);if(k==='shoe'&&W.doors.wardR.v<.6)return via(S.f.key?[4.55,1.05,3.52]:W.doors.cab.to<.5?[-1.05,1.60,2.80]:[-1.13,1.37,2.87]);return via([h[0],h[1]+.06,h[2]]);}
+const hintTick=dt=>hint.see(dt,cam,{key:[S.held,S.crate.length,S.f.plug,!!S.drain,S.f.key,W.doors.cab.to>.5,W.doors.wardR.to>.5,S.end].join(),target:nextAt,pause:P.lock||S.ins&&S.ins.t<2.7||S.E||S.got||FX.fade>.5});
 let hot=null;const fwd=V(),to=V();
 function pick(){hot=null;let best=-1;if(S.ins||S.reading||P.lock||S.mode!=='play')return;cam.getWorldDirection(fwd);const rm=roomOf(P.x);for(const h of HOT){const p=h.p;to.set(...p).sub(cam.position);const d=to.length();if(d>h.r+.55)continue;const c=to.dot(fwd)/d;const nd=h.wide?.80:lerp(.97,.86,clamp(1.2-d*.6));if(c<nd)continue;const l=h.lab();if(!l)continue;if(rm!==roomOf(p[0])&&!h.wide&&!sees(P.x,P.z,p[0],p[2],-.01)&&d>1.0)continue;const s=c+(h.pri||0)*.03-d*.02;if(s>best){best=s;hot=h;hot.L=l;}}}
 // ---- taking and putting back
@@ -159,7 +165,7 @@ export function tick(dt){S.t+=dt;if(S.mode==='title')return titleTick(dt);if(S.m
  if(S.write)W_.m.uniforms.k.value=Math.min(1,W_.m.uniforms.k.value+dt/2.6);if(FP.o.count&&FP.m.uniforms.k.value<1&&S.end!=='peace'){FP.m.uniforms.k.value=Math.min(1,FP.m.uniforms.k.value+dt*.3);FP.m.uniforms.cnt.value=Math.min(40,Math.max(0,FP.m.uniforms.cnt.value)+dt*3.2);}if(S.end==='peace')FP.m.uniforms.k.value=1;
  if(!S.E&&!S.got&&S.end!=='peace'&&S.end!=='loop'&&S.end!=='go'&&S.crate.length+(S.held?1:0)>0&&S.f.locked||S.f.tuneHum&&!S.E&&S.end!=='peace'){if(!S.ins&&!S.shape&&!S.behind&&!S.stand)S.humT-=dt*(1+S.agit*1.2);if(S.humT<=0){S.humT=99;hum();}}
  S.agit=Math.max(0,S.agit-dt*(P.sp<.1?.030:.008));if(P.run)S.agit=clamp(S.agit+dt*.035);
- event(dt);gotTick(dt);glimpses(dt);if(S.end==='peace')peaceTick(dt);if(S.end==='loop')loopTick(dt);mood(dt);look0(dt);held(dt);common(dt);}
+ event(dt);gotTick(dt);glimpses(dt);if(S.end==='peace')peaceTick(dt);if(S.end==='loop')loopTick(dt);mood(dt);look0(dt);held(dt);common(dt);hintTick(dt);}
 function walk(dt){let[mx,mz,run]=axes();if(P.lock||S.ins&&S.ins.t<2.2){mx=mz=0;}run=run&&!P.lock;P.run=run;const l=hyp(mx,mz),sp=(run?TUNE.run:TUNE.walk)*(K.KeyC||K.ControlLeft?.45:1),s=Math.sin(P.yaw),c=Math.cos(P.yaw),k=l<.55?.75:1;P.vx=damp(P.vx,(mx*c+mz*s)*sp*k,9,dt);P.vz=damp(P.vz,(-mx*s+mz*c)*sp*k,9,dt);const ox=P.x,oz=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;push(P,.20);if(!isFinite(P.x+P.z)){P.x=ox;P.z=oz;}
  // she is solid too
  if(A.vis&&!A.mirOnly&&!S.got){const dx=P.x-A.x,dz=P.z-A.z,d=hyp(dx,dz);if(d<.42&&d>.001){P.x=A.x+dx/d*.42;P.z=A.z+dz/d*.42;push(P,.2);}}

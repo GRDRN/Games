@@ -1,5 +1,5 @@
 // Last Skate: the shift from midnight to six.
-import*as THREE from'three';import{$,clamp,lerp,rnd,hyp,damp,store,opt,saveOpt,snd,IN,G,P,K,PHONE,Solid,Nav,keys,holding,grab,release,onPause,turn}from'./core.js';
+import*as THREE from'three';import{nextHint,hintSeg}from'./nexthint.js';import{$,clamp,lerp,rnd,hyp,damp,store,opt,saveOpt,snd,IN,G,P,K,PHONE,Solid,Nav,keys,holding,grab,release,onPause,turn}from'./core.js';
 import{scene,cam,loadWorld,makeEnvs,useEnvs,envFor,draw,pace,levels,LV,torchUp,snapTorch,torch,near,FX,MAP,roomAt,size,DISCO}from'./gfx.js';import{makeRollo}from'./rollo.js';import{makeProps,relightAll}from'./props.js';import{makeHunt,LEVELS}from'./hunt.js';import{W}from'./words.js';
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),show=(i,v)=>{$(i).hidden=!v;},pick=a=>a[Math.random()*a.length|0];
 let A,H,X,S,N,NR,shut,run=null,T=0,booted=false,raf=0;const jobs=[];const after=(s,f)=>jobs.push([T+s,f]);const hourNames={1:'12 AM',2:'12 AM',3:'1 AM',4:'2 AM',5:'4 AM',6:'4 AM',7:'5 AM',8:'6 AM'};
@@ -9,7 +9,7 @@ const inside=(x,z,p)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){co
 const FL={arcade:'carpet',partyA:'carpet',partyB:'carpet',office:'carpet',lobby:'tile',hall:'tile',snack:'tile',back:'conc',power:'conc',shop:'conc'};
 const floor=(x,z)=>{const r=roomAt(x,z);if(!r)return'tile';if(r[0]!=='rink')return FL[r[0]];return x>3.9&&x<22.5&&z>3.3&&z<15.1&&inside(x,z,MAP.rink)?'wood':'carpet';};
 // ---------------------------------------------------------------- words on screen and voices
-let sayT=0,tipT=0;const line=(t,s=3,who='')=>{const e=$('say');e.textContent=t;e.dataset.w=who;e.classList.toggle('on',!!t);sayT=s;};
+const hint=nextHint({root:$('hud'),z:0});let sayT=0,tipT=0;const line=(t,s=3,who='')=>{const e=$('say');e.textContent=t;e.dataset.w=who;e.classList.toggle('on',!!t);sayT=s;};
 const tip=(t,s=6)=>{$('tip').textContent=t;$('tip').classList.toggle('on',!!t);tipT=s;};const tapped=(p,k)=>G.touch?p:k;
 let paEnd=0;const pa=(k,wait=0)=>after(wait,()=>{if(!run)return;line(W[k],Math.max(3.2,snd.dur(k)+1),'pa');snd.play(k,{v:.75});paEnd=T+4;});
 const VO={calm:['r_calm_1','r_calm_2','r_calm_3','r_calm_4'],search:['r_search_1','r_search_2','r_search_3','r_search_4'],charge:['r_charge_1','r_charge_2','r_charge_3','r_charge_4'],stun:['r_stun_1','r_stun_2','r_stun_3'],hide:['r_hide_1','r_hide_2'],empty:['r_hide_3'],lost:['r_lost_1','r_lost_2'],win:['r_win_1','r_win_2']};const vt={};let vAny=0,vLast='';
@@ -102,7 +102,9 @@ let beatT=0,lastSB=-1,huntV=0;function tick(dt){T+=dt;for(let i=0;i<jobs.length;
   if(P.work){const w=P.work;if(cur!==w.u||!holding()||P.sp>1.2){P.work=null;}else{w.t+=dt;if((w.n||0)<w.t){w.n=(w.n||0)+.5;snd.play('fuse',{v:.35,r:rnd(.7,.95)});H.hear(P.x,P.z,9);}if(w.t>=w.u.hold){P.work=null;w.u.fn();}}}
   H.update(dt);if(G.dead){place(dt);return;}A.update(dt);
   const wood=P.floor==='wood'&&H.st!=='off',sb=run.st===8?(DISCO.x?1:0):H.st==='off'?-1:wood?2:1;if(sb!==lastSB){lastSB=sb;sb<0?X.say('SKATERS ON FLOOR: 0',0):X.say('SKATERS ON FLOOR: '+sb);}
-  X.update(T,dt,P.light&&!P.hide&&!G.cam);place(dt);sounds(dt);hud(dt);if(G.cam)drawWatch(dt);marker(dt);}
+  X.update(T,dt,P.light&&!P.hide&&!G.cam);place(dt);sounds(dt);hud(dt);if(G.cam)drawWatch(dt);marker(dt);
+  // ten seconds on the same job: ring the thing itself, or point at the next doorway toward it
+  if(run){const nt=target();if(nt&&hint.shown&&!refuge)$('mark').style.opacity=0;hint.see(dt,cam,{key:[run.st,run.need,run.key,run.f?.join()].join('|'),target:nt&&[nt[0],nt[2],nt[1]],way:mk?[[mk[0],mk[2],mk[1]]]:null,pause:P.hide||G.cam||G.dead||run.busy||!G.on});}}
 function place(dt){if(!G.cam)FX.cam=0;FX.expo=G.cam?2.4:1;const w=clamp(P.sp/2.6)*(P.run?1.5:1)*(1-P.crouch*.4),sh=FX.shake;const ho=P.hide,hk=ho?{locker:.42,booth:.45,table:.53}[ho.k]:0,hx=ho?(ho.o[0]-ho.p[0])*hk:0,hz=ho?(ho.o[2]-ho.p[2])*hk:0;cam.position.set(P.x+hx+(sh?rnd(-1,1)*sh*.03:0),P.eye+Math.abs(Math.cos(P.bob))*-.028*w+(P.hide?Math.sin(T*(P.held?0:1.6))*.006:0),P.z+hz);cam.rotation.set(P.pitch+(sh?rnd(-1,1)*sh*.022:0),P.yaw+(sh?rnd(-1,1)*sh*.02:0),Math.sin(P.bob)*.0045*w,'YXZ');cam.updateMatrixWorld();torchUp(dt,P.light&&!G.cam&&!P.hide);near.intensity=G.cam?0:P.light?.25:.42;FX.slit=P.hide&&!G.cam?{locker:1,booth:2,table:3}[P.hide.k]:0;if(!G.dead){FX.red=damp(FX.red,A.mood==='red'&&H.st!=='off'&&run.st!==8?clamp(1.1-H.dist/12)*.17:0,4,dt);FX.chroma=damp(FX.chroma,H.dist<4&&H.st!=='off'&&run.st!==8?.5:0,4,dt);}}
 function sounds(dt){const on=H.st!=='off'&&H.st!=='script';
   const hot=['hunt','rev','charge','alert','skid','stun','back'].includes(H.st)&&run.st!==8;huntV=damp(huntV,hot?1:0,hot?3:.6,dt);const h=snd.get('hunt');if(hot&&!h)snd.play('l_hunt',{loop:true,id:'hunt',v:.01});h?.vol(huntV*.42*opt.mus*(H.song?.35:1),.1);if(h&&huntV<.02&&!hot)snd.stop('hunt',.3);
@@ -125,7 +127,7 @@ const SFX=['l_night','l_arcade','l_neon','l_hunt','stomp','rev','horn','skid','c
 const quiet=()=>setTimeout(()=>{if(G.paused)snd.mute(true);},400);
 function pause(on=true){if(G.reading)return;if(G.on){if(G.dead)return;G.paused=on;on?quiet():snd.mute(document.hidden);}show('pause',on);if(on){release();sync();}else if(G.on)grab();if(!on){saveOpt();snd.vol();}show('pQuit',G.on);$('pause').querySelector('h2').textContent=G.on?'Paused':'Settings';}
 function sync(){for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.classList.toggle('sel',String(opt[s.dataset.o])===b.dataset.v);$('oB').value=opt.bright;$('oV').value=opt.vol;$('oM').value=opt.mus;$('keysT').textContent=G.touch?'Left stick walks, pushed all the way up it runs. Drag anywhere else to look.':'W A S D walk, Shift run, C crouch, E use, F light, Q watch, 1 to 9 cameras, P pause.';}
-for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.onclick=()=>{opt[s.dataset.o]=JSON.parse(b.dataset.v);saveOpt();sync();snd.blip(500,700,.05,.05);};
+for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.onclick=()=>{opt[s.dataset.o]=JSON.parse(b.dataset.v);saveOpt();sync();snd.blip(500,700,.05,.05);};hintSeg(opt);
 for(const[i,k]of[['oB','bright'],['oV','vol'],['oM','mus']])$(i).oninput=e=>{opt[k]=+e.target.value;snd.vol();for(const id of['song','song3'])snd.get(id)?.vol((id==='song'?.3:.55)*opt.mus);saveOpt();};
 $('tGo').onclick=()=>begin(false);$('tNew').onclick=()=>begin(true);$('tSet').onclick=()=>pause(true);$('pGo').onclick=()=>pause(false);$('pQuit').onclick=toTitle;$('bPause').onclick=()=>pause(true);$('dGo').onclick=()=>begin(false);$('dQuit').onclick=toTitle;$('eGo').onclick=toTitle;$('nGo').onclick=closeNote;$('wClose').onclick=()=>watch(false);$('wLure').onclick=ring;onPause(()=>G.reading?closeNote():G.cam?watch(false):pause(!G.paused));
 addEventListener('keydown',e=>{if(G.reading&&['KeyE','Escape','Space','Enter'].includes(e.code)&&!e.repeat){e.preventDefault();IN.use=0;setTimeout(closeNote,0);}});

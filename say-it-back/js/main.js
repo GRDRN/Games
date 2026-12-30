@@ -1,6 +1,6 @@
 // The shell: title, loading, menus, notes, being caught, the end, and the frame loop. The factory itself is in play.js.
 import*as THREE from'three';import{$,clamp,lerp,damp,rnd,store,opt,saveOpt,R,cam,FX,draw,pace,snd,IN,G,P,onPause,grab,release,rig,fear,move,eyes,say,goal,count,use,words,ticks,torch,near,dust,facing}from'./core.js';
-import{loadParts}from'./world.js';import{Huff}from'./huff.js';import{hands,makeHands,showHands,tickHands,targets,aim}from'./hands.js';import{Play,AREAS}from'./play.js';
+import{loadParts}from'./world.js';import{Huff}from'./huff.js';import{hands,makeHands,showHands,tickHands,targets,aim}from'./hands.js';import{Play,AREAS}from'./play.js';import{nextHint,hintSeg}from'./nexthint.js';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),SC=['title','load','note','dead','pause','end'];
 export const scene=new THREE.Scene();scene.background=new THREE.Color(0x020203);scene.fog=new THREE.FogExp2(0x07080b,.013);
 const V=store.get('save',{cp:0,far:0,tapes:[],notes:[],best:0,done:0}),save=()=>store.set('save',V);
@@ -47,7 +47,14 @@ $('eGo').onclick=title;
 export const checkpoint=i=>{V.cp=i;V.far=Math.max(V.far,i);save();};
 
 // ---------------------------------------------------------------- every frame
-export function step(dt){G.t+=dt;for(const f of[...ticks])f(dt);if(mode==='title'){play.titleUp(dt);eyes(0.0001);return;}
+// ten seconds on the same job: ring what to use by hand, or what to send a glove to
+const nh=nextHint({root:$('hud'),z:0}),SKIP=/^(Read|Play tape|Drop the shutter|Squeeze |Press |Talking|Quiet)/;
+function nextAt(){const g=$('goal').textContent,c=cam.position,arr=o=>o&&[o.x,o.y,o.z];if(play.chase||play.br||P.lock)return null;if(!play.armed&&play.nb&&/tune/.test(g)){const b=nh.t<25?null:play.nb();return arr(b);}
+ let L=play.items.filter(o=>(!o.live||o.live())&&(!SKIP.test(o.label)||o.label==='Squeeze the dog'));if(hands.L.shown){L=L.filter(o=>!/dog$/.test(o.label));for(const t of targets)if(!t.held&&!SKIP.test(t.label)&&t.live())L.push(t);}
+ if(g===ST.o5&&P.z>-12)return[0,1.5,-12.4];if(play.armed&&!play.wave){const o=L.find(o=>o.label==='Pull');if(o)return arr(o.at);}
+ const h=play.carry?L.find(o=>o.label==='Broken lever'):L.find(o=>o.label==='Lever handle');if(h&&P.x<-9)return arr(h.at);L=L.filter(o=>o.label!=='Broken lever'||play.carry);
+ let b=null,d=60;for(const o of L){const q=c.distanceTo(o.at);if(q<d){d=q;b=o;}}return b&&arr(b.at);}
+export function step(dt){if(mode==='play'&&play)nh.see(dt,cam,{key:V.cp+$('goal').textContent+$('count').childElementCount+(hands.L.st==='hold'?'L':'')+(hands.R.st==='hold'?'R':'')+(play.carry||0),target:nextAt,pause:P.reading||P.lock});G.t+=dt;for(const f of[...ticks])f(dt);if(mode==='title'){play.titleUp(dt);eyes(0.0001);return;}
   if(mode==='play'){V.t=(V.t||0)+dt;if(P.reading){eyes(dt);return;}move(dt,play.S);eyes(dt);tickHands(dt);play.up(dt);talkUp(dt);words(dt);FX.flash=damp(FX.flash,0,12,dt);IN.use=0;duck=damp(duck,line?1:0,2,dt);snd.get('mus')?.vol(play.musV*(1-.5*duck),.3);}
   else if(mode==='dead')dying(dt);}
 function loop(now){requestAnimationFrame(loop);const raw=(now-last)/1000,dt=Math.min(.05,raw||.016);last=now;if(window.__manual||G.paused||document.hidden||ctxLost||mode==='load'||mode==='end')return;step(dt);if(mode==='load'||mode==='end')return;scene.environment=play.env;draw(scene,G.t);if(mode==='play'&&raw<.2)pace(raw);}
@@ -58,7 +65,7 @@ function pause(){if(G.paused||mode!=='play'||P.reading)return;G.paused=true;rele
 function settings(){const g=from==='play';$('pQuit').hidden=!g;$('pGo').textContent=g?'Resume':'Done';$('pause').querySelector('h2').textContent=g?'Paused':'Settings';syncUI();$('pause').hidden=false;}
 function resume(){$('pause').hidden=true;if(from==='play'){G.paused=false;snd.mute(false);if(!G.touch)grab();last=performance.now();}from='';}
 onPause(pause);$('bPause').onclick=pause;$('pGo').onclick=resume;$('tSet').onclick=()=>{from='title';settings();};$('pQuit').onclick=()=>{$('pause').hidden=true;G.paused=false;snd.mute(false);from='';snd.stopAll(.3);hush();title();};
-for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.onclick=()=>{opt[s.dataset.o]=JSON.parse(b.dataset.v);saveOpt();syncUI();};for(const k of['bright','vol','voc','mus'])$('o_'+k).oninput=e=>{opt[k]=+e.target.value;saveOpt();snd.vol();};
+for(const s of document.querySelectorAll('.seg'))for(const b of s.children)b.onclick=()=>{opt[s.dataset.o]=JSON.parse(b.dataset.v);saveOpt();syncUI();};hintSeg(opt);for(const k of['bright','vol','voc','mus'])$('o_'+k).oninput=e=>{opt[k]=+e.target.value;saveOpt();snd.vol();};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play')pause();else snd.mute(true);}else if(!G.paused)snd.mute(false);});
 $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();ctxLost=true;$('loadT').textContent='The picture stopped. Reload the page, your place is saved.';bar(0);show('load');});
 const boot=async()=>{ST=await(await fetch('a/story.json')).json();await loadParts();bar(.2);rig(scene);makeHands(scene);huff=new Huff();scene.add(huff.root);play=new Play(scene,huff,{talk,hush,read,breath,caught,finish,fade,checkpoint,gotTape,ST});window.__sib={step,draw:()=>{scene.environment=play.env;draw(scene,G.t);},begin,play,huff,P,IN,FX,G,V,opt,cam,R,hands,targets,aim,snd,scene,fear,get mode(){return mode;},closeNote};await title();};

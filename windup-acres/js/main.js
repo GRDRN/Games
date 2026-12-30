@@ -2,7 +2,7 @@
 import {T,G,U,WX,WZ,loadModels,toy,toyMat,damp,angd,cl,mix,ss,sin,cos,PI,abs,min,max,hypot,atan2,noise} from './kit.js';
 import * as M from './map.js';import {loadTex,skyMap,buildWorld,W} from './world.js';import {makePost} from './post.js';import {makeLight} from './light.js';import * as Y from './toys.js';
 import {flower,plantMat} from './plants.js';
-import {Field,Bits,Air,Pests} from './field.js';import {Nana} from './nana.js';import {Sim,fresh,load,pack,goal,KEY,TUNE,CROPS,NAME,many,PRIZE,GIFT,JOBS} from './sim.js';import {UI,place,IC} from './ui.js';import {Snd} from './audio.js';
+import {Field,Bits,Air,Pests} from './field.js';import {Nana} from './nana.js';import {Sim,fresh,load,pack,goal,KEY,TUNE,CROPS,NAME,many,PRIZE,GIFT,JOBS} from './sim.js';import {UI,place,IC} from './ui.js';import {Snd} from './audio.js';import {nextHint,near,closer} from './nexthint.js';
 const $=s=>document.querySelector(s),cv=$('#view'),phone=window.PHONE??(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches);document.body.classList.toggle('phone',phone);
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const conf={m:.6,s:.8,q:phone?1:2,...(()=>{try{return JSON.parse(store.get('windup-acres.conf'))||{}}catch{return{}}})()};Snd.vol(conf.m,conf.s);
@@ -153,6 +153,10 @@ document.addEventListener('visibilitychange',()=>{Snd.hush(document.hidden);if(d
 // ---------- the step ----------
 let clock=0,hudT=0,saveT=0,shN=0,stepD=0,night0=0,fairT=0,thump=0;
 const F_=new T.Vector3,D_=new T.Vector3;
+// ten seconds without getting anywhere: ring the very plot or friend the job needs
+const nh=nextHint({root:$('#hud')||document.body,z:0,near:1e9}),step=closer(12);
+function nextAt(g){let p=place(g[1]),y=3.4;if(!p)return null;if(g[1]=='bed'){const n=m.S.n,w=n.dig<3?'dig':n.plant<3?'plant':n.water<3?'water':'pull',q=near(M.PLOTS.map((o,i)=>o.zone==0&&m.can(i)==w&&[o.x,o.y+1.2,o.z]),P.x,P.z);if(q)return q}
+ return[p[0],max(M.floorAt(p[0],p[1],y),0)+3,p[1]]}
 export function tick(dt){
   clock+=dt;U.uTime.value+=dt;const S=m.S,busy=!!UI.open&&UI.open!='',live=mode=='play'&&!busy;
   if(live){m.tick(dt);move(dt);if(P.act){P.actT+=dt/P.dur;if(P.fx&&P.actT>=P.at){P.fx();P.fx=null}if(P.actT>=1){P.act='';P.actT=0}}
@@ -175,7 +179,7 @@ export function tick(dt){
   L.set(mode=='title'?.70:cine&&S.play<1?.33:S.t);camera(dt);
   // target ring and pointer
   if(live){tgt=aim();UI.act(tgt);const sh=tgt&&tgt.x!==undefined&&!tgt.no&&!P.act;ring.visible=!!sh;if(sh){ring.position.set(tgt.x,tgt.y,tgt.z);const s=(tgt.big?1.7:1)*(1+.04*sin(t*5));ring.scale.set(s,1,s)}}else ring.visible=false;
-  const g=goal(m),gp=g&&place(g[1]);ar.visible=mode=='play'&&!!gp&&!nana.out&&hypot(gp[0]-P.x,gp[1]-P.z)>5;if(ar.visible){const y=max(M.floorAt(gp[0],gp[1],3.4),0);ar.position.set(gp[0],y+5.4+sin(t*2.4)*.35,gp[1]);ar.rotation.set(PI/2,0,t*0);ar.rotation.y=0;ar.lookAt(cam.position);ar.rotateX(PI/2);const d=ar.position.distanceTo(cam.position);ar.scale.setScalar(1.2+d*.028)}
+  const g=goal(m),gp=g&&place(g[1]);nh.see(dt,cam,{key:gp&&step(g[0],hypot(gp[0]-P.x,gp[1]-P.z)),target:()=>nextAt(g),pause:!gp||!live||nana.out||P.act});ar.visible=mode=='play'&&!nh.shown&&!!gp&&!nana.out&&hypot(gp[0]-P.x,gp[1]-P.z)>5;if(ar.visible){const y=max(M.floorAt(gp[0],gp[1],3.4),0);ar.position.set(gp[0],y+5.4+sin(t*2.4)*.35,gp[1]);ar.rotation.set(PI/2,0,t*0);ar.rotation.y=0;ar.lookAt(cam.position);ar.rotateX(PI/2);const d=ar.position.distanceTo(cam.position);ar.scale.setScalar(1.2+d*.028)}
   if(gp&&mode=='play'){const a=angd(C.yaw,atan2(gp[0]-P.x,gp[1]-P.z));$('#garrow').style.transform=`rotate(${-a}rad)`;$('#garrow').hidden=hypot(gp[0]-P.x,gp[1]-P.z)<4}else $('#garrow').hidden=true;
   hudT-=dt;if(hudT<0&&mode!='title'){hudT=.12;UI.hud(m,mode=='play'?g:null);const e=$('#eye');e.hidden=!nana.out&&nana.st!='warn';e.style.setProperty('--s',nana.sus);e.classList.toggle('safe',!!(P.flop||P.hidden));$('#eyet').textContent=nana.st=='warn'?`Nana in ${Math.ceil(nana.warn)}`:P.flop?'Playing dead':P.hidden?'Hidden':nana.sus>0?'She’s looking!':'Careful';$('#flop').classList.toggle('call',(nana.out||nana.st=='warn')&&!P.flop&&!P.hidden);$('#flopl').textContent=P.flop?'Get up':'Flop'}
   if(live){saveT+=dt;if(saveT>12){saveT=0;save()}}
