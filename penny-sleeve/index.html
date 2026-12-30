@@ -1,16 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>The Penny Sleeve</title>
-<meta name="description" content="Aunt Penny left you her card shop: a box of old cards, $1,000 and an empty brass frame. Buy, sell and haggle with the regulars, spot the fakes and watch real card prices move day by day. An unofficial, free fan game, not made, endorsed or sponsored by Wizards of the Coast.">
+<meta name="claude:search" content="A first-person trading card shop simulator. Build flat-pack shelving, unpack deliveries, keep the shelves full, set prices, work the till, open booster packs, hire staff and enlarge the shop, with real old card prices.">
+<meta name="description" content="Aunt Penny left you her empty card shop. Bolt the shelves together, unpack the deliveries, keep 19 products in stock, set prices, work the till, open packs and hire help. Real card prices. An unofficial, free fan game, not made, endorsed or sponsored by Wizards of the Coast.">
 <meta property="og:type" content="website"><meta property="og:title" content="The Penny Sleeve">
-<meta property="og:description" content="Aunt Penny left you her card shop. Free to play in your browser.">
-<meta property="og:image" content="https://grdrn.github.io/Games/covers/penny-sleeve.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Run a trading card shop in first person: build shelves, unpack stock, work the till. Free to play in your browser.">
+<meta property="og:image" content="https://grdrn.github.io/Games/covers/penny-sleeve.jpg?v=2"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c1f20">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="style.css"></head><body>
-<main id="app"></main><div id="over"></div><div id="toast" role="status" aria-live="polite"></div><script src="packed.js"></script>
-<script type="module" src="js/app.js"></script>
-<style>html{--fs-top:56px}#allg{display:none;position:fixed;z-index:60;top:calc(56px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none;visibility:visible}body:has(.title) #allg{display:block}</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="card.css"><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="top"><button id="bMenu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="st"><b id="cash"></b><span id="clock"></span></div><div class="lv"><span id="lvl"></span><i><u id="xp"></u></i></div></div>
+ <button id="note"><span id="ntext"></span></button>
+ <div id="dot"></div><div id="tip"></div><div id="toast" role="status"></div><div id="bub"></div>
+ <div id="stick"><div id="knob"></div></div>
+ <div id="btns"><button id="bThird"></button><button id="bAlt"></button><button id="bUse"></button></div>
+ <button id="bTab"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Order</span></button>
+ <div id="reg" hidden></div>
+</div>
+<div id="over" hidden></div><div id="fade"></div><div id="load"><h1>The Penny Sleeve</h1><i><u id="lbar"></u></i></div>
+<script src="packed.js"></script>
+<script type="module" src="js/main.js"></script><script src="fullscreen.js" data-show="#over .fsok"></script><style>#allg{display:none;position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px));height:44px;padding:0 14px;box-sizing:border-box;border-radius:10px;background:rgba(12,14,20,.62);border:1px solid rgba(255,255,255,.34);color:#fff;font:600 16px/42px system-ui,sans-serif;text-decoration:none}body:has(#over .title) #allg{display:block}</style>
 <a id="allg" href="../">‹ All games</a>
-<script src="fullscreen.js" data-show=".title"></script>
 <script src="../plays.js" defer></script>
 </body></html>
