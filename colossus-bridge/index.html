@@ -804,9 +804,9 @@ let prev=0,slow=0;
 function frame(now){if(!window.__manual)requestAnimationFrame(frame);const raw=(now-prev)/1000;prev=now;const dt=Math.min(raw,.04);
  if(raw<.2&&!slowed()){slow=slow*.97+raw*.03;if(slow>.027&&quality){quality=0;slow=.016}else if(slow>.027&&pr<=.9&&post.on){post.on=false;slow=.016}else if(slow>.027&&pr>.9){pr=Math.max(.9,pr*.8);ren.setPixelRatio(pr);size();slow=.016}}
  tick(dt);post.draw()}
-// ten seconds in one spot: ring the best thing coming down the bridge
-let NXH=null;import('./nexthint.js').then(m=>{NXH=m.nextHint({root:document.body,z:2,near:1e9})}).catch(()=>{});
-function onward(dt){if(!NXH||G.mode!=='play')return;let b=null;NXH.see(dt,cam,{key:'p'+Math.round(G.tx*1.5)+'|'+G.lvl,target:()=>{const ok=o=>!o.done&&o.o.visible&&o.o.position.z>-46&&o.o.position.z<2;let s=-1e9;for(const g of gates)if(ok(g)&&g.v>=0&&g.v>s){s=g.v;b=g.o}for(const k of crates)if(ok(k)){b=k.o;if(k.w>1.1)break}return b?[b.position.x,1.6,b.position.z]:G.hp>0&&G.t?[-2.6,3,-14]:null}})}
+// ten seconds without ever having steered: ring the best thing coming down the bridge. After the first move there is nothing to explain
+let NXH=null,NXS=0;import('./nexthint.js').then(m=>{NXH=m.nextHint({root:document.body,z:2,near:1e9})}).catch(()=>{});
+function onward(dt){if(!NXH||G.mode!=='play')return;if(Math.abs(G.tx)>.4)NXS=1;let b=null;NXH.see(dt,cam,{key:'p'+Math.round(G.tx*1.5)+'|'+G.lvl,target:()=>{if(NXS)return null;const ok=o=>!o.done&&o.o.visible&&o.o.position.z>-46&&o.o.position.z<2;let s=-1e9;for(const g of gates)if(ok(g)&&g.v>=0&&g.v>s){s=g.v;b=g.o}for(const k of crates)if(ok(k)){b=k.o;if(k.w>1.1)break}return b?[b.position.x,1.6,b.position.z]:G.hp>0&&G.t?[-2.6,3,-14]:null}})}
 function tick(dt){onward(dt);const k=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(k||window.PAD?.x)G.tx=limit(G.tx+(k||PAD.x)*11*dt);
  if(['play','free','down','dead'].includes(G.mode)){const d=pace(dt);if(d>0)step(d);music(dt);pose(d,dt)}else pose(G.mode==='pause'?0:dt)}
 reset(save.lvl);

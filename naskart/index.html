@@ -1374,9 +1374,9 @@ function tick(){// one fixed step
 function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);POST.size(Math.round(w*pr),Math.round(h*pr));C.aspect=w/h;C.updateProjectionMatrix();const k=h*pr/2/Math.tan(C.fov*PI/360);for(const o of[dust,glow,haze,clod])o.m.uniforms.k.value=k}
 addEventListener('resize',size);size();
 let prev=0,slow=0,fr=0;
-// ten seconds without getting on down the track: point to the road ahead, or to the gas pedal when the kart is standing
+// ten seconds without getting on down the track: an arrow when the road is behind you, or to the gas pedal when the kart is standing
 let NXH=null,NXC=k=>k;import('./nexthint.js').then(m=>{NXH=m.nextHint({root:document.body,z:2,near:1e9});NXC=m.closer(25);const b=$('rst');m.hintToggle(b)}).catch(()=>{});
-function onward(dt){if(!NXH||mode!='race')return;const go=$('bG');NXH.see(dt,C,{key:NXC('r'+time0(),1e6-pl.prog),pause:!!pl.done||auto,target:()=>{if(abs(pl.v)<3&&go&&go.offsetWidth&&!pl.spin)return go;const p=spot(pl.s+32,0,1);return[p.x,p.y,p.z]}})}
+function onward(dt){if(!NXH||mode!='race')return;const go=$('bG');NXH.see(dt,C,{key:NXC('r'+time0(),1e6-pl.prog),pause:!!pl.done||auto,target:()=>{if(abs(pl.v)<3&&go&&go.offsetWidth&&!pl.spin)return go;const p=spot(pl.s+32,0,1);const q=[p.x,p.y,p.z];return NXH.inView(q)?null:q}})}
 const time0=()=>pl.i+'|'+trk;
 function draw(dt,t){dust.step(dt);glow.step(dt);world(dt,t);camera(dt);C.updateMatrixWorld();FOR.frame();FOR.mirror();for(const k of K)if(k!==pl&&mode!='menu'&&C.position.distanceTo(k.m.g.position)<6.4)k.m.g.visible=false;if(mode!='menu')hud(dt);onward(dt);engine();music();if(POST.on){const z=calm||mode=='menu'?0:pl.boost>0?.2*SP:.05*sm((pl.v/BASE.vmax-.75)*4)+.09*sm((pl.v/BASE.vmax-1.05)*5);POST.z+=(z-POST.z)*min(1,dt*7);POST.render()}else R.render(S,C)}
 function frame(now){if(!window.__manual)requestAnimationFrame(frame);const dt=min((now-prev)/1000,.07);prev=now;if(mode=='pause'){return}if(mode!='menu'){padDrive();acc+=dt;let n=0;while(acc>=DT&&n++<5){tick();acc-=DT}if(n>5)acc=0}draw(dt,now/1000);

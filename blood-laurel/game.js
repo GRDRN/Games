@@ -7,7 +7,7 @@ import { HEROES, FOES, STAGES, NECK, CHEST } from './data.js';
 import * as FINS from './fin.js';
 import { play } from './audio.js';
 
-import { nextHint, closer } from './nexthint.js';
+import { nextHint, closer, offPage } from './nexthint.js';
 export const S = { on: 0, t: 0, ts: 1, hero: null, foes: [], shots: [], items: [], fgs: [], stage: 0, st: null, wave: -1, queue: [], lock: null, go: 0, score: 0, combo: 0, comboT: 0, best: 0, kills: 0, fins: 0, meter: 0, rage: 0, diff: 1, fin: null, script: null, dim: 1, dimT: 1, xray: null, xcd: 6, shake: 0, hstop: 0, slow: 0, zoomT: 1, cine: null, ui: {}, sheets: {}, flash: 0, bolt: 4, bossE: null, hurt: 0, taken: 0, fast: 0 };
 export const I = { x: 0, y: 0, P: 0, K: 0, J: 0, B: 0, S: 0, q: [] };
 export const press = k => { I.q.push([k, S.t]); if (I.q.length > 4) I.q.shift(); };
@@ -250,11 +250,11 @@ function waves(dt) {
 function bossIn() { const k = S.st.boss; S.ui.music('mb'); S.done = 0; const f = spawn(k, 1); S.bossE = f; f.cd = 2; f.drop = .66; if (S.wound && S.wound[0] === k) { f.hp = f.mhp * S.wound[1]; f.soak = .4; f.drop = S.wound[1] - .2; S.ui.msg('It still carries your wounds'); } S.wound = null; f.z = 580; if (f.d.still) { f.x = V.cam + V.W / 2 - 130; f.dir = -1; f.z = 600; } S.ui.boss(f); snd({ spear: 'hagscream', nalu: 'nalucall', head: 'headroar', chen: 'chenroar', ukt: 'uktroar' }[k], 1); }
 
 // ---------- frame ----------
-// ten seconds without landing a blow or getting on: ring the nearest foe, or point along the trail
+// ten seconds without landing a blow or getting on: point to a foe who is out of view, or point along the trail
 const nh = nextHint({ z: 2 }), nhc = closer(120);
 function nextUp(dt) { const h = S.hero, f = S.foes.filter(e => !e.dead && !e.hide && e.st !== 'gone'); let hp = 0, b = null, bd = 1e9; for (const e of f) { hp += e.hp; const d = Math.hypot(e.x - h.x, (e.z - h.z) * 1.6); if (d < bd) { bd = d; b = e; } }
   const go = S.lock === null && !f.length, key = go ? nhc('go' + S.stage + S.wave, 1e5 - h.x) : S.stage + '|' + S.wave + '|' + f.length + '|' + S.queue.length + '|' + Math.round(hp);
-  nh.tick(dt, { key, pause: S.done || S.fin || S.script || h.hp <= 0 || !go && !b, target: () => { const c = document.getElementById('c').getBoundingClientRect(); if (go) return { x: innerWidth + 200, y: c.top + c.height * .45 }; const k = sAt(b.z, W.hz); return { x: c.left + (V.W / 2 + (b.x - V.cam) * k) / V.W * c.width, y: c.top + (b.z - (b.h + 110) * k) / 720 * c.height }; } }); }
+  nh.tick(dt, { key, pause: S.done || S.fin || S.script || h.hp <= 0 || !go && !b, target: () => { const c = document.getElementById('c').getBoundingClientRect(); if (go) return { x: innerWidth + 200, y: c.top + c.height * .45 }; const k = sAt(b.z, W.hz); return offPage({ x: c.left + (V.W / 2 + (b.x - V.cam) * k) / V.W * c.width, y: c.top + (b.z - (b.h + 110) * k) / 720 * c.height }); } }); }
 export function step(dt0) { nextUp(dt0);
   S.real = dt0; let dt = dt0; S.hurt = Math.max(0, S.hurt - dt0 * 2.4); if (S.hstop > 0) { S.hstop -= dt0; dt *= .02; } if (S.slow > 0) { S.slow -= dt0; dt *= S.sts; } if (S.xray) { xrayUpd(dt0); dt *= .03; }
   S.t += dt; S.xcd -= dt; if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) { if (S.combo > 14) S.ui.voice(pick(['savage', 'brutal', 'carnage', 'slaughter'])); S.combo = 0; } } if (S.rage > 0) { S.rage -= dt; S.meter = Math.max(0, S.rage / 8.5 * 100); if (S.rage <= 0) { S.rage = 0; S.meter = 0; } }
