@@ -3,7 +3,7 @@ import {$,clamp,PHONE,opt,hyp} from './util.js';
 export const IN={mx:0,mz:0,run:0,use:0,light:0},K={},G={on:false,paused:false,touch:PHONE};export const P={x:3,z:15,y:0,yaw:0,pitch:0,vx:0,vz:0,sp:0,bob:0,step:0,lock:0,still:0,turn:0,dead:0};
 const cv=$('c');let locked=false;export const hooks={pause(){}};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=1;if(!G.on)return;if(!e.repeat){if(e.code==='Escape'||e.code==='KeyP')hooks.pause();if(e.code==='KeyE'||e.code==='Enter')IN.use=1;if(e.code==='KeyF')IN.light=1;}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();});
-addEventListener('keyup',e=>K[e.code]=0);const clear=()=>{for(const k in K)K[k]=0;T.s=T.l=null;IN.mx=IN.mz=IN.run=0;knob(0,0);};addEventListener('blur',()=>clear());addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keyup',e=>K[e.code]=0);const clear=()=>{for(const k in K)K[k]=0;T.s=T.l=null;IN.pour=0;IN.mx=IN.mz=IN.run=0;knob(0,0);};addEventListener('blur',()=>clear());addEventListener('contextmenu',e=>e.preventDefault());
 export function grab(){if(G.touch||locked)return;try{cv.requestPointerLock?.()?.catch?.(()=>{});}catch{}}export const release=()=>{try{document.exitPointerLock?.();}catch{}};
 document.addEventListener('pointerlockchange',()=>{const w=locked;locked=document.pointerLockElement===cv;if(w&&!locked&&G.on&&!G.paused)hooks.pause();});
 addEventListener('mousemove',e=>{if(G.touch||!G.on||G.paused||!(locked||e.buttons))return;look(e.movementX*.0022,e.movementY*.0020);});
@@ -18,7 +18,8 @@ function sw(o,e){const n=performance.now(),x=e.clientX-o.x,y=e.clientY-o.y,v=hyp
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')return;if(T.s?.id===e.pointerId)mv(e);else if(T.l?.id===e.pointerId)sw(T.l,e);});
 const up=e=>{if(T.s?.id===e.pointerId){T.s=null;IN.mx=IN.mz=IN.run=0;stick.classList.remove('run');knob(0,0);}if(T.l?.id===e.pointerId)T.l=null;};for(const k of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(k,up);
 // a press works at once; a drag that starts on a button also turns the view
-for(const[id,k]of[['bUse','use'],['bLight','light']]){const b=$(id);let o=null;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.pointerType!=='mouse')setTouch();if(!G.on)return;IN[k]=1;try{b.setPointerCapture(e.pointerId);}catch{}o={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};b.classList.add('dn');});b.addEventListener('pointermove',e=>{if(o?.id===e.pointerId)sw(o,e);});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{o=null;b.classList.remove('dn');});}
+export function wire(id,k,hold){const b=$(id);let o=null;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.pointerType!=='mouse')setTouch();if(!G.on)return;IN[k]=1;try{b.setPointerCapture(e.pointerId);}catch{}o={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};b.classList.add('dn');});b.addEventListener('pointermove',e=>{if(o?.id===e.pointerId)sw(o,e);});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>{o=null;if(hold)IN[k]=0;b.classList.remove('dn');});}
+wire('bUse','use');wire('bLight','light');
 $('bPause').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();hooks.pause();});
 export const resetCtl=clear;
 export const axes=()=>{let mx=IN.mx+(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),mz=IN.mz+(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0);const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l;}return[mx,mz,(IN.run||K.ShiftLeft||K.ShiftRight)&&l>.6];};
