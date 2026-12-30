@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Keep the site under GitHub Pages' 1 GB: big .json files are stored gzipped and unpacked in the browser.
+"""Keep the site under GitHub Pages' 1 GB: big .json files are stored gzipped in a second repository and unpacked in the browser.
 
   python3 tools/pack.py            pack every game (or name folders: tools/pack.py last-skate dryline)
   python3 tools/pack.py --unpack last-skate     put a game's plain files back
 
-For each game: x.json becomes x.json.gz (or one copy in shared/ when two games hold the same file), and the
-game gets packed.js, which lists them and makes fetch('x.json') return the unpacked text. index.html must load
+It needs a clone of GRDRN/Games-files beside this repository (../games-files). For each game: x.json becomes
+m/<hash>.json.gz over there, which Pages serves at /Games-files/, the same address owner, so nothing is cross-site.
+The game gets packed.js, which lists them and makes fetch('x.json') return the unpacked text. index.html must load
 packed.js before the game's own scripts; this tool adds that line. Nothing in a game's code changes.
+ORDER: push and merge Games-files first and wait until its page serves the new files, then merge this repository.
+Without the clone, x.json.gz stays here beside the game, which works but fills this site.
 
 It also keeps one copy of the three.js engine files that several games use: shared/three-<hash>/. The game's own
 lib/three*.js becomes one line that re-exports the shared copy, so its imports stay the same.
@@ -17,6 +20,8 @@ is NOT used until then.
 import sys,os,re,json,gzip,hashlib,glob
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 MIN,GAIN=250_000,100_000
+STORE,WEB=os.path.abspath('../games-files'),'/Games-files/' # the address is case-sensitive
+HAS=os.path.isdir(STORE+'/.git')
 JS='''// Made by tools/pack.py: these files are stored compressed; fetch() hands the game the plain text.
 (()=>{const P=%s;
 const real=window.fetch.bind(window),here=new URL('.',document.currentScript.src).href;
@@ -35,7 +40,13 @@ def games():return sorted(d for d in os.listdir('.') if os.path.isfile(d+'/index
 def read(g):
     try:return json.loads(re.search(r'const P=(\{.*?\});\n',open(g+'/packed.js').read()).group(1))
     except FileNotFoundError:return {}
-def target(g,p):return os.path.normpath(f"{g}/{p.split('?')[0]}")
+def target(g,p):
+    p=p.split('?')[0]
+    return f'{STORE}/{p[len(WEB):]}' if p.startswith(WEB) else os.path.normpath(f'{g}/{p}')
+def put(k,z):
+    f=f'{STORE}/m/{k}.json.gz';os.makedirs(STORE+'/m',exist_ok=True)
+    if not os.path.exists(f):open(f,'wb').write(z)
+    return f'{WEB}m/{k}.json.gz' 
 def unpack(g):
     for f,p in read(g).items():
         if not os.path.exists(f'{g}/{f}'):open(f'{g}/{f}','wb').write(gzip.open(target(g,p)).read())
@@ -86,6 +97,9 @@ if __name__=='__main__':
     for k,L in byhash.items():
         d=open(L[0][1],'rb').read();z=gzip.compress(d,9,mtime=0)
         if len(d)-len(z)<GAIN:continue
+        if HAS:
+            for g,p in L:M[g][p[len(g)+1:]]=put(k,z);os.remove(p)
+            continue
         share=k in have or len({g for g,_ in L})>1
         if share:os.makedirs('shared',exist_ok=True);open(f'shared/{k}.json.gz','wb').write(z)
         for g,p in L:
@@ -93,6 +107,12 @@ if __name__=='__main__':
             if not share:open(p+'.gz','wb').write(z)
             M[g][f]=f'../shared/{k}.json.gz' if share else f'{f}.gz?{k}'
             os.remove(p)
+    if HAS: # packed files still stored here move over
+        for g in G:
+            for f,p in M[g].items():
+                if not p.startswith(WEB):
+                    z=open(target(g,p),'rb').read();M[g][f]=put(h(gzip.decompress(z)),z)
+    elif any(p.startswith(WEB) for m in M.values() for p in m.values()):print('No clone of GRDRN/Games-files at',STORE,'- packed files stay in this repository')
     share_engine(G)
     for g in G:
         if not M[g]:continue
@@ -102,6 +122,7 @@ if __name__=='__main__':
             if 'src="packed.js"' in s:continue
             m=re.search(r'<script',s);s=s[:m.start()]+'<script src="packed.js"></script>\n'+s[m.start():]
             open(q,'w').write(s)
-    tidy()
+    if not os.environ.get('KEEP'):tidy() # KEEP=1 leaves the old copies for people whose browser still has the old page
     t=sum(os.path.getsize(f'{r}/{f}') for r,_,fs in os.walk('.') if '/.git' not in r for f in fs)
     print(f'{sum(map(len,M.values()))} files packed, site {t/1e6:.0f} MB of 1000')
+    if HAS:print(f'Games-files {sum(os.path.getsize(f) for f in glob.glob(STORE+"/m/*"))/1e6:.0f} MB. Merge it first.')
