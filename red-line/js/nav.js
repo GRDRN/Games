@@ -2,6 +2,8 @@
 import {hyp,clamp} from './util.js';
 let N=null,D=null,H=null;export const gates={};
 export async function loadNav(f='a/grid.json'){N=await(await fetch(f)).json();N.b=Uint8Array.from(N.g,c=>+c);N.g=null;H=N.H;if(!H){field();return;}const s=atob(H.d),a=new Uint8Array(s.length);for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i);H.a=new Int16Array(a.buffer);field();}
+// a place can have more than one ground plan: keep one, put another down
+export const keepNav=()=>({N,H}),useNav=o=>{N=o.N;H=o.H;field();};
 function field(){const{w,h,b,c}=N;D=new Float32Array(w*h).fill(1e3);const blk=new Uint8Array(b);for(const k in gates){const g=gates[k];if(!g[4])continue;for(let j=Math.max(0,(g[1]-N.z)/c|0);j<=(g[3]-N.z)/c&&j<h;j++)for(let i=Math.max(0,(g[0]-N.x)/c|0);i<=(g[2]-N.x)/c&&i<w;i++)blk[j*w+i]=1;}
  for(let i=0;i<w*h;i++)if(blk[i])D[i]=0;const s=1.4142;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i;let v=D[o];if(i)v=Math.min(v,D[o-1]+1);if(j){v=Math.min(v,D[o-w]+1);if(i)v=Math.min(v,D[o-w-1]+s);if(i<w-1)v=Math.min(v,D[o-w+1]+s);}D[o]=v;}
  for(let j=h-1;j>=0;j--)for(let i=w-1;i>=0;i--){const o=j*w+i;let v=D[o];if(i<w-1)v=Math.min(v,D[o+1]+1);if(j<h-1){v=Math.min(v,D[o+w]+1);if(i<w-1)v=Math.min(v,D[o+w+1]+s);if(i)v=Math.min(v,D[o+w-1]+s);}D[o]=v;}for(let i=0;i<w*h;i++)D[i]=Math.max(0,D[i]-.5)*c;}
